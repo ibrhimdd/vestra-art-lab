@@ -1,4 +1,4 @@
-import { Plus, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   collection, getDocs, query, where, updateDoc, deleteDoc, doc,
   arrayUnion, serverTimestamp
@@ -8,7 +8,7 @@ import { useAuth } from '../lib/AuthContext'
 import {
   CloudUpload, FileImage, Film, FolderOpen, LoaderCircle, Trash2,
   Pencil, X, Check, ChevronDown, CalendarDays, Clock3, ExternalLink,
-  Download, Search, Image as ImageIcon, PlayCircle
+  Download, Search, Image as ImageIcon, PlayCircle, Plus
 } from 'lucide-react'
 
 const CLOUD_NAME = 'fww3cli3'
