@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { Plus, useEffect, useRef, useState } from 'react'
 import {
   collection, getDocs, query, where, updateDoc, deleteDoc, doc,
   arrayUnion, serverTimestamp
@@ -29,7 +29,7 @@ const formatDate = value => {
   return Number.isNaN(date.getTime()) ? 'غير متاح' : new Intl.DateTimeFormat('ar-EG', { dateStyle: 'medium', timeStyle: 'short' }).format(date)
 }
 
-export default function ProjectsSection({ onNotice }) {
+export default function ProjectsSection({ onNotice, onCreateProject }) {
   const { user } = useAuth()
   const [projects, setProjects] = useState([])
   const [loading, setLoading] = useState(true)
@@ -177,7 +177,7 @@ export default function ProjectsSection({ onNotice }) {
   return (
     <section className="section-block projects-workspace" id="projects">
       <div className="section-heading">
-        <div><div className="section-kicker">YOUR IDEAS, YOUR SPACE</div><h2>مشروعاتي وملفاتي</h2><p>نظّم مشروعاتك، عدّل بياناتها، وتابع ملفاتك وتواريخ العمل.</p></div>
+        <div><div className="section-kicker">YOUR IDEAS, YOUR SPACE</div><h2>مشروعاتي وملفاتي</h2><p>نظّم مشروعاتك، عدّل بياناتها، وتابع ملفاتك وتواريخ العمل.</p></div><button className="primary-btn" type="button" onClick={onCreateProject}><Plus size={16}/> ابدأ مشروعاً جديداً</button>
         <span className="roadmap-count">{projects.length} مشروع</span>
       </div>
       {error && <div className="projects-error" role="alert">{error}</div>}
