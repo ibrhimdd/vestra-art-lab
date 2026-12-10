@@ -57,13 +57,13 @@ const routePaths = { overview: '/', disciplines: '/disciplines', tools: '/tools'
 'idea-generator': '/tools/idea-generator', 'design-analyzer': '/tools/design-analyzer',
 moodboard: '/tools/moodboard', 'materials-library': '/tools/materials-library',
 'color-studio': '/tools/color-studio', 'fashion-studio': '/tools/fashion-studio', 'virtual-try-on': '/tools/virtual-try-on', 'pattern-explorer': '/tools/pattern-explorer',
-projects: '/projects', roadmap: '/roadmap', profile: '/profile',
+projects: '/projects', roadmap: '/roadmap', profile: '/profile', settings: '/settings',
 'discipline-fashion': '/disciplines/fashion', 'discipline-art': '/disciplines/art',
 'discipline-digital': '/disciplines/digital', 'discipline-decor': '/disciplines/decor' };
 const routeTitles = { overview: 'نظرة عامة', disciplines: 'المجالات الفنية', tools: 'أدوات المختبر',
 'idea-generator': 'مولّد الأفكار', 'design-analyzer': 'محلل التصميم', moodboard: 'لوحة الإلهام',
 'materials-library': 'مكتبة الخامات', 'color-studio': 'استوديو الألوان', 'fashion-studio': 'استوديو تصميم الأزياء', 'virtual-try-on': 'التجربة الافتراضية', 'pattern-explorer': 'مستكشف النقوش',
-projects: 'مشروعاتي وملفاتي', roadmap: 'خطة التطوير', profile: 'ملفي الشخصي',
+projects: 'مشروعاتي وملفاتي', roadmap: 'خطة التطوير', profile: 'ملفي الشخصي', settings: 'الإعدادات',
 'discipline-fashion': 'الملابس والنسيج', 'discipline-art': 'التربية الفنية', 'discipline-digital': 'التصميم الرقمي', 'discipline-decor': 'الفنون الزخرفية' };
 function getRouteFromPath(path) { const normalized = path.length > 1 ? (path.endsWith('/') ? path.slice(0, -1) : path) : path; return Object.keys(routePaths).find(key => routePaths[key] === normalized) || 'overview'; }
 function App() {
@@ -74,9 +74,13 @@ function App() {
   const [showProject, setShowProject] = useState(false)
   const [notice, setNotice] = useState('')
   const [tryOnDesign, setTryOnDesign] = useState(null)
+  const [searchTerm, setSearchTerm] = useState('')
+  const [settings, setSettings] = useState({ compact: false, tips: true, emailUpdates: false })
   const { user, loading, logout } = useAuth()
 
   useEffect(() => { const sync = () => setActive(getRouteFromPath(window.location.pathname)); window.addEventListener('popstate', sync); return () => window.removeEventListener('popstate', sync) }, [])
+  useEffect(() => { try { setSettings(current => ({ ...current, ...JSON.parse(window.localStorage.getItem('vestra-settings') || '{}') })) } catch {} }, [])
+  useEffect(() => { try { window.localStorage.setItem('vestra-settings', JSON.stringify(settings)) } catch {} }, [settings])
 
   if (loading) return <div className="auth-loading">جارٍ تحميل مساحة VESTRA...</div>
   if (!user) return <AuthScreen />
@@ -95,6 +99,7 @@ function App() {
   const activeTool = tools.find(tool => tool.id === active)
   const activeDiscipline = disciplines.find(item => ('discipline-' + item.id) === active)
   const currentPageTitle = routeTitles[active] || activeTool?.title || activeDiscipline?.title || 'نظرة عامة'
+  const searchResults = searchTerm.trim() ? [...tools.filter(item => `${item.title} ${item.desc} ${item.tag}`.toLocaleLowerCase('ar').includes(searchTerm.trim().toLocaleLowerCase('ar'))).map(item => ({ ...item, kind: 'أداة' })), ...disciplines.filter(item => `${item.title} ${item.desc} ${item.en}`.toLocaleLowerCase('ar').includes(searchTerm.trim().toLocaleLowerCase('ar'))).map(item => ({ ...item, id: `discipline-${item.id}`, kind: 'مجال' }))].slice(0, 8) : []
 
   const createProject = async (event) => {
     event.preventDefault()
@@ -147,7 +152,7 @@ function App() {
         <div className="side-divider" />
         <div className="side-label">حسابك</div>
         <button className={active === 'profile' ? 'nav-item active' : 'nav-item'} onClick={() => goTo('profile')}><GraduationCap size={18} /><span>ملفي الشخصي</span></button>
-        <button className="nav-item" onClick={() => setNotice('سيتم إعداد الإعدادات بعد ربط الخدمات.')}><Settings2 size={18} /><span>الإعدادات</span></button>
+        <button className={active === 'settings' ? 'nav-item active' : 'nav-item'} onClick={() => goTo('settings')}><Settings2 size={18} /><span>الإعدادات</span></button>
         <div className="sidebar-bottom">
           <div className="help-card"><div className="help-icon"><CircleHelp size={18} /></div><strong>مساحة للإبداع بلا حدود</strong><p>ابدأ بفكرة صغيرة، وطورها خطوة بخطوة.</p><span>اكتشف المختبر <ArrowLeft size={13} /></span></div>
           <div className="profile-mini"><div className="avatar">{(user.displayName || user.email || 'ط').slice(0, 1).toUpperCase()}</div><div><strong>{user.displayName || 'مساحة الطالب'}</strong><small>{user.email}</small></div><button className="profile-logout" onClick={() => logout()} aria-label="تسجيل الخروج"><LogOut size={15} /></button></div>
@@ -163,7 +168,7 @@ function App() {
             <div className="breadcrumb">المختبر <ChevronLeft size={14} /> <span>{currentPageTitle}</span></div>
           </div>
           <div className="topbar-left">
-            <div className="search-box"><Search size={16} /><input placeholder="ابحث في المختبر..." aria-label="ابحث في المختبر" /><kbd>⌘ K</kbd></div>
+            <div className="search-box"><Search size={16} /><input value={searchTerm} onChange={event => setSearchTerm(event.target.value)} onKeyDown={event => { if (event.key === 'Escape') setSearchTerm(''); if (event.key === 'Enter' && searchResults[0]) { goTo(searchResults[0].id); setSearchTerm('') } }} placeholder="ابحث في الأدوات والمجالات..." aria-label="ابحث في المختبر" /><kbd>ESC</kbd>{searchTerm.trim() && <div className="global-search-results">{searchResults.length ? searchResults.map(result => <button key={result.id} onClick={() => { goTo(result.id); setSearchTerm('') }}><span>{result.kind}</span><strong>{result.title}</strong><small>{result.desc}</small></button>) : <div className="global-search-empty">لا توجد نتائج مطابقة. جرّب كلمة أخرى.</div>}</div>}</div>
             <button className="icon-btn notification-btn" onClick={() => setNotice('لا توجد إشعارات جديدة حالياً.')} aria-label="الإشعارات"><Bell size={18} /><i /></button>
             <div className="top-avatar">{(user.displayName || user.email || 'V').slice(0, 1).toUpperCase()}</div><button className="icon-btn logout-btn" onClick={() => logout()} aria-label="تسجيل الخروج" title="تسجيل الخروج"><LogOut size={17} /></button>
           </div>
@@ -183,7 +188,7 @@ function App() {
 
           <section className="stats-grid">
             <div className="stat-card"><div className="stat-icon mint"><GraduationCap size={19} /></div><div><strong>04</strong><span>مجالات فنية</span></div><small>تخصصات متنوعة</small></div>
-            <div className="stat-card"><div className="stat-icon peach"><WandSparkles size={19} /></div><div><strong>06</strong><span>أدوات مخططة</span></div><small>تتوسع مع الوقت</small></div>
+            <div className="stat-card"><div className="stat-icon peach"><WandSparkles size={19} /></div><div><strong>{tools.length.toString().padStart(2, '0')}</strong><span>أدوات المختبر</span></div><small>{tools.filter(tool => tool.status === 'متاح الآن').length} متاحة حالياً</small></div>
             <div className="stat-card"><div className="stat-icon lavender"><FolderKanban size={19} /></div><div><strong>∞</strong><span>أفكار ومشروعات</span></div><small>مساحة مفتوحة للإبداع</small></div>
             <div className="stat-card progress-stat"><div className="stat-icon blue"><Activity size={19} /></div><div><strong>04 <small>/ 09</small></strong><span>معمل التصميم</span></div><small className="progress-line"><i /></small></div>
           </section>
@@ -211,7 +216,7 @@ function App() {
 
           {active === 'profile' && <Suspense fallback={<div className="route-loading">جارٍ تحميل الملف الشخصي...</div>}><ProfileSection onNotice={setNotice} /></Suspense>}
 
-          {active === 'projects' && <Suspense fallback={<div className="route-loading">جارٍ تحميل المشروعات...</div>}><ProjectsSection onNotice={setNotice} /></Suspense>}
+          {active === 'projects' && <Suspense fallback={<div className="route-loading">جارٍ تحميل المشروعات...</div>}><ProjectsSection onNotice={setNotice} onCreateProject={() => setShowProject(true)} /></Suspense>}
 
           {active === 'roadmap' && <><section className="section-block roadmap-section" id="roadmap"><div className="section-heading"><div><div className="section-kicker">FROM IDEA TO REALITY</div><h2>رحلة بناء المختبر</h2><p>خطة واضحة للمراحل والوظائف التي سننفذها بالترتيب.</p></div><span className="roadmap-count">09 مراحل رئيسية</span></div><div className="roadmap-list">{roadmap.map((step, i) => <div className={`roadmap-item ${step.active ? 'current' : ''} ${step.done ? 'completed' : ''}`} key={step.n}><div className="roadmap-marker">{step.active || step.done ? <Check size={16} /> : step.n}</div><div className="roadmap-copy"><h3>{step.title}</h3><p>{step.desc}</p></div><span className="roadmap-state">{step.state}</span>{i !== roadmap.length - 1 && <div className="roadmap-connector" />}</div>)}</div></section>
 
