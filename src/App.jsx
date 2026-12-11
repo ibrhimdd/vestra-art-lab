@@ -31,14 +31,14 @@ const disciplines = [
 ]
 
 const tools = [
-  { id: 'idea-generator', title: 'مولّد الأفكار', desc: 'حوّل وصفك إلى اتجاهات إبداعية أولية.', icon: WandSparkles, tag: 'توليد إبداعي', status: 'متاح الآن' },
-  { id: 'design-analyzer', title: 'محلل التصميم', desc: 'احصل على ملاحظات حول التكوين والألوان.', icon: Activity, tag: 'تحليل بصري', status: 'متاح الآن' },
-  { id: 'moodboard', title: 'لوحة الإلهام', desc: 'اجمع المراجع والألوان والصور في مساحة واحدة.', icon: Grid2X2, tag: 'تنظيم بصري', status: 'متاح الآن' },
-  { id: 'materials-library', title: 'مكتبة الخامات', desc: 'استكشف الخامات والأنسجة والنقوش.', icon: SwatchBook, tag: 'مكتبة فنية', status: 'متاح الآن' },
-  { id: 'color-studio', title: 'استوديو الألوان', desc: 'استخرج الألوان من الصور وكون لوحاتك واحفظها.', icon: Palette, tag: 'تصميم', status: 'متاح الآن' },
-  { id: 'pattern-explorer', title: 'مستكشف النقوش', desc: 'أنشئ وحدات زخرفية متكررة وصدّرها بصيغ SVG وPNG.', icon: Grid3X3, tag: 'زخرفة وأنماط', status: 'متاح الآن' },
-  { id: 'fashion-studio', title: 'استوديو تصميم الأزياء', desc: 'صمّم القماش والنقوش ثم اختر قصة القطعة وراجع التصميم قبل التجربة الافتراضية.', icon: SwatchBook, tag: 'تصميم أزياء متكامل', status: 'متاح الآن' },
-  { id: 'virtual-try-on', title: 'التجربة الافتراضية', desc: 'جرّب قطعة ملابس على بث الكاميرا مباشرة باستخدام محرك Decart.', icon: Sparkles, tag: 'تجربة بالذكاء الاصطناعي', status: 'متاح الآن' },
+  { id: 'idea-generator', title: 'مولّد الأفكار', desc: 'حوّل وصفك إلى اتجاهات إبداعية أولية.', icon: WandSparkles, tag: 'توليد إبداعي', status: 'متاح الآن', disciplines: ['fashion', 'art', 'digital', 'decor'] },
+  { id: 'design-analyzer', title: 'محلل التصميم', desc: 'احصل على ملاحظات حول التكوين والألوان.', icon: Activity, tag: 'تحليل بصري', status: 'متاح الآن', disciplines: ['fashion', 'art', 'digital', 'decor'] },
+  { id: 'moodboard', title: 'لوحة الإلهام', desc: 'اجمع المراجع والألوان والصور في مساحة واحدة.', icon: Grid2X2, tag: 'تنظيم بصري', status: 'متاح الآن', disciplines: ['fashion', 'art', 'digital', 'decor'] },
+  { id: 'materials-library', title: 'مكتبة الخامات', desc: 'استكشف الخامات والأنسجة والنقوش.', icon: SwatchBook, tag: 'مكتبة فنية', status: 'متاح الآن', disciplines: ['fashion', 'art', 'decor'] },
+  { id: 'color-studio', title: 'استوديو الألوان', desc: 'استخرج الألوان من الصور وكون لوحاتك واحفظها.', icon: Palette, tag: 'تصميم', status: 'متاح الآن', disciplines: ['fashion', 'art', 'digital', 'decor'] },
+  { id: 'pattern-explorer', title: 'مستكشف النقوش', desc: 'أنشئ وحدات زخرفية متكررة وصدّرها بصيغ SVG وPNG.', icon: Grid3X3, tag: 'زخرفة وأنماط', status: 'متاح الآن', disciplines: ['fashion', 'art', 'decor'] },
+  { id: 'fashion-studio', title: 'استوديو تصميم الأزياء', desc: 'صمّم القماش والنقوش ثم اختر قصة القطعة وراجع التصميم قبل التجربة الافتراضية.', icon: SwatchBook, tag: 'تصميم أزياء متكامل', status: 'متاح الآن', disciplines: ['fashion'] },
+  { id: 'virtual-try-on', title: 'التجربة الافتراضية', desc: 'جرّب قطعة ملابس على بث الكاميرا مباشرة باستخدام محرك Decart.', icon: Sparkles, tag: 'تجربة بالذكاء الاصطناعي', status: 'متاح الآن', disciplines: ['fashion'] },
 ]
 
 const roadmap = [
@@ -57,13 +57,13 @@ const routePaths = { overview: '/', disciplines: '/disciplines', tools: '/tools'
 'idea-generator': '/tools/idea-generator', 'design-analyzer': '/tools/design-analyzer',
 moodboard: '/tools/moodboard', 'materials-library': '/tools/materials-library',
 'color-studio': '/tools/color-studio', 'fashion-studio': '/tools/fashion-studio', 'virtual-try-on': '/tools/virtual-try-on', 'pattern-explorer': '/tools/pattern-explorer',
-projects: '/projects', roadmap: '/roadmap', profile: '/profile',
+projects: '/projects', roadmap: '/roadmap', profile: '/profile', settings: '/settings',
 'discipline-fashion': '/disciplines/fashion', 'discipline-art': '/disciplines/art',
 'discipline-digital': '/disciplines/digital', 'discipline-decor': '/disciplines/decor' };
 const routeTitles = { overview: 'نظرة عامة', disciplines: 'المجالات الفنية', tools: 'أدوات المختبر',
 'idea-generator': 'مولّد الأفكار', 'design-analyzer': 'محلل التصميم', moodboard: 'لوحة الإلهام',
 'materials-library': 'مكتبة الخامات', 'color-studio': 'استوديو الألوان', 'fashion-studio': 'استوديو تصميم الأزياء', 'virtual-try-on': 'التجربة الافتراضية', 'pattern-explorer': 'مستكشف النقوش',
-projects: 'مشروعاتي وملفاتي', roadmap: 'خطة التطوير', profile: 'ملفي الشخصي',
+projects: 'مشروعاتي وملفاتي', roadmap: 'خطة التطوير', profile: 'ملفي الشخصي', settings: 'الإعدادات',
 'discipline-fashion': 'الملابس والنسيج', 'discipline-art': 'التربية الفنية', 'discipline-digital': 'التصميم الرقمي', 'discipline-decor': 'الفنون الزخرفية' };
 function getRouteFromPath(path) { const normalized = path.length > 1 ? (path.endsWith('/') ? path.slice(0, -1) : path) : path; return Object.keys(routePaths).find(key => routePaths[key] === normalized) || 'overview'; }
 function App() {
@@ -74,9 +74,13 @@ function App() {
   const [showProject, setShowProject] = useState(false)
   const [notice, setNotice] = useState('')
   const [tryOnDesign, setTryOnDesign] = useState(null)
+  const [searchTerm, setSearchTerm] = useState('')
+  const [settings, setSettings] = useState({ compact: false, tips: true, emailUpdates: false })
   const { user, loading, logout } = useAuth()
 
   useEffect(() => { const sync = () => setActive(getRouteFromPath(window.location.pathname)); window.addEventListener('popstate', sync); return () => window.removeEventListener('popstate', sync) }, [])
+  useEffect(() => { try { setSettings(current => ({ ...current, ...JSON.parse(window.localStorage.getItem('vestra-settings') || '{}') })) } catch {} }, [])
+  useEffect(() => { try { window.localStorage.setItem('vestra-settings', JSON.stringify(settings)) } catch {} }, [settings])
 
   if (loading) return <div className="auth-loading">جارٍ تحميل مساحة VESTRA...</div>
   if (!user) return <AuthScreen />
@@ -95,6 +99,7 @@ function App() {
   const activeTool = tools.find(tool => tool.id === active)
   const activeDiscipline = disciplines.find(item => ('discipline-' + item.id) === active)
   const currentPageTitle = routeTitles[active] || activeTool?.title || activeDiscipline?.title || 'نظرة عامة'
+  const searchResults = searchTerm.trim() ? [...tools.filter(item => `${item.title} ${item.desc} ${item.tag}`.toLocaleLowerCase('ar').includes(searchTerm.trim().toLocaleLowerCase('ar'))).map(item => ({ ...item, kind: 'أداة' })), ...disciplines.filter(item => `${item.title} ${item.desc} ${item.en}`.toLocaleLowerCase('ar').includes(searchTerm.trim().toLocaleLowerCase('ar'))).map(item => ({ ...item, id: `discipline-${item.id}`, kind: 'مجال' }))].slice(0, 8) : []
 
   const createProject = async (event) => {
     event.preventDefault()
@@ -147,7 +152,7 @@ function App() {
         <div className="side-divider" />
         <div className="side-label">حسابك</div>
         <button className={active === 'profile' ? 'nav-item active' : 'nav-item'} onClick={() => goTo('profile')}><GraduationCap size={18} /><span>ملفي الشخصي</span></button>
-        <button className="nav-item" onClick={() => setNotice('سيتم إعداد الإعدادات بعد ربط الخدمات.')}><Settings2 size={18} /><span>الإعدادات</span></button>
+        <button className={active === 'settings' ? 'nav-item active' : 'nav-item'} onClick={() => goTo('settings')}><Settings2 size={18} /><span>الإعدادات</span></button>
         <div className="sidebar-bottom">
           <div className="help-card"><div className="help-icon"><CircleHelp size={18} /></div><strong>مساحة للإبداع بلا حدود</strong><p>ابدأ بفكرة صغيرة، وطورها خطوة بخطوة.</p><span>اكتشف المختبر <ArrowLeft size={13} /></span></div>
           <div className="profile-mini"><div className="avatar">{(user.displayName || user.email || 'ط').slice(0, 1).toUpperCase()}</div><div><strong>{user.displayName || 'مساحة الطالب'}</strong><small>{user.email}</small></div><button className="profile-logout" onClick={() => logout()} aria-label="تسجيل الخروج"><LogOut size={15} /></button></div>
@@ -163,7 +168,7 @@ function App() {
             <div className="breadcrumb">المختبر <ChevronLeft size={14} /> <span>{currentPageTitle}</span></div>
           </div>
           <div className="topbar-left">
-            <div className="search-box"><Search size={16} /><input placeholder="ابحث في المختبر..." aria-label="ابحث في المختبر" /><kbd>⌘ K</kbd></div>
+            <div className="search-box"><Search size={16} /><input value={searchTerm} onChange={event => setSearchTerm(event.target.value)} onKeyDown={event => { if (event.key === 'Escape') setSearchTerm(''); if (event.key === 'Enter' && searchResults[0]) { goTo(searchResults[0].id); setSearchTerm('') } }} placeholder="ابحث في الأدوات والمجالات..." aria-label="ابحث في المختبر" /><kbd>ESC</kbd>{searchTerm.trim() && <div className="global-search-results">{searchResults.length ? searchResults.map(result => <button key={result.id} onClick={() => { goTo(result.id); setSearchTerm('') }}><span>{result.kind}</span><strong>{result.title}</strong><small>{result.desc}</small></button>) : <div className="global-search-empty">لا توجد نتائج مطابقة. جرّب كلمة أخرى.</div>}</div>}</div>
             <button className="icon-btn notification-btn" onClick={() => setNotice('لا توجد إشعارات جديدة حالياً.')} aria-label="الإشعارات"><Bell size={18} /><i /></button>
             <div className="top-avatar">{(user.displayName || user.email || 'V').slice(0, 1).toUpperCase()}</div><button className="icon-btn logout-btn" onClick={() => logout()} aria-label="تسجيل الخروج" title="تسجيل الخروج"><LogOut size={17} /></button>
           </div>
@@ -178,19 +183,19 @@ function App() {
           <section className="hero-banner">
             <div className="hero-copy"><div className="hero-kicker"><Sparkles size={14} /> THE FUTURE IS CREATIVE</div><h2>فكرتك هي البداية.<br /><span>والإبداع هو المساحة.</span></h2><p>اكتشف أدوات فنية ذكية تساعدك على التفكير، والتجريب، وصناعة شيء يحمل بصمتك.</p><button className="hero-btn" onClick={() => goTo('disciplines')}>استكشف المجالات <ArrowUpLeft size={16} /></button></div>
             <div className="hero-art" aria-hidden="true"><div className="orbit orbit-one" /><div className="orbit orbit-two" /><div className="art-disc"><div className="disc-inner"><span>V</span></div></div><div className="art-card art-card-one"><Palette size={19} /><span>COLOR / FORM</span></div><div className="art-card art-card-two"><Shapes size={19} /><span>IDEAS IN MOTION</span></div><div className="art-spark">✳</div><div className="art-caption">DESIGN YOUR<br />OWN UNIVERSE</div></div>
-            <div className="hero-index">01 <span>/</span> 06</div>
+            <div className="hero-index">01 <span>/</span> {tools.length.toString().padStart(2, '0')}</div>
           </section>
 
           <section className="stats-grid">
-            <div className="stat-card"><div className="stat-icon mint"><GraduationCap size={19} /></div><div><strong>04</strong><span>مجالات فنية</span></div><small>تخصصات متنوعة</small></div>
-            <div className="stat-card"><div className="stat-icon peach"><WandSparkles size={19} /></div><div><strong>06</strong><span>أدوات مخططة</span></div><small>تتوسع مع الوقت</small></div>
+            <div className="stat-card"><div className="stat-icon mint"><GraduationCap size={19} /></div><div><strong>{disciplines.length.toString().padStart(2, '0')}</strong><span>مجالات فنية</span></div><small>تخصصات متنوعة</small></div>
+            <div className="stat-card"><div className="stat-icon peach"><WandSparkles size={19} /></div><div><strong>{tools.length.toString().padStart(2, '0')}</strong><span>أدوات المختبر</span></div><small>{tools.filter(tool => tool.status === 'متاح الآن').length} متاحة حالياً</small></div>
             <div className="stat-card"><div className="stat-icon lavender"><FolderKanban size={19} /></div><div><strong>∞</strong><span>أفكار ومشروعات</span></div><small>مساحة مفتوحة للإبداع</small></div>
             <div className="stat-card progress-stat"><div className="stat-icon blue"><Activity size={19} /></div><div><strong>04 <small>/ 09</small></strong><span>معمل التصميم</span></div><small className="progress-line"><i /></small></div>
           </section>
 
           </>}{active === 'disciplines' && <><section className="section-block" id="disciplines">
             <div className="section-heading"><div><div className="section-kicker">EXPLORE YOUR FIELD</div><h2>اختر مجال إبداعك</h2><p>كل مجال يفتح لك مجموعة مختلفة من الأدوات والتجارب.</p></div><button className="text-link" onClick={() => goTo('disciplines')}>كل المجالات <ArrowLeft size={15} /></button></div>
-            <div className="discipline-grid">{disciplines.map((d, i) => { const Icon = d.icon; return <button key={d.id} className={`discipline-card ${d.tone}`} onClick={() => { setSelectedDiscipline(d.id); goTo('discipline-' + d.id) }}><div className="discipline-top"><div className="discipline-icon"><Icon size={22} /></div><span className="discipline-number">0{i + 1}</span></div><div className="discipline-en">{d.en}</div><h3>{d.title}</h3><p>{d.desc}</p><div className="discipline-foot"><span>{d.count}</span><span className="round-arrow"><ArrowUpLeft size={16} /></span></div></button> })}</div>
+            <div className="discipline-grid">{disciplines.map((d, i) => { const Icon = d.icon; return <button key={d.id} className={`discipline-card ${d.tone}`} onClick={() => { setSelectedDiscipline(d.id); goTo('discipline-' + d.id) }}><div className="discipline-top"><div className="discipline-icon"><Icon size={22} /></div><span className="discipline-number">0{i + 1}</span></div><div className="discipline-en">{d.en}</div><h3>{d.title}</h3><p>{d.desc}</p><div className="discipline-foot"><span>{tools.filter(tool => (tool.disciplines || []).includes(d.id)).length.toString().padStart(2, '0')} أدوات</span><span className="round-arrow"><ArrowUpLeft size={16} /></span></div></button> })}</div>
           </section>
 
           </>}{active === 'tools' && <><section className="section-block tools-section" id="tools">
@@ -210,8 +215,9 @@ function App() {
           {active === 'pattern-explorer' && <Suspense fallback={<div className="route-loading">جارٍ تحميل مستكشف النقوش...</div>}><PatternExplorerSection user={user} onNotice={setNotice} /></Suspense>}
 
           {active === 'profile' && <Suspense fallback={<div className="route-loading">جارٍ تحميل الملف الشخصي...</div>}><ProfileSection onNotice={setNotice} /></Suspense>}
+          {active === 'settings' && <section className="section-block"><div className="section-heading"><div><div className="section-kicker">WORKSPACE PREFERENCES</div><h2>إعدادات مساحة العمل</h2><p>تحكم في تفضيلات العرض والتنبيهات داخل VESTRA.</p></div></div><div className="route-placeholder"><h3>الحساب</h3><p>{user.displayName || 'مساحة الطالب'} · {user.email}</p><button className="text-link" onClick={() => goTo('profile')}>عرض الملف الشخصي <ArrowLeft size={15}/></button></div><div className="route-placeholder"><h3>تفضيلات مساحة العمل</h3>{[{key:'compact',title:'تقليل كثافة المساحات',desc:'عرض أكثر اختصاراً للعناصر.'},{key:'tips',title:'إظهار الإرشادات',desc:'عرض التلميحات داخل الأدوات.'},{key:'emailUpdates',title:'تحديثات البريد',desc:'تفضيل تلقي تحديثات مستقبلية.'}].map(item => <label key={item.key} style={{display:'flex',justifyContent:'space-between',gap:16,padding:'14px 0',borderBottom:'1px solid #e5e7eb'}}><span><strong>{item.title}</strong><br/><small>{item.desc}</small></span><input type="checkbox" checked={!!settings[item.key]} onChange={event => setSettings(current => ({...current,[item.key]:event.target.checked}))}/></label>)}<small>تحفظ التفضيلات على هذا الجهاز تلقائياً.</small></div></section>}
 
-          {active === 'projects' && <Suspense fallback={<div className="route-loading">جارٍ تحميل المشروعات...</div>}><ProjectsSection onNotice={setNotice} /></Suspense>}
+          {active === 'projects' && <Suspense fallback={<div className="route-loading">جارٍ تحميل المشروعات...</div>}><ProjectsSection onNotice={setNotice} onCreateProject={() => setShowProject(true)} /></Suspense>}
 
           {active === 'roadmap' && <><section className="section-block roadmap-section" id="roadmap"><div className="section-heading"><div><div className="section-kicker">FROM IDEA TO REALITY</div><h2>رحلة بناء المختبر</h2><p>خطة واضحة للمراحل والوظائف التي سننفذها بالترتيب.</p></div><span className="roadmap-count">09 مراحل رئيسية</span></div><div className="roadmap-list">{roadmap.map((step, i) => <div className={`roadmap-item ${step.active ? 'current' : ''} ${step.done ? 'completed' : ''}`} key={step.n}><div className="roadmap-marker">{step.active || step.done ? <Check size={16} /> : step.n}</div><div className="roadmap-copy"><h3>{step.title}</h3><p>{step.desc}</p></div><span className="roadmap-state">{step.state}</span>{i !== roadmap.length - 1 && <div className="roadmap-connector" />}</div>)}</div></section>
 
@@ -220,16 +226,10 @@ function App() {
             <div className="section-kicker">{activeTool.tag.toUpperCase()} / VESTRA TOOL</div>
             <h1>{activeTool.title}</h1><p>{activeTool.desc}</p>
             <span className="route-status">{activeTool.status === 'متاح الآن' ? 'الأداة متاحة' : 'ضمن خطة التطوير'}</span>
-            <div className="route-placeholder-note">هذه صفحة مستقلة للأداة. ستضاف وظائفها وتجاربها هنا دون التأثير على بقية صفحات المختبر.</div>
+            <div className="route-placeholder-note">هذه الأداة جزء من مجموعة أدوات المختبر. يمكنك العودة إلى دليل الأدوات لاستكشاف بقية الوظائف.</div>
             <button className="primary-btn" onClick={() => goTo('tools')}><ArrowLeft size={16}/> العودة إلى أدوات المختبر</button>
           </section>}
-          {activeDiscipline && <section className="route-placeholder section-block">
-            <div className="route-placeholder-icon"><activeDiscipline.icon size={27}/></div>
-            <div className="section-kicker">CREATIVE DISCIPLINE / VESTRA</div>
-            <h1>{activeDiscipline.title}</h1><p>{activeDiscipline.desc}</p>
-            <div className="route-placeholder-note">هذه مساحة مستقلة للمجال، وستُجمع فيها أدواته ومشروعاته ومراجعه المتخصصة.</div>
-            <button className="primary-btn" onClick={() => goTo('tools')}><WandSparkles size={16}/> تصفح أدوات المختبر</button>
-          </section>}
+          {activeDiscipline && <section className="section-block discipline-detail"><div className="section-heading"><div><div className="section-kicker">CREATIVE DISCIPLINE / VESTRA</div><h2>{activeDiscipline.title}</h2><p>{activeDiscipline.desc}</p></div><button className="text-link" onClick={() => goTo('projects')}>مشروعاتي <ArrowLeft size={15}/></button></div><div className="discipline-detail-intro"><strong>مساحة العمل المتخصصة</strong><p>الأدوات التالية مرتبطة بهذا المجال. افتح الأداة المناسبة وابدأ تطوير فكرتك.</p></div><div className="tools-grid">{tools.filter(tool => (tool.disciplines || []).includes(activeDiscipline.id)).map(tool => { const Icon = tool.icon; return <button className="tool-card tool-card-available" key={tool.id} onClick={() => goTo(tool.id)}><div className="tool-icon"><Icon size={20}/></div><div className="tool-tag">{tool.tag}</div><h3>{tool.title}</h3><p>{tool.desc}</p><div className="tool-bottom"><span className="tool-status tool-status-live">{tool.status}</span><span className="tool-launch">فتح الأداة <ArrowUpLeft size={13}/></span></div></button> })}</div></section>}
           <footer className="footer"><div className="footer-brand"><span>VESTRA</span> ART LAB</div><p>مساحة جامعية للإبداع والتجريب والتعلم الذكي.</p><span>BUILT FOR CREATIVITY <b>✳</b> 2026</span></footer>
         </div>
       </main>

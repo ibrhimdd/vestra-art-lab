@@ -19,7 +19,7 @@ export default function MoodboardSection({ user, onNotice }) {
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState('')
-  const [saved, setSaved] = useState(true)
+  const [saved, setSaved] = useState(false)
   const fileInput = useRef(null)
 
   useEffect(() => {
@@ -31,7 +31,7 @@ export default function MoodboardSection({ user, onNotice }) {
       }
       try {
         const snapshot = await getDoc(doc(db, 'users', user.uid))
-        if (active) setItems(snapshot.exists() ? (snapshot.data().moodboardItems || []) : [])
+        if (active) { setItems(snapshot.exists() ? (snapshot.data().moodboardItems || []) : []); setSaved(true) }
       } catch (err) {
         console.error('Moodboard load failed:', err)
         if (active) setError('تعذر تحميل لوحة الإلهام. تحقق من اتصالك ثم أعد المحاولة.')
@@ -124,22 +124,22 @@ export default function MoodboardSection({ user, onNotice }) {
   const removeItem = id => markChanged(items.filter(item => item.id !== id))
 
   const saveBoard = async () => {
-    if (!user?.uid || !db) return
+    if (!user?.uid || !db || saving || uploading || loading) return
     setSaving(true)
     setError('')
     try {
-      await setDoc(doc(db, 'users', user.uid), {
-        uid: user.uid,
-        moodboardItems: items,
-        updatedAt: serverTimestamp(),
-      }, { merge: true })
+      const boardRef = doc(db, 'users', user.uid)
+      const payload = items.map(item => ({ ...item }))
+      await setDoc(boardRef, { uid: user.uid, moodboardItems: payload, updatedAt: serverTimestamp() }, { merge: true })
+      const verification = await getDoc(boardRef)
+      const persisted = verification.exists() ? (verification.data().moodboardItems || []) : []
+      if (persisted.length !== payload.length || persisted.some((item, index) => item.id !== payload[index]?.id)) throw new Error('تعذر التحقق من اكتمال حفظ عناصر اللوحة.')
       setSaved(true)
-      onNotice?.('تم حفظ لوحة الإلهام في حسابك بنجاح.')
+      onNotice?.('تم حفظ لوحة الإلهام والتحقق من وجود عناصرها في حسابك.')
     } catch (err) {
       console.error('Moodboard save failed:', err)
-      setError(err.code === 'permission-denied'
-        ? 'قواعد Firestore لا تسمح بحفظ لوحة الإلهام في ملفك الشخصي.'
-        : 'تعذر حفظ اللوحة. تحقق من الاتصال وحاول مجدداً.')
+      setSaved(false)
+      setError(err.code === 'permission-denied' ? 'قواعد Firestore لا تسمح بحفظ لوحة الإلهام في ملفك الشخصي.' : (err.message || 'تعذر حفظ اللوحة. تحقق من الاتصال وحاول مجدداً.'))
     } finally {
       setSaving(false)
     }
@@ -162,9 +162,9 @@ export default function MoodboardSection({ user, onNotice }) {
           <h2>لوحة الإلهام</h2>
           <p>اجمع الصور والأفكار والألوان التي تلهم مشروعك في مساحة بصرية واحدة.</p>
         </div>
-        <button className="moodboard-save" onClick={saveBoard} disabled={saving || loading || saved}>
+        <button className="moodboard-save" onClick={saveBoard} disabled={saving || loading || uploading || saved}>
           {saving ? <LoaderCircle size={16} className="spin" /> : saved ? <Check size={16} /> : <Save size={16} />}
-          {saving ? 'جارٍ الحفظ...' : saved ? 'تم الحفظ' : 'حفظ اللوحة'}
+          {saving ? 'جارٍ الحفظ والتحقق...' : saved ? 'تم الحفظ' : 'حفظ اللوحة'}
         </button>
       </div>
 
