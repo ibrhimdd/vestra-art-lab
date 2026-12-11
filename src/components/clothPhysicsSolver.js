@@ -82,9 +82,9 @@ export function createClothSolver(geometry, kind = 'bodice', measurements = {}, 
     }
   }
 
-  const bustRadius = clamp((Number(measurements?.bust) || 92) / (Math.PI * 100), 0.25, 0.36) * fitScale
-  const waistRadius = clamp((Number(measurements?.waist) || 74) / (Math.PI * 100), 0.20, 0.31) * fitScale
-  const hipRadius = clamp((Number(measurements?.hip) || 98) / (Math.PI * 100), 0.26, 0.38) * fitScale
+  const bustRadius = clamp((Number(measurements?.bust) || 92) / (2 * Math.PI * 100), 0.105, 0.19) * fitScale
+  const waistRadius = clamp((Number(measurements?.waist) || 74) / (2 * Math.PI * 100), 0.085, 0.16) * fitScale
+  const hipRadius = clamp((Number(measurements?.hip) || 98) / (2 * Math.PI * 100), 0.11, 0.20) * fitScale
   let frame = 0
   let disposed = false
 
