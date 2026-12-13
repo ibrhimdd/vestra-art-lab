@@ -1,9 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Stage, Layer, Rect, Line, Circle, Text, Group } from 'react-konva'
-import { Download, Save, RotateCw, Trash2, Cpu, CircuitBoard, Cable, MousePointer2, Zap, Play, Pencil, AlertTriangle, Copy, ZoomIn, ZoomOut, ExternalLink } from 'lucide-react'
+import { Download, Save, RotateCw, Trash2, Cpu, CircuitBoard, Cable, MousePointer2, Zap, Play, Pencil, AlertTriangle, Copy, ZoomIn, ZoomOut } from 'lucide-react'
 import './ElectronicsCircuitStudio.css'
-import { buildWokwiProject } from '../lib/wokwiBridge'
-
 const makeBoardPins = (left, right) => {
   const step = 18
   return [
@@ -204,13 +202,12 @@ function PartNode({part,selected,onSelect,onOpenProperties,onDragEnd,onPinClick,
 }
 export default function ElectronicsCircuitStudio({user,onNotice}){
   const stageRef=useRef(null), boardRef=useRef(null)
-  const [size,setSize]=useState({width:900,height:560}),[parts,setParts]=useState([]),[wires,setWires]=useState([]),[selectedId,setSelectedId]=useState(''),[pendingPin,setPendingPin]=useState(null),[message,setMessage]=useState(''),[workspaceMode,setWorkspaceMode]=useState('designer'),[simulatorUrl,setSimulatorUrl]=useState(''),[simulationError,setSimulationError]=useState(''),[zoom,setZoom]=useState(1),[propertiesOpen,setPropertiesOpen]=useState(false),[wokwiBoard,setWokwiBoard]=useState('esp32'),[wokwiProject,setWokwiProject]=useState(null),[wokwiStatus,setWokwiStatus]=useState('مخططك جاهز للنقل إلى Wokwi بعد إضافة المكونات والتوصيلات.')
+  const [size,setSize]=useState({width:900,height:560}),[parts,setParts]=useState([]),[wires,setWires]=useState([]),[selectedId,setSelectedId]=useState(''),[pendingPin,setPendingPin]=useState(null),[message,setMessage]=useState(''),[workspaceMode,setWorkspaceMode]=useState('designer'),[simulatorUrl,setSimulatorUrl]=useState(''),[simulationError,setSimulationError]=useState(''),[zoom,setZoom]=useState(1),[propertiesOpen,setPropertiesOpen]=useState(false),[wokwiBoard,setWokwiBoard]=useState('esp32')
   const selectedPart=parts.find(p=>p.id===selectedId)
   const gridX=useMemo(()=>Array.from({length:Math.ceil(size.width/24)+1},(_,i)=>i*24),[size.width])
   const gridY=useMemo(()=>Array.from({length:Math.ceil(size.height/24)+1},(_,i)=>i*24),[size.height])
   useEffect(()=>{const resize=()=>{if(boardRef.current)setSize({width:Math.max(320,boardRef.current.clientWidth),height:Math.max(420,Math.min(660,window.innerHeight-260))})};resize();window.addEventListener('resize',resize);return()=>window.removeEventListener('resize',resize)},[])
   useEffect(()=>{try{const saved=JSON.parse(localStorage.getItem('vestra-circuit-'+(user?.uid||'guest'))||'null');if(saved?.parts&&saved?.wires){setParts(saved.parts);setWires(saved.wires)}}catch{}},[user?.uid])
-  useEffect(()=>{setWokwiProject(null);setWokwiStatus('تم تعديل مخطط VESTRA؛ جهّز نسخة Wokwi محدثة عند الحاجة.')},[parts,wires])
   useEffect(()=>{const key=e=>{if((e.key==='Delete'||e.key==='Backspace')&&selectedId&&!['INPUT','TEXTAREA'].includes(document.activeElement?.tagName)){removePart(selectedId)}if(e.key==='Escape')setPendingPin(null)};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)},[selectedId])
   const addPart=template=>{const item={...template,id:makeId(),x:size.width/2+(Math.random()*50-25),y:size.height/2+(Math.random()*50-25),rotation:0,pins:template.pins.map(p=>({...p}))};setParts(old=>[...old,item]);setSelectedId(item.id);setPendingPin(null)}
   const connectPin=(partId,pinId)=>{const next={partId,pinId};if(!pendingPin){setPendingPin(next);setSelectedId(partId);return}if(pendingPin.partId===partId&&pendingPin.pinId===pinId){setPendingPin(null);return}if(pendingPin.partId===partId){setPendingPin(next);return}setWires(old=>[...old,{id:makeId(),from:pendingPin,to:next}]);setPendingPin(null)}
@@ -223,46 +220,10 @@ export default function ElectronicsCircuitStudio({user,onNotice}){
   const duplicate=()=>{if(!selectedPart)return;const copy={...selectedPart,id:makeId(),x:selectedPart.x+36,y:selectedPart.y+36,pins:selectedPart.pins.map(pin=>({...pin}))};setParts(old=>[...old,copy]);setSelectedId(copy.id);setPendingPin(null)}
   const removeWire=id=>setWires(old=>old.filter(w=>w.id!==id))
   const update=(key,value)=>setParts(old=>old.map(p=>p.id===selectedId?{...p,[key]:value}:p))
-  const prepareWokwiProject=async()=>{
-    const result=buildWokwiProject(parts,wires,wokwiBoard)
-    if(result.error){setWokwiStatus(result.error);onNotice?.(result.error);return}
-    setWokwiProject(result)
-    setWokwiBoard(result.boardType==='arduino'?'arduino-uno':'esp32')
-    const target=result.boardType==='arduino'?'https://wokwi.com/projects/new/arduino-uno':'https://wokwi.com/projects/new/esp32'
-    window.open(target,'_blank','noopener,noreferrer')
-    try{
-      await navigator.clipboard.writeText(result.diagramText)
-      setWokwiStatus('تم تجهيز المخطط ونسخ diagram.json. افتح تبويب diagram.json في مشروع Wokwi الجديد والصق المحتوى المنسوخ ثم ابدأ المحاكاة.')
-      onNotice?.('تم تجهيز مخطط Wokwi ونسخ بياناته. الصقها في ملف diagram.json داخل Wokwi.')
-    }catch{
-      setWokwiStatus('تم تجهيز المخطط وفتح Wokwi. استخدم زر «تحميل diagram.json» ثم انسخ محتواه إلى ملف diagram.json في مشروع Wokwi.')
-    }
-  }
-  const downloadWokwiFile=(filename,content,mime)=>{
-    if(!content)return
-    const url=URL.createObjectURL(new Blob([content],{type:mime}))
-    const link=document.createElement('a')
-    link.href=url
-    link.download=filename
-    link.click()
-    URL.revokeObjectURL(url)
-  }
   return <section className="circuit-studio" dir="rtl">
     <header className="circuit-heading"><div><div className="circuit-kicker">TECHNOLOGY STUDIO / KONVA.JS</div><h1>استوديو الدوائر الإلكترونية</h1><p>صمّم مخططك بالسحب والإفلات، ثم اربط أطراف المكونات معاً.</p></div><div className="circuit-actions"><button onClick={save}><Save size={15}/> حفظ</button><button onClick={exportPng}><Download size={15}/> تصدير PNG</button><button onClick={exportJson}>تصدير JSON</button><button className="circuit-run-btn" onClick={startSimulation}><Play size={15}/> تشغيل التجربة</button></div></header>
     <nav className="circuit-mode-tabs" aria-label="وضع العمل"><button className={workspaceMode==='designer'?'active':''} onClick={()=>setWorkspaceMode('designer')}>محرر VESTRA</button><button className={workspaceMode==='wokwi'?'active':''} onClick={()=>setWorkspaceMode('wokwi')}>محرر Wokwi <span>ESP32 / Arduino</span></button><button className={workspaceMode==='simulator'?'active':''} onClick={()=>setWorkspaceMode('simulator')}>CircuitJS <span>محاكاة الدوائر</span></button></nav>
-    {workspaceMode === 'wokwi' ? <section className="circuit-wokwi-panel">
-      <div className="circuit-wokwi-toolbar"><div><strong>جسر VESTRA ↔ Wokwi</strong><p>حوّل مخططك الحالي إلى diagram.json متوافق مع Wokwi مع الحفاظ على المكونات والتوصيلات المدعومة، ثم افتح مشروع المحاكاة.</p></div><div className="circuit-wokwi-board-picker"><button type="button" className={wokwiBoard==='esp32'?'active':''} onClick={()=>{setWokwiBoard('esp32');setWokwiProject(null)}}>ESP32</button><button type="button" className={wokwiBoard==='arduino-uno'?'active':''} onClick={()=>{setWokwiBoard('arduino-uno');setWokwiProject(null)}}>Arduino Uno</button></div></div>
-      <div className="circuit-wokwi-transfer-card">
-        <div className="circuit-wokwi-transfer-copy"><span className="circuit-wokwi-eyebrow">ONE-CLICK EXPORT BRIDGE</span><h2>انقل مخطط VESTRA إلى Wokwi</h2><p>سيتم تحويل اللوحة وأسماء أطرافها والمكونات المدعومة والأسلاك إلى صيغة Wokwi، ونسخ ملف الرسم تلقائياً وفتح مشروع جديد.</p>
-          <div className="circuit-wokwi-transfer-actions"><button type="button" className="circuit-wokwi-primary" onClick={prepareWokwiProject}><ExternalLink size={15}/> تجهيز المخطط وفتح Wokwi</button>
-          <button type="button" disabled={!wokwiProject} onClick={()=>downloadWokwiFile('diagram.json',wokwiProject?.diagramText,'application/json')}><Download size={15}/> تحميل diagram.json</button>
-          <button type="button" disabled={!wokwiProject} onClick={()=>downloadWokwiFile('sketch.ino',wokwiProject?.sketch,'text/plain')}><Download size={15}/> تحميل sketch.ino</button></div>
-        </div>
-        <div className="circuit-wokwi-transfer-status"><strong>حالة النقل</strong><p>{wokwiStatus}</p>{wokwiProject&&<div className="circuit-wokwi-stats"><span><b>{wokwiProject.supportedCount}</b> مكونات مدعومة</span><span><b>{wokwiProject.connectionCount}</b> توصيلات منقولة</span></div>}</div>
-      </div>
-      {wokwiProject&&<><div className="circuit-wokwi-note"><strong>المكونات التي لم تُنقل:</strong> {wokwiProject.warnings.length?wokwiProject.warnings.join(' '):'كل المكونات والتوصيلات الموجودة في المخطط لها تحويل مبدئي.'}</div><details className="circuit-wokwi-json"><summary>معاينة ملف diagram.json الناتج</summary><pre>{wokwiProject.diagramText}</pre></details></>}
-      <div className="circuit-wokwi-note"><strong>خطوة الاستيراد:</strong> Wokwi لا يوفر واجهة عامة موثقة لإنشاء مشروع سحابي جديد وإرسال diagram.json إليه مباشرة من موقع خارجي. لذلك يجهز VESTRA الملف وينسخه ويفتح مشروع Wokwi؛ الصق المحتوى في ملف diagram.json هناك. ملف sketch.ino المرفق قالب بداية فقط ولا يخمّن منطق البرنامج.</div>
-    </section> : workspaceMode === 'designer' ? <div className="circuit-workbench">
+    {workspaceMode === 'wokwi' ? <section className="circuit-wokwi-panel"><div className="circuit-wokwi-toolbar"><div><strong>محرر المتحكمات والمحاكاة</strong><p>بيئة Wokwi التفاعلية مدمجة داخل VESTRA. اختر نوع اللوحة وابدأ مشروعك دون مغادرة المنصة.</p></div><div className="circuit-wokwi-board-picker"><button type="button" className={wokwiBoard==='esp32'?'active':''} onClick={()=>setWokwiBoard('esp32')}>ESP32</button><button type="button" className={wokwiBoard==='arduino-uno'?'active':''} onClick={()=>setWokwiBoard('arduino-uno')}>Arduino Uno</button></div></div><div className="circuit-wokwi-frame"><iframe key={wokwiBoard} title={'محرر Wokwi - '+wokwiBoard} src={'https://wokwi.com/projects/new/'+wokwiBoard} loading="eager" allow="fullscreen; clipboard-read; clipboard-write" referrerPolicy="strict-origin-when-cross-origin" /></div><div className="circuit-wokwi-note"><strong>ملاحظة:</strong> هذا محرر Wokwi الأصلي داخل صفحة VESTRA. مشاريع Wokwi تُحفظ وفق نظام Wokwi وحساب المستخدم هناك؛ الربط التلقائي بين مخطط VESTRA الحالي ومشروع Wokwi غير مفعّل في هذه المرحلة.</div></section> : workspaceMode === 'designer' ? <div className="circuit-workbench">
       <aside className="circuit-palette"><div className="circuit-panel-title"><CircuitBoard size={17}/> مكتبة المكونات <small className="circuit-parts-count">{PARTS.length} عنصر</small></div><div className="circuit-parts-groups">{PART_GROUPS.map(group=><section className="circuit-parts-group" key={group.id}><div className="circuit-group-heading"><strong>{group.label}</strong><small>{group.hint}</small></div><div className="circuit-parts-list">{PARTS.filter(p=>p.category===group.id).map(p=><button key={p.type} onClick={()=>addPart(p)}><span className="circuit-part-icon"><Cpu size={16}/></span><span><strong>{p.label}</strong><small>{p.en}</small></span><b>+</b></button>)}</div></section>)}</div><div className="circuit-hint"><Cable size={16}/><span>اضغط على طرف مكوّن ثم طرف آخر للتوصيل. أطراف ESP32 موضّح عليها اسم كل GPIO.</span></div></aside>
       <div className="circuit-canvas-wrap" ref={boardRef}><div className="circuit-canvas-toolbar"><span><MousePointer2 size={14}/> مساحة التصميم</span><div className="circuit-canvas-tools"><span>{parts.length} مكونات · {wires.length} توصيلات</span><button type="button" title="تصغير" onClick={()=>setZoom(v=>Math.max(.5,+(v-.1).toFixed(2)))}><ZoomOut size={14}/></button><b>{Math.round(zoom*100)}%</b><button type="button" title="تكبير" onClick={()=>setZoom(v=>Math.min(1.8,+(v+.1).toFixed(2)))}><ZoomIn size={14}/></button><button type="button" title="إعادة ضبط التكبير" onClick={()=>setZoom(1)}>ملاءمة</button></div></div>
         <Stage ref={stageRef} width={size.width} height={size.height} scaleX={zoom} scaleY={zoom} onMouseDown={e=>{if(e.target===e.target.getStage()){setSelectedId('');setPendingPin(null)}}} onTouchStart={e=>{if(e.target===e.target.getStage()){setSelectedId('');setPendingPin(null)}}}>
