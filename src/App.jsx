@@ -10,39 +10,12 @@ import {
   Lightbulb, Menu, Palette, Plus, Search, Settings2, Shapes,
   Sparkles, SwatchBook, WandSparkles, X, LogOut
 } from 'lucide-react'
+// الأقسام والأدوات تأتي من سجل مركزي واحد (src/modules/registry.js).
+// إضافة أداة أو قسم جديد تتم هناك فقط، بدون لمس هذا الملف.
+import { departments as disciplines, modules as tools, getModuleProps } from './modules/registry'
 
 const ProjectsSection = lazy(() => import('./components/ProjectsSection'))
-const MoodboardSection = lazy(() => import('./components/MoodboardSection'))
-const ColorStudioSection = lazy(() => import('./components/ColorStudioSection'))
-const MaterialsLibrarySection = lazy(() => import('./components/MaterialsLibrarySection'))
-const IdeaGeneratorSection = lazy(() => import('./components/IdeaGeneratorSection'))
-const DesignAnalyzerSection = lazy(() => import('./components/DesignAnalyzerSection'))
-const VirtualTryOnSection = lazy(() => import('./components/VirtualTryOnSection'))
-const PatternExplorerSection = lazy(() => import('./components/PatternExplorerSection'))
-const FashionDesignStudioSection = lazy(() => import('./components/FashionDesignStudioSection'))
-const ElectronicsCircuitStudio = lazy(() => import('./components/ElectronicsCircuitStudio'))
 const ProfileSection = lazy(() => import('./components/ProfileSection'))
-
-
-const disciplines = [
-  { id: 'fashion', title: 'الملابس والنسيج', en: 'FASHION & TEXTILE', desc: 'ابتكر الأزياء، جرّب الألوان والنقوش، واستكشف تنسيقات جديدة.', icon: SwatchBook, tone: 'mint', count: '04 أدوات' },
-  { id: 'art', title: 'التربية الفنية', en: 'FINE ARTS', desc: 'حوّل أفكارك إلى تكوينات ورسومات وتجارب بصرية.', icon: Palette, tone: 'peach', count: '06 أدوات' },
-  { id: 'digital', title: 'التصميم الرقمي', en: 'DIGITAL DESIGN', desc: 'صمّم الملصقات والهويات البصرية والمحتوى الإبداعي.', icon: Layers3, tone: 'lavender', count: '05 أدوات' },
-  { id: 'decor', title: 'الفنون الزخرفية', en: 'DECORATIVE ARTS', desc: 'أنشئ وحدات زخرفية وأنماطاً وتكرارات فنية.', icon: Shapes, tone: 'blue', count: '04 أدوات' },
-  { id: 'technology', title: 'التكنولوجيا والابتكار', en: 'TECHNOLOGY & INNOVATION', desc: 'صمّم الدوائر الإلكترونية ومخططات الأنظمة والنماذج التقنية التفاعلية.', icon: Cpu, tone: 'mint', count: '01 أداة' },
-]
-
-const tools = [
-  { id: 'idea-generator', title: 'مولّد الأفكار', desc: 'حوّل وصفك إلى اتجاهات إبداعية أولية.', icon: WandSparkles, tag: 'توليد إبداعي', status: 'متاح الآن', disciplines: ['fashion', 'art', 'digital', 'decor'] },
-  { id: 'design-analyzer', title: 'محلل التصميم', desc: 'احصل على ملاحظات حول التكوين والألوان.', icon: Activity, tag: 'تحليل بصري', status: 'متاح الآن', disciplines: ['fashion', 'art', 'digital', 'decor'] },
-  { id: 'moodboard', title: 'لوحة الإلهام', desc: 'اجمع المراجع والألوان والصور في مساحة واحدة.', icon: Grid2X2, tag: 'تنظيم بصري', status: 'متاح الآن', disciplines: ['fashion', 'art', 'digital', 'decor'] },
-  { id: 'materials-library', title: 'مكتبة الخامات', desc: 'استكشف الخامات والأنسجة والنقوش.', icon: SwatchBook, tag: 'مكتبة فنية', status: 'متاح الآن', disciplines: ['fashion', 'art', 'decor'] },
-  { id: 'color-studio', title: 'استوديو الألوان', desc: 'استخرج الألوان من الصور وكون لوحاتك واحفظها.', icon: Palette, tag: 'تصميم', status: 'متاح الآن', disciplines: ['fashion', 'art', 'digital', 'decor'] },
-  { id: 'pattern-explorer', title: 'مستكشف النقوش', desc: 'أنشئ وحدات زخرفية متكررة وصدّرها بصيغ SVG وPNG.', icon: Grid3X3, tag: 'زخرفة وأنماط', status: 'متاح الآن', disciplines: ['fashion', 'art', 'decor'] },
-  { id: 'fashion-studio', title: 'استوديو تصميم الأزياء', desc: 'صمّم القماش والنقوش ثم اختر قصة القطعة وراجع التصميم قبل التجربة الافتراضية.', icon: SwatchBook, tag: 'تصميم أزياء متكامل', status: 'متاح الآن', disciplines: ['fashion'] },
-  { id: 'circuit-studio', title: 'استوديو الدوائر الإلكترونية', desc: 'أنشئ مخططات الدوائر بالسحب والإفلات، وأضف المكونات ووصلاتها واحفظ تصميمك.', icon: Cpu, tag: 'تصميم تقني تفاعلي', status: 'متاح الآن', disciplines: ['technology'] },
-  { id: 'virtual-try-on', title: 'التجربة الافتراضية', desc: 'جرّب قطعة ملابس على بث الكاميرا مباشرة باستخدام محرك Decart.', icon: Sparkles, tag: 'تجربة بالذكاء الاصطناعي', status: 'متاح الآن', disciplines: ['fashion'] },
-]
 
 const roadmap = [
   { n: '01', title: 'تأسيس المختبر والحسابات', desc: 'الهوية والواجهة العربية والتسجيل والدخول والملف الشخصي.', state: 'مكتمل', done: true },
@@ -56,18 +29,20 @@ const roadmap = [
   { n: '09', title: 'الإدارة والإطلاق', desc: 'الصلاحيات والأمان والاختبارات وتحسين الأداء والنشر.', state: 'مخطط' },
 ]
 
-const routePaths = { overview: '/', disciplines: '/disciplines', tools: '/tools',
-'idea-generator': '/tools/idea-generator', 'design-analyzer': '/tools/design-analyzer',
-moodboard: '/tools/moodboard', 'materials-library': '/tools/materials-library',
-'color-studio': '/tools/color-studio', 'circuit-studio': '/tools/circuit-studio', 'fashion-studio': '/tools/fashion-studio', 'virtual-try-on': '/tools/virtual-try-on', 'pattern-explorer': '/tools/pattern-explorer',
-projects: '/projects', roadmap: '/roadmap', profile: '/profile', settings: '/settings',
-'discipline-fashion': '/disciplines/fashion', 'discipline-art': '/disciplines/art',
-'discipline-digital': '/disciplines/digital', 'discipline-decor': '/disciplines/decor' };
-const routeTitles = { overview: 'نظرة عامة', disciplines: 'المجالات الفنية', tools: 'أدوات المختبر',
-'idea-generator': 'مولّد الأفكار', 'design-analyzer': 'محلل التصميم', moodboard: 'لوحة الإلهام',
-'materials-library': 'مكتبة الخامات', 'color-studio': 'استوديو الألوان', 'circuit-studio': 'استوديو الدوائر الإلكترونية', 'fashion-studio': 'استوديو تصميم الأزياء', 'virtual-try-on': 'التجربة الافتراضية', 'pattern-explorer': 'مستكشف النقوش',
-projects: 'مشروعاتي وملفاتي', roadmap: 'خطة التطوير', profile: 'ملفي الشخصي', settings: 'الإعدادات',
-'discipline-fashion': 'الملابس والنسيج', 'discipline-art': 'التربية الفنية', 'discipline-digital': 'التصميم الرقمي', 'discipline-decor': 'الفنون الزخرفية' };
+// المسارات والعناوين تُبنى تلقائياً من سجل الأدوات والأقسام (registry.js):
+// أي أداة أو قسم جديد يُضاف هناك يظهر هنا فوراً دون أي تعديل في هذا الملف.
+const routePaths = {
+  overview: '/', disciplines: '/disciplines', tools: '/tools',
+  projects: '/projects', roadmap: '/roadmap', profile: '/profile', settings: '/settings',
+  ...Object.fromEntries(tools.map(tool => [tool.id, tool.path])),
+  ...Object.fromEntries(disciplines.map(d => [`discipline-${d.id}`, `/disciplines/${d.id}`])),
+};
+const routeTitles = {
+  overview: 'نظرة عامة', disciplines: 'المجالات الفنية', tools: 'أدوات المختبر',
+  projects: 'مشروعاتي وملفاتي', roadmap: 'خطة التطوير', profile: 'ملفي الشخصي', settings: 'الإعدادات',
+  ...Object.fromEntries(tools.map(tool => [tool.id, tool.title])),
+  ...Object.fromEntries(disciplines.map(d => [`discipline-${d.id}`, d.title])),
+};
 function getRouteFromPath(path) { const normalized = path.length > 1 ? (path.endsWith('/') ? path.slice(0, -1) : path) : path; return Object.keys(routePaths).find(key => routePaths[key] === normalized) || 'overview'; }
 function App() {
   const [active, setActive] = useState(() => getRouteFromPath(window.location.pathname))
@@ -101,6 +76,11 @@ function App() {
   const goTo = (id) => { const path = routePaths[id] || '/'; if (window.location.pathname !== path) window.history.pushState({}, '', path); setActive(id); setMenuOpen(false); window.scrollTo({ top: 0, behavior: 'smooth' }) }
   const activeTool = tools.find(tool => tool.id === active)
   const activeDiscipline = disciplines.find(item => ('discipline-' + item.id) === active)
+  // زر "أدوات المختبر" يُعتبر نشطاً لأي أداة ليس لها زر مستقل خاص بها (ownNav)،
+  // فأي أداة جديدة تُضاف في registry.js تعمل هنا تلقائياً دون تعديل.
+  const toolsNavIsActive = active === 'tools' || (!!activeTool && !activeTool.ownNav)
+  const disciplinesNavIsActive = active === 'disciplines' || !!activeDiscipline
+  const isNavItemActive = (itemId) => itemId === 'tools' ? toolsNavIsActive : itemId === 'disciplines' ? disciplinesNavIsActive : active === itemId
   const currentPageTitle = routeTitles[active] || activeTool?.title || activeDiscipline?.title || 'نظرة عامة'
   const searchResults = searchTerm.trim() ? [...tools.filter(item => `${item.title} ${item.desc} ${item.tag}`.toLocaleLowerCase('ar').includes(searchTerm.trim().toLocaleLowerCase('ar'))).map(item => ({ ...item, kind: 'أداة' })), ...disciplines.filter(item => `${item.title} ${item.desc} ${item.en}`.toLocaleLowerCase('ar').includes(searchTerm.trim().toLocaleLowerCase('ar'))).map(item => ({ ...item, id: `discipline-${item.id}`, kind: 'مجال' }))].slice(0, 8) : []
 
@@ -149,7 +129,8 @@ function App() {
         <nav className="side-nav">
           {nav.map(item => {
             const Icon = item.icon
-            return <button key={item.id} className={(active === item.id || (item.id === 'tools' && activeTool && !['moodboard', 'color-studio', 'materials-library', 'idea-generator', 'design-analyzer', 'fashion-studio', 'virtual-try-on'].includes(active)) || (item.id === 'disciplines' && activeDiscipline)) ? 'nav-item active' : 'nav-item'} onClick={() => goTo(item.id)}><Icon size={18} /><span>{item.label}</span>{(active === item.id || (item.id === 'tools' && activeTool && !['moodboard', 'color-studio', 'materials-library', 'idea-generator', 'design-analyzer', 'fashion-studio', 'virtual-try-on', 'pattern-explorer'].includes(active)) || (item.id === 'disciplines' && activeDiscipline)) && <i />}</button>
+            const isActive = isNavItemActive(item.id)
+            return <button key={item.id} className={isActive ? 'nav-item active' : 'nav-item'} onClick={() => goTo(item.id)}><Icon size={18} /><span>{item.label}</span>{isActive && <i />}</button>
           })}
         </nav>
         <div className="side-divider" />
@@ -206,17 +187,7 @@ function App() {
             <div className="tools-grid">{tools.map((tool, i) => { const Icon = tool.icon; const available = tool.status === 'متاح الآن'; return <button type="button" onClick={() => goTo(tool.id)} className={`tool-card ${available ? 'tool-card-available' : ''}`} key={tool.title}><div className="tool-icon"><Icon size={20} /></div><div className="tool-tag">{tool.tag}</div><h3>{tool.title}</h3><p>{tool.desc}</p><div className="tool-bottom"><span className={available ? 'tool-status tool-status-live' : 'tool-status'}>{tool.status}</span>{available ? <span className="tool-launch">فتح الصفحة <ArrowUpLeft size={13} /></span> : <span className="tool-number">0{i + 1}</span>}</div></button> })}</div>
           </section>
 
-          </>}{active === 'moodboard' && <Suspense fallback={<div className="route-loading">جارٍ تحميل لوحة الإلهام...</div>}><MoodboardSection user={user} onNotice={setNotice} /></Suspense>}
-
-          {active === 'color-studio' && <Suspense fallback={<div className="route-loading">جارٍ تحميل استوديو الألوان...</div>}><ColorStudioSection user={user} onNotice={setNotice} /></Suspense>}
-
-          {active === 'materials-library' && <Suspense fallback={<div className="route-loading">جارٍ تحميل مكتبة الخامات...</div>}><MaterialsLibrarySection user={user} onNotice={setNotice} /></Suspense>}
-          {active === 'idea-generator' && <Suspense fallback={<div className="route-loading">جارٍ تحميل مولّد الأفكار...</div>}><IdeaGeneratorSection user={user} onNotice={setNotice} /></Suspense>}
-          {active === 'design-analyzer' && <Suspense fallback={<div className="route-loading">جارٍ تحميل محلل التصميم...</div>}><DesignAnalyzerSection user={user} onNotice={setNotice} /></Suspense>}
-          {active === 'circuit-studio' && <Suspense fallback={<div className="route-loading">جارٍ تحميل استوديو الدوائر الإلكترونية...</div>}><ElectronicsCircuitStudio user={user} onNotice={setNotice} /></Suspense>}
-          {active === 'fashion-studio' && <Suspense fallback={<div className="route-loading">جارٍ تحميل استوديو تصميم الأزياء...</div>}><FashionDesignStudioSection user={user} onNotice={setNotice} onTryOn={design => { setTryOnDesign(design); goTo('virtual-try-on') }} /></Suspense>}
-          {active === 'virtual-try-on' && <Suspense fallback={<div className="route-loading">جارٍ تحميل التجربة الافتراضية...</div>}><VirtualTryOnSection user={user} onNotice={setNotice} initialDesign={tryOnDesign} /></Suspense>}
-          {active === 'pattern-explorer' && <Suspense fallback={<div className="route-loading">جارٍ تحميل مستكشف النقوش...</div>}><PatternExplorerSection user={user} onNotice={setNotice} /></Suspense>}
+          </>}{activeTool && activeTool.status === 'متاح الآن' && activeTool.Component && <Suspense fallback={<div className="route-loading">جارٍ تحميل {activeTool.title}...</div>}><activeTool.Component {...getModuleProps(activeTool, { user, onNotice: setNotice, tryOnDesign, onTryOn: design => { setTryOnDesign(design); goTo('virtual-try-on') } })} /></Suspense>}
 
           {active === 'profile' && <Suspense fallback={<div className="route-loading">جارٍ تحميل الملف الشخصي...</div>}><ProfileSection onNotice={setNotice} /></Suspense>}
           {active === 'settings' && <section className="section-block"><div className="section-heading"><div><div className="section-kicker">WORKSPACE PREFERENCES</div><h2>إعدادات مساحة العمل</h2><p>تحكم في تفضيلات العرض والتنبيهات داخل VESTRA.</p></div></div><div className="route-placeholder"><h3>الحساب</h3><p>{user.displayName || 'مساحة الطالب'} · {user.email}</p><button className="text-link" onClick={() => goTo('profile')}>عرض الملف الشخصي <ArrowLeft size={15}/></button></div><div className="route-placeholder"><h3>تفضيلات مساحة العمل</h3>{[{key:'compact',title:'تقليل كثافة المساحات',desc:'عرض أكثر اختصاراً للعناصر.'},{key:'tips',title:'إظهار الإرشادات',desc:'عرض التلميحات داخل الأدوات.'},{key:'emailUpdates',title:'تحديثات البريد',desc:'تفضيل تلقي تحديثات مستقبلية.'}].map(item => <label key={item.key} style={{display:'flex',justifyContent:'space-between',gap:16,padding:'14px 0',borderBottom:'1px solid #e5e7eb'}}><span><strong>{item.title}</strong><br/><small>{item.desc}</small></span><input type="checkbox" checked={!!settings[item.key]} onChange={event => setSettings(current => ({...current,[item.key]:event.target.checked}))}/></label>)}<small>تحفظ التفضيلات على هذا الجهاز تلقائياً.</small></div></section>}
@@ -225,7 +196,7 @@ function App() {
 
           {active === 'roadmap' && <><section className="section-block roadmap-section" id="roadmap"><div className="section-heading"><div><div className="section-kicker">FROM IDEA TO REALITY</div><h2>رحلة بناء المختبر</h2><p>خطة واضحة للمراحل والوظائف التي سننفذها بالترتيب.</p></div><span className="roadmap-count">09 مراحل رئيسية</span></div><div className="roadmap-list">{roadmap.map((step, i) => <div className={`roadmap-item ${step.active ? 'current' : ''} ${step.done ? 'completed' : ''}`} key={step.n}><div className="roadmap-marker">{step.active || step.done ? <Check size={16} /> : step.n}</div><div className="roadmap-copy"><h3>{step.title}</h3><p>{step.desc}</p></div><span className="roadmap-state">{step.state}</span>{i !== roadmap.length - 1 && <div className="roadmap-connector" />}</div>)}</div></section>
 
-          </>}          {activeTool && !['moodboard', 'color-studio', 'circuit-studio'].includes(active) && <section className="route-placeholder section-block">
+          </>}          {activeTool && activeTool.status !== 'متاح الآن' && <section className="route-placeholder section-block">
             <div className="route-placeholder-icon"><activeTool.icon size={27}/></div>
             <div className="section-kicker">{activeTool.tag.toUpperCase()} / VESTRA TOOL</div>
             <h1>{activeTool.title}</h1><p>{activeTool.desc}</p>
