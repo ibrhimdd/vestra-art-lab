@@ -4,7 +4,7 @@ import { db } from './lib/firebase'
 import { useAuth } from './lib/AuthContext'
 import AuthScreen from './components/AuthScreen'
 import {
-  Activity, ArrowLeft, ArrowUpLeft, Bell, BookOpen, Bot, Check,
+  Activity, ArrowLeft, ArrowUpLeft, Bell, BookOpen, Bot, Check, Cpu,
   ChevronDown, ChevronLeft, CircleHelp, CloudUpload, Compass,
   FileImage, FolderKanban, Gem, GraduationCap, Grid2X2, Grid3X3, Layers3,
   Lightbulb, Menu, Palette, Plus, Search, Settings2, Shapes,
@@ -20,6 +20,7 @@ const DesignAnalyzerSection = lazy(() => import('./components/DesignAnalyzerSect
 const VirtualTryOnSection = lazy(() => import('./components/VirtualTryOnSection'))
 const PatternExplorerSection = lazy(() => import('./components/PatternExplorerSection'))
 const FashionDesignStudioSection = lazy(() => import('./components/FashionDesignStudioSection'))
+const ElectronicsCircuitStudio = lazy(() => import('./components/ElectronicsCircuitStudio'))
 const ProfileSection = lazy(() => import('./components/ProfileSection'))
 
 
@@ -28,6 +29,7 @@ const disciplines = [
   { id: 'art', title: 'التربية الفنية', en: 'FINE ARTS', desc: 'حوّل أفكارك إلى تكوينات ورسومات وتجارب بصرية.', icon: Palette, tone: 'peach', count: '06 أدوات' },
   { id: 'digital', title: 'التصميم الرقمي', en: 'DIGITAL DESIGN', desc: 'صمّم الملصقات والهويات البصرية والمحتوى الإبداعي.', icon: Layers3, tone: 'lavender', count: '05 أدوات' },
   { id: 'decor', title: 'الفنون الزخرفية', en: 'DECORATIVE ARTS', desc: 'أنشئ وحدات زخرفية وأنماطاً وتكرارات فنية.', icon: Shapes, tone: 'blue', count: '04 أدوات' },
+  { id: 'technology', title: 'التكنولوجيا والابتكار', en: 'TECHNOLOGY & INNOVATION', desc: 'صمّم الدوائر الإلكترونية ومخططات الأنظمة والنماذج التقنية التفاعلية.', icon: Cpu, tone: 'mint', count: '01 أداة' },
 ]
 
 const tools = [
@@ -38,6 +40,7 @@ const tools = [
   { id: 'color-studio', title: 'استوديو الألوان', desc: 'استخرج الألوان من الصور وكون لوحاتك واحفظها.', icon: Palette, tag: 'تصميم', status: 'متاح الآن', disciplines: ['fashion', 'art', 'digital', 'decor'] },
   { id: 'pattern-explorer', title: 'مستكشف النقوش', desc: 'أنشئ وحدات زخرفية متكررة وصدّرها بصيغ SVG وPNG.', icon: Grid3X3, tag: 'زخرفة وأنماط', status: 'متاح الآن', disciplines: ['fashion', 'art', 'decor'] },
   { id: 'fashion-studio', title: 'استوديو تصميم الأزياء', desc: 'صمّم القماش والنقوش ثم اختر قصة القطعة وراجع التصميم قبل التجربة الافتراضية.', icon: SwatchBook, tag: 'تصميم أزياء متكامل', status: 'متاح الآن', disciplines: ['fashion'] },
+  { id: 'circuit-studio', title: 'استوديو الدوائر الإلكترونية', desc: 'أنشئ مخططات الدوائر بالسحب والإفلات، وأضف المكونات ووصلاتها واحفظ تصميمك.', icon: Cpu, tag: 'تصميم تقني تفاعلي', status: 'متاح الآن', disciplines: ['technology'] },
   { id: 'virtual-try-on', title: 'التجربة الافتراضية', desc: 'جرّب قطعة ملابس على بث الكاميرا مباشرة باستخدام محرك Decart.', icon: Sparkles, tag: 'تجربة بالذكاء الاصطناعي', status: 'متاح الآن', disciplines: ['fashion'] },
 ]
 
@@ -56,13 +59,13 @@ const roadmap = [
 const routePaths = { overview: '/', disciplines: '/disciplines', tools: '/tools',
 'idea-generator': '/tools/idea-generator', 'design-analyzer': '/tools/design-analyzer',
 moodboard: '/tools/moodboard', 'materials-library': '/tools/materials-library',
-'color-studio': '/tools/color-studio', 'fashion-studio': '/tools/fashion-studio', 'virtual-try-on': '/tools/virtual-try-on', 'pattern-explorer': '/tools/pattern-explorer',
+'color-studio': '/tools/color-studio', 'circuit-studio': '/tools/circuit-studio', 'fashion-studio': '/tools/fashion-studio', 'virtual-try-on': '/tools/virtual-try-on', 'pattern-explorer': '/tools/pattern-explorer',
 projects: '/projects', roadmap: '/roadmap', profile: '/profile', settings: '/settings',
 'discipline-fashion': '/disciplines/fashion', 'discipline-art': '/disciplines/art',
 'discipline-digital': '/disciplines/digital', 'discipline-decor': '/disciplines/decor' };
 const routeTitles = { overview: 'نظرة عامة', disciplines: 'المجالات الفنية', tools: 'أدوات المختبر',
 'idea-generator': 'مولّد الأفكار', 'design-analyzer': 'محلل التصميم', moodboard: 'لوحة الإلهام',
-'materials-library': 'مكتبة الخامات', 'color-studio': 'استوديو الألوان', 'fashion-studio': 'استوديو تصميم الأزياء', 'virtual-try-on': 'التجربة الافتراضية', 'pattern-explorer': 'مستكشف النقوش',
+'materials-library': 'مكتبة الخامات', 'color-studio': 'استوديو الألوان', 'circuit-studio': 'استوديو الدوائر الإلكترونية', 'fashion-studio': 'استوديو تصميم الأزياء', 'virtual-try-on': 'التجربة الافتراضية', 'pattern-explorer': 'مستكشف النقوش',
 projects: 'مشروعاتي وملفاتي', roadmap: 'خطة التطوير', profile: 'ملفي الشخصي', settings: 'الإعدادات',
 'discipline-fashion': 'الملابس والنسيج', 'discipline-art': 'التربية الفنية', 'discipline-digital': 'التصميم الرقمي', 'discipline-decor': 'الفنون الزخرفية' };
 function getRouteFromPath(path) { const normalized = path.length > 1 ? (path.endsWith('/') ? path.slice(0, -1) : path) : path; return Object.keys(routePaths).find(key => routePaths[key] === normalized) || 'overview'; }
@@ -210,6 +213,7 @@ function App() {
           {active === 'materials-library' && <Suspense fallback={<div className="route-loading">جارٍ تحميل مكتبة الخامات...</div>}><MaterialsLibrarySection user={user} onNotice={setNotice} /></Suspense>}
           {active === 'idea-generator' && <Suspense fallback={<div className="route-loading">جارٍ تحميل مولّد الأفكار...</div>}><IdeaGeneratorSection user={user} onNotice={setNotice} /></Suspense>}
           {active === 'design-analyzer' && <Suspense fallback={<div className="route-loading">جارٍ تحميل محلل التصميم...</div>}><DesignAnalyzerSection user={user} onNotice={setNotice} /></Suspense>}
+          {active === 'circuit-studio' && <Suspense fallback={<div className="route-loading">جارٍ تحميل استوديو الدوائر الإلكترونية...</div>}><ElectronicsCircuitStudio user={user} onNotice={setNotice} /></Suspense>}
           {active === 'fashion-studio' && <Suspense fallback={<div className="route-loading">جارٍ تحميل استوديو تصميم الأزياء...</div>}><FashionDesignStudioSection user={user} onNotice={setNotice} onTryOn={design => { setTryOnDesign(design); goTo('virtual-try-on') }} /></Suspense>}
           {active === 'virtual-try-on' && <Suspense fallback={<div className="route-loading">جارٍ تحميل التجربة الافتراضية...</div>}><VirtualTryOnSection user={user} onNotice={setNotice} initialDesign={tryOnDesign} /></Suspense>}
           {active === 'pattern-explorer' && <Suspense fallback={<div className="route-loading">جارٍ تحميل مستكشف النقوش...</div>}><PatternExplorerSection user={user} onNotice={setNotice} /></Suspense>}
@@ -221,7 +225,7 @@ function App() {
 
           {active === 'roadmap' && <><section className="section-block roadmap-section" id="roadmap"><div className="section-heading"><div><div className="section-kicker">FROM IDEA TO REALITY</div><h2>رحلة بناء المختبر</h2><p>خطة واضحة للمراحل والوظائف التي سننفذها بالترتيب.</p></div><span className="roadmap-count">09 مراحل رئيسية</span></div><div className="roadmap-list">{roadmap.map((step, i) => <div className={`roadmap-item ${step.active ? 'current' : ''} ${step.done ? 'completed' : ''}`} key={step.n}><div className="roadmap-marker">{step.active || step.done ? <Check size={16} /> : step.n}</div><div className="roadmap-copy"><h3>{step.title}</h3><p>{step.desc}</p></div><span className="roadmap-state">{step.state}</span>{i !== roadmap.length - 1 && <div className="roadmap-connector" />}</div>)}</div></section>
 
-          </>}          {activeTool && !['moodboard', 'color-studio'].includes(active) && <section className="route-placeholder section-block">
+          </>}          {activeTool && !['moodboard', 'color-studio', 'circuit-studio'].includes(active) && <section className="route-placeholder section-block">
             <div className="route-placeholder-icon"><activeTool.icon size={27}/></div>
             <div className="section-kicker">{activeTool.tag.toUpperCase()} / VESTRA TOOL</div>
             <h1>{activeTool.title}</h1><p>{activeTool.desc}</p>
