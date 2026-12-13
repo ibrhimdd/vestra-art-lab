@@ -146,6 +146,8 @@ export function buildWokwiProject(parts = [], wires = [], preferredBoard = 'esp3
   })
 
   if (skippedConnections) warnings.push('تم تخطي ' + skippedConnections + ' توصيلة لوجود طرف أو مكوّن غير مدعوم في Wokwi.')
+  if (parts.some(part => part.type === 'resistor') && parts.some(part => part.type === 'potentiometer')) warnings.push('تنبيه محاكاة: Wokwi يوفّر محاكاة تناظرية أساسية فقط، وقد لا يحاكي المقاومة مع المقاومة المتغيرة كدائرة تناظرية كاملة.')
+  if (parts.some(part => part.type === 'resistor' && !parseResistance(part.value))) warnings.push('توجد مقاومة بقيمة غير مفهومة؛ تم استخدام قيمة افتراضية 220 Ω في ملف Wokwi لها.')
   if (!selectedController) warnings.push('لم تكن هناك لوحة متحكم في المخطط؛ تمت إضافة ' + (boardType === 'arduino' ? 'Arduino Uno' : 'ESP32 DevKit V1') + ' تلقائياً.')
   if (!connections.length) warnings.push('لم يتم العثور على توصيلات قابلة للنقل؛ أضف أسلاكاً بين أطراف مدعومة.')
 
