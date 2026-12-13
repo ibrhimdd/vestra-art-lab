@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Stage, Layer, Rect, Line, Circle, Text, Group } from 'react-konva'
-import { Download, Save, RotateCw, Trash2, Cpu, CircuitBoard, Cable, MousePointer2, Zap } from 'lucide-react'
+import { Download, Save, RotateCw, Trash2, Cpu, CircuitBoard, Cable, MousePointer2, Zap, Play, Pencil, AlertTriangle } from 'lucide-react'
 import './ElectronicsCircuitStudio.css'
 
 const PARTS = [
@@ -34,6 +34,87 @@ function Glyph({part}){
   if(part.type==='sensor')return <><Rect x={-42} y={-30} width={84} height={60} cornerRadius={8} fill="#243a36" stroke="#77b9a5" strokeWidth={1.5}/><Circle radius={17} fill="#182520" stroke="#a3cdbd" strokeWidth={2}/><Text text="SENSOR" x={-38} y={-23} width={76} align="center" fontSize={9} fill="#f0f5ef"/><Text text={part.value} x={-45} y={38} width={90} align="center" fontSize={10} fill="#b9c8bb"/></>
   return <><Line points={[-18,0,18,0]} stroke={ink} strokeWidth={2}/><Line points={[-12,-10,12,-10]} stroke={ink} strokeWidth={2}/><Line points={[-6,-20,6,-20]} stroke={ink} strokeWidth={2}/><Text text="GND" x={-25} y={8} width={50} align="center" fontSize={9} fill="#b9c8bb"/></>
 }
+
+const SIMULATABLE_TYPES = new Set(['resistor','led','capacitor','battery','switch','transistor','ground'])
+function readEngineeringValue(raw, kind){
+  const text=String(raw||'').trim().replace(/,/g,'.')
+  const match=text.match(/[+-]?(?:\d+\.?\d*|\.\d+)/)
+  if(!match)return null
+  let value=Number(match[0])
+  const suffix=text.slice((match.index||0)+match[0].length).trim().toLowerCase()
+  if(kind==='resistance'){
+    if(/meg|mω|mohm/.test(suffix))value*=1e6
+    else if(/k|كيلو/.test(suffix))value*=1e3
+  }else if(kind==='capacitance'){
+    if(/p/.test(suffix))value*=1e-12
+    else if(/n/.test(suffix))value*=1e-9
+    else if(/[µμu]/.test(suffix))value*=1e-6
+    else if(/m/.test(suffix))value*=1e-3
+    else if(/f/.test(suffix))value*=1
+    else value*=1e-6
+  }
+  return Number.isFinite(value)&&value>0?value:null
+}
+function simPoint(x,y){
+  return {x:Math.max(32,Math.round((x+160)/16)*16),y:Math.max(32,Math.round((y+96)/16)*16)}
+}
+function getSimulationPinPosition(part,pinId){
+  if(part.type==='transistor'){
+    const center=simPoint(part.x+38,part.y)
+    if(pinId==='B')return simPoint(part.x-38,part.y+24)
+    if(pinId==='C')return {x:center.x,y:center.y-16}
+    if(pinId==='E')return {x:center.x,y:center.y+16}
+  }
+  const p=getPinPosition(part,pinId)
+  return simPoint(p.x,p.y)
+}
+function buildCircuitJSText(parts,wires){
+  const unsupported=parts.filter(p=>!SIMULATABLE_TYPES.has(p.type))
+  if(unsupported.length)return {error:'المكونات التالية لم تدخل مرحلة المحاكاة بعد: '+unsupported.map(p=>p.label).join('، ')+'. احذفها من التجربة مؤقتاً؛ دعم Arduino وESP32 والحساسات قادم في مرحلة منفصلة.'}
+  if(!parts.length)return {error:'أضف مكونات إلى الرسم أولاً.'}
+  const lines=['$ 1 0.000005 10.20027730826997 50 5 50 5e-11']
+  const point=(p,id)=>getSimulationPinPosition(p,id)
+  const fmt=n=>Number(n.toPrecision(8)).toString()
+  for(const p of parts){
+    const pin=id=>point(p,id)
+    if(p.type==='resistor'){
+      const a=pin('a'),b=pin('b'),v=readEngineeringValue(p.value,'resistance')
+      if(!v)return {error:'قيمة المقاومة غير مفهومة في '+p.label+'. اكتب مثلاً 220 Ω أو 1 kΩ.'}
+      lines.push('r '+a.x+' '+a.y+' '+b.x+' '+b.y+' 0 '+fmt(v))
+    }else if(p.type==='capacitor'){
+      const a=pin('a'),b=pin('b'),v=readEngineeringValue(p.value,'capacitance')
+      if(!v)return {error:'قيمة المكثف غير مفهومة في '+p.label+'. اكتب مثلاً 100 µF أو 10 nF.'}
+      lines.push('c '+a.x+' '+a.y+' '+b.x+' '+b.y+' 0 '+fmt(v)+' 0')
+    }else if(p.type==='led'){
+      const a=pin('a'),b=pin('k')
+      lines.push('162 '+a.x+' '+a.y+' '+b.x+' '+b.y+' 0 1 0 0')
+    }else if(p.type==='battery'){
+      const negative=pin('minus'),positive=pin('plus')
+      const voltage=readEngineeringValue(p.value,'voltage')
+      if(!voltage)return {error:'قيمة مصدر الجهد غير مفهومة في '+p.label+'. اكتب مثلاً 5V أو 9V.'}
+      lines.push('v '+negative.x+' '+negative.y+' '+positive.x+' '+positive.y+' 0 0 40 '+fmt(voltage)+' 0 0 0.5')
+    }else if(p.type==='switch'){
+      const a=pin('a'),b=pin('b')
+      lines.push('s '+a.x+' '+a.y+' '+b.x+' '+b.y+' 0 1 0')
+    }else if(p.type==='transistor'){
+      const b=pin('B'),c=pin('C')
+      lines.push('t '+b.x+' '+b.y+' '+c.x+' '+(c.y+16)+' 0 1 0 0 100')
+    }else if(p.type==='ground'){
+      const g=pin('GND')
+      lines.push('g '+g.x+' '+g.y+' '+g.x+' '+(g.y+32)+' 0 0')
+    }
+  }
+  for(const wire of wires){
+    const a=parts.find(p=>p.id===wire.from.partId),b=parts.find(p=>p.id===wire.to.partId)
+    if(!a||!b)continue
+    const p1=point(a,wire.from.pinId),p2=point(b,wire.to.pinId)
+    if(p1.x!==p2.x||p1.y!==p2.y)lines.push('w '+p1.x+' '+p1.y+' '+p2.x+' '+p2.y+' 0')
+  }
+  if(!parts.some(p=>p.type==='battery'))return {error:'أضف بطارية أو مصدر جهد إلى الدائرة قبل تشغيل المحاكاة.'}
+  if(!parts.some(p=>p.type==='ground'))return {error:'أضف عنصر الأرضي GND ووَصّله بالدائرة قبل تشغيل المحاكاة.'}
+  return {text:lines.join('\n')}
+}
+
 function PartNode({part,selected,onSelect,onDragEnd,onPinClick}){
   const board=part.type==='arduino'||part.type==='esp32', width=board?164:118, height=board?112:88
   return <Group x={part.x} y={part.y} rotation={part.rotation||0} draggable onClick={onSelect} onTap={onSelect} onDragEnd={e=>onDragEnd(part.id,e.target.x(),e.target.y())}>
@@ -45,7 +126,7 @@ function PartNode({part,selected,onSelect,onDragEnd,onPinClick}){
 }
 export default function ElectronicsCircuitStudio({user,onNotice}){
   const stageRef=useRef(null), boardRef=useRef(null)
-  const [size,setSize]=useState({width:900,height:560}),[parts,setParts]=useState([]),[wires,setWires]=useState([]),[selectedId,setSelectedId]=useState(''),[pendingPin,setPendingPin]=useState(null),[message,setMessage]=useState('')
+  const [size,setSize]=useState({width:900,height:560}),[parts,setParts]=useState([]),[wires,setWires]=useState([]),[selectedId,setSelectedId]=useState(''),[pendingPin,setPendingPin]=useState(null),[message,setMessage]=useState(''),[workspaceMode,setWorkspaceMode]=useState('designer'),[simulatorUrl,setSimulatorUrl]=useState(''),[simulationError,setSimulationError]=useState('')
   const selectedPart=parts.find(p=>p.id===selectedId)
   const gridX=useMemo(()=>Array.from({length:Math.ceil(size.width/24)+1},(_,i)=>i*24),[size.width])
   const gridY=useMemo(()=>Array.from({length:Math.ceil(size.height/24)+1},(_,i)=>i*24),[size.height])
@@ -55,14 +136,16 @@ export default function ElectronicsCircuitStudio({user,onNotice}){
   const addPart=template=>{const item={...template,id:makeId(),x:size.width/2+(Math.random()*50-25),y:size.height/2+(Math.random()*50-25),rotation:0,pins:template.pins.map(p=>({...p}))};setParts(old=>[...old,item]);setSelectedId(item.id);setPendingPin(null)}
   const connectPin=(partId,pinId)=>{const next={partId,pinId};if(!pendingPin){setPendingPin(next);setSelectedId(partId);return}if(pendingPin.partId===partId&&pendingPin.pinId===pinId){setPendingPin(null);return}if(pendingPin.partId===partId){setPendingPin(next);return}setWires(old=>[...old,{id:makeId(),from:pendingPin,to:next}]);setPendingPin(null)}
   function removePart(id){setParts(old=>old.filter(p=>p.id!==id));setWires(old=>old.filter(w=>w.from.partId!==id&&w.to.partId!==id));setSelectedId('')}
+  const startSimulation=()=>{const result=buildCircuitJSText(parts,wires);if(result.error){setSimulationError(result.error);setWorkspaceMode('simulator');return}const url='https://www.falstad.com/circuit/circuitjs.html?cct='+encodeURIComponent(result.text);if(url.length>7000){setSimulationError('الدائرة كبيرة جداً لنقلها عبر رابط المحاكي. سنضيف لاحقاً قناة نقل مباشرة للمخططات الكبيرة.');setWorkspaceMode('simulator');return}setSimulationError('');setSimulatorUrl(url);setWorkspaceMode('simulator')}
   const save=()=>{try{localStorage.setItem('vestra-circuit-'+(user?.uid||'guest'),JSON.stringify({version:1,title:'مشروع دائرة إلكترونية',parts,wires,updatedAt:new Date().toISOString()}));setMessage('تم الحفظ على هذا الجهاز');onNotice?.('تم حفظ الدائرة على هذا الجهاز.')}catch{setMessage('تعذر الحفظ؛ مساحة التخزين قد تكون ممتلئة')}}
   const exportPng=()=>{if(!stageRef.current)return;const a=document.createElement('a');a.download='vestra-circuit.png';a.href=stageRef.current.toDataURL({pixelRatio:2});a.click()}
   const exportJson=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({version:1,parts,wires},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='vestra-circuit.json';a.click();URL.revokeObjectURL(url)}
   const rotate=()=>setParts(old=>old.map(p=>p.id===selectedId?{...p,rotation:((p.rotation||0)+90)%360}:p))
   const update=(key,value)=>setParts(old=>old.map(p=>p.id===selectedId?{...p,[key]:value}:p))
   return <section className="circuit-studio" dir="rtl">
-    <header className="circuit-heading"><div><div className="circuit-kicker">TECHNOLOGY STUDIO / KONVA.JS</div><h1>استوديو الدوائر الإلكترونية</h1><p>صمّم مخططك بالسحب والإفلات، ثم اربط أطراف المكونات معاً.</p></div><div className="circuit-actions"><button onClick={save}><Save size={15}/> حفظ</button><button onClick={exportPng}><Download size={15}/> تصدير PNG</button><button onClick={exportJson}>تصدير JSON</button></div></header>
-    <div className="circuit-workbench">
+    <header className="circuit-heading"><div><div className="circuit-kicker">TECHNOLOGY STUDIO / KONVA.JS</div><h1>استوديو الدوائر الإلكترونية</h1><p>صمّم مخططك بالسحب والإفلات، ثم اربط أطراف المكونات معاً.</p></div><div className="circuit-actions"><button onClick={save}><Save size={15}/> حفظ</button><button onClick={exportPng}><Download size={15}/> تصدير PNG</button><button onClick={exportJson}>تصدير JSON</button><button className="circuit-run-btn" onClick={startSimulation}><Play size={15}/> تشغيل التجربة</button></div></header>
+    <nav className="circuit-mode-tabs" aria-label="وضع العمل"><button className={workspaceMode==='designer'?'active':''} onClick={()=>setWorkspaceMode('designer')}>محرر المخططات</button><button className={workspaceMode==='simulator'?'active':''} onClick={()=>setWorkspaceMode('simulator')}>نتائج المحاكاة <span> CircuitJS</span></button></nav>
+    {workspaceMode === 'designer' ? <div className="circuit-workbench">
       <aside className="circuit-palette"><div className="circuit-panel-title"><CircuitBoard size={17}/> مكتبة المكونات</div><div className="circuit-parts-list">{PARTS.map(p=><button key={p.type} onClick={()=>addPart(p)}><span className="circuit-part-icon"><Cpu size={16}/></span><span><strong>{p.label}</strong><small>{p.en}</small></span><b>+</b></button>)}</div><div className="circuit-hint"><Cable size={16}/><span>اضغط على طرف مكوّن ثم طرف مكوّن آخر لإنشاء سلك توصيل.</span></div></aside>
       <div className="circuit-canvas-wrap" ref={boardRef}><div className="circuit-canvas-toolbar"><span><MousePointer2 size={14}/> مساحة التصميم</span><span>{parts.length} مكونات · {wires.length} توصيلات</span></div>
         <Stage ref={stageRef} width={size.width} height={size.height} onMouseDown={e=>{if(e.target===e.target.getStage()){setSelectedId('');setPendingPin(null)}}} onTouchStart={e=>{if(e.target===e.target.getStage()){setSelectedId('');setPendingPin(null)}}}>
@@ -78,9 +161,9 @@ export default function ElectronicsCircuitStudio({user,onNotice}){
       </div>
       <aside className="circuit-properties"><div className="circuit-panel-title"><Zap size={17}/> خصائص العنصر</div>
         {selectedPart?<><div className="circuit-selected-type">{selectedPart.en}</div><label>اسم العنصر<input value={selectedPart.label} onChange={e=>update('label',e.target.value)}/></label><label>القيمة / النوع<input value={selectedPart.value} onChange={e=>update('value',e.target.value)}/></label><div className="circuit-property-row"><span>الدوران</span><strong>{selectedPart.rotation||0}°</strong></div><button className="circuit-property-btn" onClick={rotate}><RotateCw size={15}/> تدوير 90°</button><button className="circuit-property-btn danger" onClick={()=>removePart(selectedId)}><Trash2 size={15}/> حذف العنصر</button></>:<div className="circuit-empty-properties">اختَر مكوّناً من مساحة التصميم لعرض خصائصه وتعديلها.</div>}
-        <div className="circuit-safety-note">هذه نسخة رسم تخطيطي تفاعلية. لا تمثل التوصيلات محاكاة كهربائية أو فحصاً فعلياً للجهد والتيار.</div>
+        <div className="circuit-safety-note">مخطط الرسم لا يحسب الكهرباء وحده. استخدم زر تشغيل التجربة لنقل المكونات المدعومة إلى CircuitJS وإجراء المحاكاة.</div>
       </aside>
-    </div>
+    </div> : <section className="circuit-simulator-panel"><div className="circuit-simulator-intro"><div><strong>نتيجة تجربة الدائرة المرسومة</strong><p>تم تحويل المكونات والتوصيلات المدعومة من محرر VESTRA إلى CircuitJS. يمكنك تشغيل التجربة ومراقبة استجابة الدائرة.</p></div><button className="circuit-back-btn" onClick={()=>setWorkspaceMode("designer")}><Pencil size={14}/> العودة للرسم والتعديل</button></div>{simulationError?<div className="circuit-simulation-error"><AlertTriangle size={18}/><span>{simulationError}</span></div>:simulatorUrl?<div className="circuit-simulator-frame"><iframe title="محاكاة دائرة VESTRA" src={simulatorUrl} loading="eager" allow="fullscreen" referrerPolicy="strict-origin-when-cross-origin" /></div>:<div className="circuit-simulation-empty">ارسم الدائرة أولاً، ثم اضغط «تشغيل التجربة» لنقلها تلقائياً إلى المحاكي.</div>}<div className="circuit-simulator-note"><strong>نطاق الدعم الحالي:</strong> المقاومة والمكثف وLED والبطارية والمفتاح والترانزستور والأرضي. عناصر Arduino وESP32 وDHT11 لم تُربط بمحرك محاكاة المتحكمات بعد. تأكد من صحة التوصيلات وقيم المكونات قبل أي تجربة عملية.</div></section>}
     <div className="circuit-footer-note">VESTRA TECHNOLOGY STUDIO <span>•</span> {message||'أضف المكونات وحرّكها ووصل أطرافها ثم احفظ المخطط.'}</div>
   </section>
 }
