@@ -26,6 +26,7 @@ Other VESTRA components remain in the original schematic but are listed as skipp
 - The online Wokwi editor runs the code associated with the Wokwi project; the exported diagram alone does not generate firmware or application logic.
 - Component mappings are limited to the documented Wokwi part types. Unsupported components are never silently substituted.
 - DHT11 is represented by Wokwi's DHT22 model because that is the compatible documented module available in the part catalog.
+- Wokwi documents only basic analog simulation; resistors cannot be combined with some analog parts such as potentiometers or NTC sensors for full analog circuit behavior. The transfer report warns when a resistor and potentiometer are present.
 - The ESP32 and Arduino boards are exported as Wokwi's documented board types; the original VESTRA artwork is not copied pixel-for-pixel.
 
 ## Implementation
