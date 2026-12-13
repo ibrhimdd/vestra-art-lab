@@ -1,0 +1,86 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Stage, Layer, Rect, Line, Circle, Text, Group } from 'react-konva'
+import { Download, Save, RotateCw, Trash2, Cpu, CircuitBoard, Cable, MousePointer2, Zap } from 'lucide-react'
+import './ElectronicsCircuitStudio.css'
+
+const PARTS = [
+  { type:'resistor', label:'مقاومة', en:'Resistor', value:'220 Ω', pins:[{id:'a',x:-48,y:0},{id:'b',x:48,y:0}] },
+  { type:'led', label:'LED', en:'Light Emitting Diode', value:'Red LED', pins:[{id:'a',x:-38,y:0},{id:'k',x:38,y:0}] },
+  { type:'capacitor', label:'مكثف', en:'Capacitor', value:'100 µF', pins:[{id:'a',x:-25,y:0},{id:'b',x:25,y:0}] },
+  { type:'battery', label:'بطارية', en:'Battery', value:'9V', pins:[{id:'plus',x:-30,y:0},{id:'minus',x:30,y:0}] },
+  { type:'switch', label:'مفتاح', en:'Switch', value:'SPST', pins:[{id:'a',x:-42,y:0},{id:'b',x:42,y:0}] },
+  { type:'transistor', label:'ترانزستور', en:'2N2222', value:'NPN', pins:[{id:'B',x:-38,y:24},{id:'C',x:38,y:-22},{id:'E',x:38,y:22}] },
+  { type:'arduino', label:'Arduino Uno', en:'Microcontroller', value:'UNO R3', pins:[{id:'D2',x:-82,y:-22},{id:'D3',x:-82,y:0},{id:'GND',x:-82,y:22},{id:'5V',x:82,y:-22},{id:'A0',x:82,y:0},{id:'VIN',x:82,y:22}] },
+  { type:'esp32', label:'ESP32', en:'Development Board', value:'ESP32 DevKit', pins:[{id:'GPIO18',x:-82,y:-22},{id:'GPIO19',x:-82,y:0},{id:'GND',x:-82,y:22},{id:'3V3',x:82,y:-22},{id:'GPIO21',x:82,y:0},{id:'VIN',x:82,y:22}] },
+  { type:'sensor', label:'حساس DHT11', en:'Sensor Module', value:'DHT11', pins:[{id:'VCC',x:-52,y:-25},{id:'DATA',x:0,y:35},{id:'GND',x:52,y:-25}] },
+  { type:'ground', label:'أرضي', en:'Ground', value:'GND', pins:[{id:'GND',x:0,y:-25}] },
+]
+const makeId = () => 'part-' + Date.now() + '-' + Math.random().toString(36).slice(2,7)
+
+function getPinPosition(part,pinId){
+  const pin=part.pins.find(p=>p.id===pinId); if(!pin)return {x:part.x,y:part.y}
+  const angle=(part.rotation||0)*Math.PI/180
+  return {x:part.x+pin.x*Math.cos(angle)-pin.y*Math.sin(angle),y:part.y+pin.x*Math.sin(angle)+pin.y*Math.cos(angle)}
+}
+function Glyph({part}){
+  const ink='#dce8dd'
+  if(part.type==='resistor')return <><Line points={[-48,0,-30,0,-22,-12,-10,12,2,-12,14,12,24,0,48,0]} stroke={ink} strokeWidth={2.5} lineCap="round" lineJoin="round"/><Text text={part.value} x={-35} y={-35} width={70} align="center" fontSize={10} fill="#b9c8bb"/></>
+  if(part.type==='led')return <><Line points={[-38,0,-15,0]} stroke={ink} strokeWidth={2}/><Line points={[15,0,38,0]} stroke={ink} strokeWidth={2}/><Line points={[-15,-15,15,0,-15,15]} closed stroke="#c4f06a" strokeWidth={2} fill="rgba(196,240,106,.12)"/><Line points={[-4,-22,8,-34,3,-24]} stroke="#c4f06a" strokeWidth={2}/><Text text={part.value} x={-40} y={24} width={80} align="center" fontSize={10} fill="#b9c8bb"/></>
+  if(part.type==='capacitor')return <><Line points={[-25,0,-7,0]} stroke={ink} strokeWidth={2}/><Line points={[-7,-18,-7,18]} stroke={ink} strokeWidth={3}/><Line points={[7,-18,7,18]} stroke={ink} strokeWidth={3}/><Line points={[7,0,25,0]} stroke={ink} strokeWidth={2}/><Text text={part.value} x={-42} y={25} width={84} align="center" fontSize={10} fill="#b9c8bb"/></>
+  if(part.type==='battery')return <><Line points={[-30,0,-9,0]} stroke={ink} strokeWidth={2}/><Line points={[-9,-20,-9,20]} stroke={ink} strokeWidth={3}/><Line points={[5,-12,5,12]} stroke={ink} strokeWidth={2}/><Line points={[5,0,30,0]} stroke={ink} strokeWidth={2}/><Text text="+" x={-20} y={-33} fontSize={12} fill="#c4f06a"/><Text text="−" x={14} y={-33} fontSize={12} fill="#c4f06a"/><Text text={part.value} x={-36} y={26} width={72} align="center" fontSize={10} fill="#b9c8bb"/></>
+  if(part.type==='switch')return <><Line points={[-42,0,-13,0]} stroke={ink} strokeWidth={2}/><Line points={[13,0,42,0]} stroke={ink} strokeWidth={2}/><Circle x={-13} y={0} radius={4} fill="#c4f06a"/><Circle x={13} y={0} radius={4} fill="#c4f06a"/><Line points={[-13,0,11,-17]} stroke={ink} strokeWidth={2.5}/><Text text={part.value} x={-38} y={24} width={76} align="center" fontSize={10} fill="#b9c8bb"/></>
+  if(part.type==='transistor')return <><Circle radius={27} stroke={ink} strokeWidth={2}/><Line points={[-38,24,-10,24,7,8,38,-22]} stroke={ink} strokeWidth={2}/><Line points={[7,8,38,22]} stroke={ink} strokeWidth={2}/><Line points={[-10,-22,-10,24]} stroke={ink} strokeWidth={2}/><Text text={part.value} x={-40} y={35} width={80} align="center" fontSize={10} fill="#b9c8bb"/></>
+  if(part.type==='arduino'||part.type==='esp32')return <><Rect x={-70} y={-40} width={140} height={80} cornerRadius={9} fill={part.type==='arduino'?'#214b45':'#263b58'} stroke={part.type==='arduino'?'#5ba99a':'#76a8e8'} strokeWidth={1.5}/><Rect x={-22} y={-23} width={44} height={46} cornerRadius={5} fill="#17231f" stroke="#78917f"/><Text text={part.type==='arduino'?'ARDUINO':'ESP32'} x={-64} y={-32} width={128} align="center" fontSize={11} fontStyle="bold" fill="#f1f5ee"/><Text text={part.value} x={-62} y={24} width={124} align="center" fontSize={9} fill="#c5d4c7"/></>
+  if(part.type==='sensor')return <><Rect x={-42} y={-30} width={84} height={60} cornerRadius={8} fill="#243a36" stroke="#77b9a5" strokeWidth={1.5}/><Circle radius={17} fill="#182520" stroke="#a3cdbd" strokeWidth={2}/><Text text="SENSOR" x={-38} y={-23} width={76} align="center" fontSize={9} fill="#f0f5ef"/><Text text={part.value} x={-45} y={38} width={90} align="center" fontSize={10} fill="#b9c8bb"/></>
+  return <><Line points={[-18,0,18,0]} stroke={ink} strokeWidth={2}/><Line points={[-12,-10,12,-10]} stroke={ink} strokeWidth={2}/><Line points={[-6,-20,6,-20]} stroke={ink} strokeWidth={2}/><Text text="GND" x={-25} y={8} width={50} align="center" fontSize={9} fill="#b9c8bb"/></>
+}
+function PartNode({part,selected,onSelect,onDragEnd,onPinClick}){
+  const board=part.type==='arduino'||part.type==='esp32', width=board?164:118, height=board?112:88
+  return <Group x={part.x} y={part.y} rotation={part.rotation||0} draggable onClick={onSelect} onTap={onSelect} onDragEnd={e=>onDragEnd(part.id,e.target.x(),e.target.y())}>
+    <Rect x={-width/2} y={-height/2} width={width} height={height} cornerRadius={12} fill={selected?'#29382b':'#1c2520'} stroke={selected?'#c4f06a':'#344238'} strokeWidth={selected?1.8:1}/>
+    <Glyph part={part}/>
+    {part.pins.map(pin=><Circle key={pin.id} x={pin.x} y={pin.y} radius={6} fill="#c4f06a" stroke="#142018" strokeWidth={2} onClick={e=>{e.cancelBubble=true;onPinClick(part.id,pin.id)}} onTap={e=>{e.cancelBubble=true;onPinClick(part.id,pin.id)}}/>)}
+    <Text text={part.label} x={-width/2+5} y={height/2-18} width={width-10} align="center" fontSize={10} fill="#f0f4ee" listening={false}/>
+  </Group>
+}
+export default function ElectronicsCircuitStudio({user,onNotice}){
+  const stageRef=useRef(null), boardRef=useRef(null)
+  const [size,setSize]=useState({width:900,height:560}),[parts,setParts]=useState([]),[wires,setWires]=useState([]),[selectedId,setSelectedId]=useState(''),[pendingPin,setPendingPin]=useState(null),[message,setMessage]=useState('')
+  const selectedPart=parts.find(p=>p.id===selectedId)
+  const gridX=useMemo(()=>Array.from({length:Math.ceil(size.width/24)+1},(_,i)=>i*24),[size.width])
+  const gridY=useMemo(()=>Array.from({length:Math.ceil(size.height/24)+1},(_,i)=>i*24),[size.height])
+  useEffect(()=>{const resize=()=>{if(boardRef.current)setSize({width:Math.max(320,boardRef.current.clientWidth),height:Math.max(420,Math.min(660,window.innerHeight-260))})};resize();window.addEventListener('resize',resize);return()=>window.removeEventListener('resize',resize)},[])
+  useEffect(()=>{try{const saved=JSON.parse(localStorage.getItem('vestra-circuit-'+(user?.uid||'guest'))||'null');if(saved?.parts&&saved?.wires){setParts(saved.parts);setWires(saved.wires)}}catch{}},[user?.uid])
+  useEffect(()=>{const key=e=>{if((e.key==='Delete'||e.key==='Backspace')&&selectedId&&!['INPUT','TEXTAREA'].includes(document.activeElement?.tagName)){removePart(selectedId)}if(e.key==='Escape')setPendingPin(null)};window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)},[selectedId])
+  const addPart=template=>{const item={...template,id:makeId(),x:size.width/2+(Math.random()*50-25),y:size.height/2+(Math.random()*50-25),rotation:0,pins:template.pins.map(p=>({...p}))};setParts(old=>[...old,item]);setSelectedId(item.id);setPendingPin(null)}
+  const connectPin=(partId,pinId)=>{const next={partId,pinId};if(!pendingPin){setPendingPin(next);setSelectedId(partId);return}if(pendingPin.partId===partId&&pendingPin.pinId===pinId){setPendingPin(null);return}if(pendingPin.partId===partId){setPendingPin(next);return}setWires(old=>[...old,{id:makeId(),from:pendingPin,to:next}]);setPendingPin(null)}
+  function removePart(id){setParts(old=>old.filter(p=>p.id!==id));setWires(old=>old.filter(w=>w.from.partId!==id&&w.to.partId!==id));setSelectedId('')}
+  const save=()=>{try{localStorage.setItem('vestra-circuit-'+(user?.uid||'guest'),JSON.stringify({version:1,title:'مشروع دائرة إلكترونية',parts,wires,updatedAt:new Date().toISOString()}));setMessage('تم الحفظ على هذا الجهاز');onNotice?.('تم حفظ الدائرة على هذا الجهاز.')}catch{setMessage('تعذر الحفظ؛ مساحة التخزين قد تكون ممتلئة')}}
+  const exportPng=()=>{if(!stageRef.current)return;const a=document.createElement('a');a.download='vestra-circuit.png';a.href=stageRef.current.toDataURL({pixelRatio:2});a.click()}
+  const exportJson=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({version:1,parts,wires},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='vestra-circuit.json';a.click();URL.revokeObjectURL(url)}
+  const rotate=()=>setParts(old=>old.map(p=>p.id===selectedId?{...p,rotation:((p.rotation||0)+90)%360}:p))
+  const update=(key,value)=>setParts(old=>old.map(p=>p.id===selectedId?{...p,[key]:value}:p))
+  return <section className="circuit-studio" dir="rtl">
+    <header className="circuit-heading"><div><div className="circuit-kicker">TECHNOLOGY STUDIO / KONVA.JS</div><h1>استوديو الدوائر الإلكترونية</h1><p>صمّم مخططك بالسحب والإفلات، ثم اربط أطراف المكونات معاً.</p></div><div className="circuit-actions"><button onClick={save}><Save size={15}/> حفظ</button><button onClick={exportPng}><Download size={15}/> تصدير PNG</button><button onClick={exportJson}>تصدير JSON</button></div></header>
+    <div className="circuit-workbench">
+      <aside className="circuit-palette"><div className="circuit-panel-title"><CircuitBoard size={17}/> مكتبة المكونات</div><div className="circuit-parts-list">{PARTS.map(p=><button key={p.type} onClick={()=>addPart(p)}><span className="circuit-part-icon"><Cpu size={16}/></span><span><strong>{p.label}</strong><small>{p.en}</small></span><b>+</b></button>)}</div><div className="circuit-hint"><Cable size={16}/><span>اضغط على طرف مكوّن ثم طرف مكوّن آخر لإنشاء سلك توصيل.</span></div></aside>
+      <div className="circuit-canvas-wrap" ref={boardRef}><div className="circuit-canvas-toolbar"><span><MousePointer2 size={14}/> مساحة التصميم</span><span>{parts.length} مكونات · {wires.length} توصيلات</span></div>
+        <Stage ref={stageRef} width={size.width} height={size.height} onMouseDown={e=>{if(e.target===e.target.getStage()){setSelectedId('');setPendingPin(null)}}} onTouchStart={e=>{if(e.target===e.target.getStage()){setSelectedId('');setPendingPin(null)}}}>
+          <Layer><Rect width={size.width} height={size.height} fill="#111914"/>
+            {gridX.map(x=><Line key={'gx'+x} points={[x,0,x,size.height]} stroke="#27332b" strokeWidth={1} listening={false}/>)}
+            {gridY.map(y=><Line key={'gy'+y} points={[0,y,size.width,y]} stroke="#27332b" strokeWidth={1} listening={false}/>)}
+            {wires.map(w=>{const a=parts.find(p=>p.id===w.from.partId),b=parts.find(p=>p.id===w.to.partId);if(!a||!b)return null;const p1=getPinPosition(a,w.from.pinId),p2=getPinPosition(b,w.to.pinId);return <Line key={w.id} points={[p1.x,p1.y,(p1.x+p2.x)/2,p1.y,(p1.x+p2.x)/2,p2.y,p2.x,p2.y]} stroke="#8fb7a0" strokeWidth={3} lineCap="round" lineJoin="round"/>})}
+            {parts.map(p=><PartNode key={p.id} part={p} selected={selectedId===p.id} onSelect={()=>setSelectedId(p.id)} onDragEnd={(id,x,y)=>setParts(old=>old.map(item=>item.id===id?{...item,x,y}:item))} onPinClick={connectPin}/>)}
+            {pendingPin&&(()=>{const p=parts.find(item=>item.id===pendingPin.partId);if(!p)return null;const point=getPinPosition(p,pendingPin.pinId);return <Circle x={point.x} y={point.y} radius={10} stroke="#c4f06a" strokeWidth={2}/>})()}
+          </Layer>
+        </Stage>
+        {pendingPin&&<div className="circuit-connect-hint">اختَر طرف المكوّن التالي لإكمال التوصيل · Esc للإلغاء</div>}
+      </div>
+      <aside className="circuit-properties"><div className="circuit-panel-title"><Zap size={17}/> خصائص العنصر</div>
+        {selectedPart?<><div className="circuit-selected-type">{selectedPart.en}</div><label>اسم العنصر<input value={selectedPart.label} onChange={e=>update('label',e.target.value)}/></label><label>القيمة / النوع<input value={selectedPart.value} onChange={e=>update('value',e.target.value)}/></label><div className="circuit-property-row"><span>الدوران</span><strong>{selectedPart.rotation||0}°</strong></div><button className="circuit-property-btn" onClick={rotate}><RotateCw size={15}/> تدوير 90°</button><button className="circuit-property-btn danger" onClick={()=>removePart(selectedId)}><Trash2 size={15}/> حذف العنصر</button></>:<div className="circuit-empty-properties">اختَر مكوّناً من مساحة التصميم لعرض خصائصه وتعديلها.</div>}
+        <div className="circuit-safety-note">هذه نسخة رسم تخطيطي تفاعلية. لا تمثل التوصيلات محاكاة كهربائية أو فحصاً فعلياً للجهد والتيار.</div>
+      </aside>
+    </div>
+    <div className="circuit-footer-note">VESTRA TECHNOLOGY STUDIO <span>•</span> {message||'أضف المكونات وحرّكها ووصل أطرافها ثم احفظ المخطط.'}</div>
+  </section>
+}
