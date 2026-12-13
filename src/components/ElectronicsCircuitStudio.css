@@ -83,3 +83,8 @@
 .circuit-parts-list button b{font-size:15px}
 @media(max-width:1100px){.circuit-palette{max-height:540px}.circuit-parts-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:720px){.circuit-palette{max-height:none}.circuit-parts-groups{gap:12px}.circuit-parts-list{grid-template-columns:repeat(2,minmax(0,1fr))}.circuit-parts-list button{min-height:50px}}
+
+.circuit-esp32-note{display:grid;gap:7px;margin-top:12px;padding:11px;border:1px solid #5a5140;border-radius:10px;background:#28271f;color:#e8d7ad;font-size:10px;line-height:1.7}
+.circuit-esp32-note strong{color:#f5dfad;font-size:11px}
+.circuit-esp32-note small{color:#9be3ce;font:9px 'DM Mono',monospace}
+.circuit-properties-dialog .circuit-esp32-note{margin:12px 0}
