@@ -204,7 +204,7 @@ function PartNode({part,selected,onSelect,onOpenProperties,onDragEnd,onPinClick,
 }
 export default function ElectronicsCircuitStudio({user,onNotice}){
   const stageRef=useRef(null), boardRef=useRef(null)
-  const [size,setSize]=useState({width:900,height:560}),[parts,setParts]=useState([]),[wires,setWires]=useState([]),[selectedId,setSelectedId]=useState(''),[pendingPin,setPendingPin]=useState(null),[message,setMessage]=useState(''),[workspaceMode,setWorkspaceMode]=useState('designer'),[simulatorUrl,setSimulatorUrl]=useState(''),[simulationError,setSimulationError]=useState(''),[zoom,setZoom]=useState(1),[propertiesOpen,setPropertiesOpen]=useState(false),[wokwiBoard,setWokwiBoard]=useState('esp32')
+  const [size,setSize]=useState({width:900,height:560}),[parts,setParts]=useState([]),[wires,setWires]=useState([]),[selectedId,setSelectedId]=useState(''),[pendingPin,setPendingPin]=useState(null),[message,setMessage]=useState(''),[workspaceMode,setWorkspaceMode]=useState('designer'),[simulatorUrl,setSimulatorUrl]=useState(''),[simulationError,setSimulationError]=useState(''),[zoom,setZoom]=useState(1),[propertiesOpen,setPropertiesOpen]=useState(false),[wokwiBoard,setWokwiBoard]=useState('esp32'),[wokwiProject,setWokwiProject]=useState(null),[wokwiStatus,setWokwiStatus]=useState('مخططك جاهز للنقل إلى Wokwi بعد إضافة المكونات والتوصيلات.')
   const selectedPart=parts.find(p=>p.id===selectedId)
   const gridX=useMemo(()=>Array.from({length:Math.ceil(size.width/24)+1},(_,i)=>i*24),[size.width])
   const gridY=useMemo(()=>Array.from({length:Math.ceil(size.height/24)+1},(_,i)=>i*24),[size.height])
