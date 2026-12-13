@@ -116,11 +116,11 @@ function buildCircuitJSText(parts,wires){
 }
 
 function PartNode({part,selected,onSelect,onDragEnd,onPinClick}){
-  const board=part.type==='arduino'||part.type==='esp32', width=board?164:118, height=board?112:88
+  const board=part.type==='arduino'||part.type==='esp32', width=board?164:108, height=board?96:62
   return <Group x={part.x} y={part.y} rotation={part.rotation||0} draggable onClick={onSelect} onTap={onSelect} onDragEnd={e=>onDragEnd(part.id,e.target.x(),e.target.y())}>
-    <Rect x={-width/2} y={-height/2} width={width} height={height} cornerRadius={12} fill={selected?'#29382b':'#1c2520'} stroke={selected?'#c4f06a':'#344238'} strokeWidth={selected?1.8:1}/>
+    <Rect x={-width/2} y={-height/2} width={width} height={height} cornerRadius={8} fill={selected?'rgba(196,240,106,.055)':'rgba(0,0,0,0)'} stroke={selected?'#b8e879':'rgba(0,0,0,0)'} strokeWidth={1.2} dash={selected?[4,3]:[]}/>
     <Glyph part={part}/>
-    {part.pins.map(pin=><Circle key={pin.id} x={pin.x} y={pin.y} radius={6} fill="#c4f06a" stroke="#142018" strokeWidth={2} onClick={e=>{e.cancelBubble=true;onPinClick(part.id,pin.id)}} onTap={e=>{e.cancelBubble=true;onPinClick(part.id,pin.id)}}/>)}
+    {part.pins.map(pin=><Circle key={pin.id} x={pin.x} y={pin.y} radius={4.5} fill="#d7e5d8" stroke="#142018" strokeWidth={2} onClick={e=>{e.cancelBubble=true;onPinClick(part.id,pin.id)}} onTap={e=>{e.cancelBubble=true;onPinClick(part.id,pin.id)}}/>)}
     <Text text={part.label} x={-width/2+5} y={height/2-18} width={width-10} align="center" fontSize={10} fill="#f0f4ee" listening={false}/>
   </Group>
 }
