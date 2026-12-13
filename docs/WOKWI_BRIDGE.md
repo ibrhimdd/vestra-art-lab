@@ -34,10 +34,16 @@ The converter produces a Wokwi-compatible `diagram.json` preview and a starter s
 
 Other VESTRA parts are retained in the original editor but are reported as unsupported by this converter. Their connections are not silently dropped: skipped/invalid connections prevent the generated project from being marked ready.
 
+## Embedded Arduino code editor (implemented)
+
+- Added `src/components/Electronics/ArduinoCodeEditor.jsx` with an embedded C++ editing surface, line numbers, ESP32/Arduino templates, and a template reset action.
+- The editor is displayed beside the VESTRA circuit workspace on wide screens and below it on narrower screens; it is also available in the Wokwi preparation view.
+- The sketch is saved with the existing local circuit project and included in the exported VESTRA JSON. Older saved circuit projects remain readable; when no sketch exists, the editor starts with the ESP32 starter template.
+- This is the first lightweight editor surface, not yet a full language-server IDE: syntax highlighting, autocomplete, compile diagnostics, and firmware build are not included in this phase.
+
 ## Next implementation phases
 
-1. Embedded Arduino code editor and project-level sketch persistence.
-2. Backend simulation worker and Wokwi CLI integration, including firmware build, secure token handling, job status, and serial output.
+1. Backend simulation worker and Wokwi CLI integration, including firmware build, secure token handling, job status, and serial output.
 3. VESTRA visual simulation layer driven by verified telemetry; do not infer live component states from a static diagram.
 4. ESP32 and Arduino Uno end-to-end simulation acceptance tests.
 
