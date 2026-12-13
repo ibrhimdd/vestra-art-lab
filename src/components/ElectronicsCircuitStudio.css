@@ -66,3 +66,20 @@
 .circuit-dialog-actions button.danger{color:#ffaaa0;border-color:#68443f}
 .circuit-dialog-actions button.primary{margin-inline-start:auto;background:#9be3ce;border-color:#9be3ce;color:#10201d;font-weight:800}
 .circuit-properties-dialog>p{margin:14px 0 0;color:#8fa9a4;font-size:10px;line-height:1.7}
+
+
+/* Expanded component library and ESP32 DevKit pinout */
+.circuit-palette{max-height:780px;overflow:auto;scrollbar-width:thin;scrollbar-color:#42615d transparent}
+.circuit-parts-count{margin-inline-start:auto;color:#9be3ce;font:10px 'DM Mono',monospace}
+.circuit-parts-groups{display:grid;gap:15px}
+.circuit-parts-group{display:grid;gap:7px}
+.circuit-group-heading{display:grid;gap:3px;padding:0 2px 6px;border-bottom:1px solid #2a4148}
+.circuit-group-heading strong{font-size:11px;color:#bde8dc}
+.circuit-group-heading small{font-size:9px;color:#819b98;line-height:1.5}
+.circuit-parts-list{grid-template-columns:1fr}
+.circuit-parts-list button{min-height:45px}
+.circuit-parts-list button strong{font-size:10px}
+.circuit-parts-list button small{font-size:8px;line-height:1.4}
+.circuit-parts-list button b{font-size:15px}
+@media(max-width:1100px){.circuit-palette{max-height:540px}.circuit-parts-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){.circuit-palette{max-height:none}.circuit-parts-groups{gap:12px}.circuit-parts-list{grid-template-columns:repeat(2,minmax(0,1fr))}.circuit-parts-list button{min-height:50px}}
