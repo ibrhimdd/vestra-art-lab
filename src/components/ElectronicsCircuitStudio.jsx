@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Stage, Layer, Rect, Line, Circle, Text, Group } from 'react-konva'
-import { Download, Save, RotateCw, Trash2, Cpu, CircuitBoard, Cable, MousePointer2, Zap, Play, Pencil, AlertTriangle, Copy, ZoomIn, ZoomOut } from 'lucide-react'
+import { Download, Save, RotateCw, Trash2, Cpu, CircuitBoard, Cable, MousePointer2, Zap, Play, Pencil, AlertTriangle, Copy, ZoomIn, ZoomOut, ExternalLink } from 'lucide-react'
 import './ElectronicsCircuitStudio.css'
 import { buildWokwiProject } from '../lib/wokwiBridge'
 
