@@ -68,6 +68,7 @@ export function buildWokwiProject(parts = [], wires = [], preferredBoard = 'esp3
   if (!parts.length) return { error: 'أضف مكونات إلى مخطط VESTRA أولاً.' }
 
   const warnings = []
+  const errors = []
   const mappedParts = []
   const idMap = new Map()
   const pinMap = new Map()
@@ -85,7 +86,7 @@ export function buildWokwiProject(parts = [], wires = [], preferredBoard = 'esp3
   const offsetX = 100 - minX
   const offsetY = 100 - minY
 
-  if (controllerParts.length > 1) warnings.push('Wokwi يشغّل متحكماً واحداً في المشروع السحابي؛ تم الاحتفاظ بأول لوحة فقط.')
+  if (controllerParts.length > 1) errors.push('يحتوي المخطط على أكثر من لوحة تحكم. أنشئ تجربة مستقلة لكل لوحة قبل المحاكاة.')
   const boardSource = selectedController || { id: boardId, x: minX, y: minY, rotation: 0 }
   mappedParts.push({
     id: boardId,
@@ -107,7 +108,7 @@ export function buildWokwiProject(parts = [], wires = [], preferredBoard = 'esp3
     }
     const mapping = WOKWI_PARTS[part.type]
     if (!mapping) {
-      warnings.push('مكوّن غير مدعوم في النقل إلى Wokwi: ' + (part.label || part.type) + '.')
+      errors.push('مكوّن غير مدعوم في Wokwi: ' + (part.label || part.type) + ' (' + part.type + ').')
       return
     }
     const id = safeId(part.id, 'part_' + index)
@@ -145,11 +146,11 @@ export function buildWokwiProject(parts = [], wires = [], preferredBoard = 'esp3
     connections.push([fromId + ':' + fromPin, toId + ':' + toPin, 'green', []])
   })
 
-  if (skippedConnections) warnings.push('تم تخطي ' + skippedConnections + ' توصيلة لوجود طرف أو مكوّن غير مدعوم في Wokwi.')
+  if (skippedConnections) errors.push('تعذر تحويل ' + skippedConnections + ' توصيلة. راجع أسماء الأطراف والمكونات قبل المحاكاة.')
   if (parts.some(part => part.type === 'resistor') && parts.some(part => part.type === 'potentiometer')) warnings.push('تنبيه محاكاة: Wokwi يوفّر محاكاة تناظرية أساسية فقط، وقد لا يحاكي المقاومة مع المقاومة المتغيرة كدائرة تناظرية كاملة.')
   if (parts.some(part => part.type === 'resistor' && !parseResistance(part.value))) warnings.push('توجد مقاومة بقيمة غير مفهومة؛ تم استخدام قيمة افتراضية 220 Ω في ملف Wokwi لها.')
   if (!selectedController) warnings.push('لم تكن هناك لوحة متحكم في المخطط؛ تمت إضافة ' + (boardType === 'arduino' ? 'Arduino Uno' : 'ESP32 DevKit V1') + ' تلقائياً.')
-  if (!connections.length) warnings.push('لم يتم العثور على توصيلات قابلة للنقل؛ أضف أسلاكاً بين أطراف مدعومة.')
+  if (!connections.length) errors.push('لم يتم العثور على أي توصيلة قابلة للنقل. وصّل أطراف المكونات المدعومة قبل المحاكاة.')
 
   const diagram = {
     version: 1,
@@ -183,6 +184,10 @@ export function buildWokwiProject(parts = [], wires = [], preferredBoard = 'esp3
     sketch,
     boardType,
     warnings,
+    errors,
+    canExport: errors.length === 0,
+    skippedPartCount: errors.filter(item => item.startsWith('مكوّن غير مدعوم')).length,
+    skippedConnectionCount: skippedConnections,
     supportedCount: mappedParts.length,
     connectionCount: connections.length,
   }
