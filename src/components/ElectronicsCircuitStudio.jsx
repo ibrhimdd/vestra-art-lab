@@ -115,9 +115,9 @@ function buildCircuitJSText(parts,wires){
   return {text:lines.join('\n')}
 }
 
-function PartNode({part,selected,onSelect,onDragEnd,onPinClick}){
+function PartNode({part,selected,onSelect,onOpenProperties,onDragEnd,onPinClick,onRotate}){
   const board=part.type==='arduino'||part.type==='esp32', width=board?164:108, height=board?96:62
-  return <Group x={part.x} y={part.y} rotation={part.rotation||0} draggable onClick={onSelect} onTap={onSelect} onDragEnd={e=>onDragEnd(part.id,e.target.x(),e.target.y())}>
+  return <Group x={part.x} y={part.y} rotation={part.rotation||0} draggable onClick={onSelect} onTap={onSelect} onDblClick={e=>{e.cancelBubble=true;onOpenProperties()}} onDblTap={e=>{e.cancelBubble=true;onOpenProperties()}} onDragEnd={e=>onDragEnd(part.id,e.target.x(),e.target.y())}>
     <Rect x={-width/2} y={-height/2} width={width} height={height} cornerRadius={8} fill={selected?'rgba(196,240,106,.055)':'rgba(0,0,0,0)'} stroke={selected?'#b8e879':'rgba(0,0,0,0)'} strokeWidth={1.2} dash={selected?[4,3]:[]}/>
     <Glyph part={part}/>
     {part.pins.map(pin=><Circle key={pin.id} x={pin.x} y={pin.y} radius={4.5} fill="#d7e5d8" stroke="#142018" strokeWidth={2} onClick={e=>{e.cancelBubble=true;onPinClick(part.id,pin.id)}} onTap={e=>{e.cancelBubble=true;onPinClick(part.id,pin.id)}}/>)}
@@ -126,7 +126,7 @@ function PartNode({part,selected,onSelect,onDragEnd,onPinClick}){
 }
 export default function ElectronicsCircuitStudio({user,onNotice}){
   const stageRef=useRef(null), boardRef=useRef(null)
-  const [size,setSize]=useState({width:900,height:560}),[parts,setParts]=useState([]),[wires,setWires]=useState([]),[selectedId,setSelectedId]=useState(''),[pendingPin,setPendingPin]=useState(null),[message,setMessage]=useState(''),[workspaceMode,setWorkspaceMode]=useState('designer'),[simulatorUrl,setSimulatorUrl]=useState(''),[simulationError,setSimulationError]=useState(''),[zoom,setZoom]=useState(1)
+  const [size,setSize]=useState({width:900,height:560}),[parts,setParts]=useState([]),[wires,setWires]=useState([]),[selectedId,setSelectedId]=useState(''),[pendingPin,setPendingPin]=useState(null),[message,setMessage]=useState(''),[workspaceMode,setWorkspaceMode]=useState('designer'),[simulatorUrl,setSimulatorUrl]=useState(''),[simulationError,setSimulationError]=useState(''),[zoom,setZoom]=useState(1),[propertiesOpen,setPropertiesOpen]=useState(false)
   const selectedPart=parts.find(p=>p.id===selectedId)
   const gridX=useMemo(()=>Array.from({length:Math.ceil(size.width/24)+1},(_,i)=>i*24),[size.width])
   const gridY=useMemo(()=>Array.from({length:Math.ceil(size.height/24)+1},(_,i)=>i*24),[size.height])
@@ -155,7 +155,7 @@ export default function ElectronicsCircuitStudio({user,onNotice}){
             {gridX.map(x=><Line key={'gx'+x} points={[x,0,x,size.height]} stroke="#27332b" strokeWidth={1} listening={false}/>)}
             {gridY.map(y=><Line key={'gy'+y} points={[0,y,size.width,y]} stroke="#27332b" strokeWidth={1} listening={false}/>)}
             {wires.map(w=>{const a=parts.find(p=>p.id===w.from.partId),b=parts.find(p=>p.id===w.to.partId);if(!a||!b)return null;const p1=getPinPosition(a,w.from.pinId),p2=getPinPosition(b,w.to.pinId);return <Line key={w.id} points={[p1.x,p1.y,(p1.x+p2.x)/2,p1.y,(p1.x+p2.x)/2,p2.y,p2.x,p2.y]} stroke="#8fb7a0" strokeWidth={2} lineCap="round" lineJoin="round" hitStrokeWidth={14} onClick={()=>removeWire(w.id)} onTap={()=>removeWire(w.id)} onMouseEnter={e=>{e.target.getStage().container().style.cursor='pointer'}} onMouseLeave={e=>{e.target.getStage().container().style.cursor='default'}}/>})}
-            {parts.map(p=><PartNode key={p.id} part={p} selected={selectedId===p.id} onSelect={()=>setSelectedId(p.id)} onDragEnd={(id,x,y)=>setParts(old=>old.map(item=>item.id===id?{...item,x,y}:item))} onPinClick={connectPin}/>)}
+            {parts.map(p=><PartNode key={p.id} part={p} selected={selectedId===p.id} onSelect={()=>setSelectedId(p.id)} onOpenProperties={()=>{setSelectedId(p.id);setPropertiesOpen(true)}} onRotate={(id,angle)=>setParts(old=>old.map(item=>item.id===id?{...item,rotation:((angle%360)+360)%360}:item))} onDragEnd={(id,x,y)=>setParts(old=>old.map(item=>item.id===id?{...item,x,y}:item))} onPinClick={connectPin}/>)}
             {pendingPin&&(()=>{const p=parts.find(item=>item.id===pendingPin.partId);if(!p)return null;const point=getPinPosition(p,pendingPin.pinId);return <Circle x={point.x} y={point.y} radius={10} stroke="#c4f06a" strokeWidth={2}/>})()}
           </Layer>
         </Stage>
@@ -166,6 +166,6 @@ export default function ElectronicsCircuitStudio({user,onNotice}){
         <div className="circuit-safety-note">مخطط الرسم لا يحسب الكهرباء وحده. استخدم زر تشغيل التجربة لنقل المكونات المدعومة إلى CircuitJS وإجراء المحاكاة.</div>
       </aside>
     </div> : <section className="circuit-simulator-panel"><div className="circuit-simulator-intro"><div><strong>نتيجة تجربة الدائرة المرسومة</strong><p>تم تحويل المكونات والتوصيلات المدعومة من محرر VESTRA إلى CircuitJS. يمكنك تشغيل التجربة ومراقبة استجابة الدائرة.</p></div><button className="circuit-back-btn" onClick={()=>setWorkspaceMode("designer")}><Pencil size={14}/> العودة للرسم والتعديل</button></div>{simulationError?<div className="circuit-simulation-error"><AlertTriangle size={18}/><span>{simulationError}</span></div>:simulatorUrl?<div className="circuit-simulator-frame"><iframe title="محاكاة دائرة VESTRA" src={simulatorUrl} loading="eager" allow="fullscreen" referrerPolicy="strict-origin-when-cross-origin" /></div>:<div className="circuit-simulation-empty">ارسم الدائرة أولاً، ثم اضغط «تشغيل التجربة» لنقلها تلقائياً إلى المحاكي.</div>}<div className="circuit-simulator-note"><strong>نطاق الدعم الحالي:</strong> المقاومة والمكثف وLED والبطارية والمفتاح والترانزستور والأرضي. عناصر Arduino وESP32 وDHT11 لم تُربط بمحرك محاكاة المتحكمات بعد. تأكد من صحة التوصيلات وقيم المكونات قبل أي تجربة عملية.</div></section>}
-    <div className="circuit-footer-note">VESTRA TECHNOLOGY STUDIO <span>•</span> {message||'أضف المكونات وحرّكها ووصل أطرافها ثم احفظ المخطط.'}</div>
+    {propertiesOpen&&selectedPart&&<div className="circuit-properties-backdrop" onMouseDown={e=>{if(e.target===e.currentTarget)setPropertiesOpen(false)}} onTouchStart={e=>{if(e.target===e.currentTarget)setPropertiesOpen(false)}}><section className="circuit-properties-dialog" role="dialog" aria-modal="true" aria-label="خصائص العنصر"><header><div><strong>خصائص العنصر</strong><small>{selectedPart.en} · {selectedPart.type.toUpperCase()}</small></div><button type="button" onClick={()=>setPropertiesOpen(false)} aria-label="إغلاق">×</button></header><label>اسم العنصر<input autoFocus value={selectedPart.label} onChange={e=>update('label',e.target.value)}/></label><label>القيمة / النوع<input value={selectedPart.value} onChange={e=>update('value',e.target.value)}/></label><div className="circuit-dialog-actions"><button type="button" onClick={rotate}><RotateCw size={15}/> تدوير 90°</button><button type="button" onClick={duplicate}><Copy size={15}/> نسخ</button><button type="button" className="danger" onClick={()=>{removePart(selectedId);setPropertiesOpen(false)}}><Trash2 size={15}/> حذف</button><button type="button" className="primary" onClick={()=>setPropertiesOpen(false)}>تم</button></div><p>يمكنك أيضاً تدوير العنصر بسحب المقبض الدائري الموجود فوقه في مساحة الرسم.</p></section></div>}\n    <div className="circuit-footer-note">VESTRA TECHNOLOGY STUDIO <span>•</span> {message||'أضف المكونات وحرّكها ووصل أطرافها ثم احفظ المخطط.'}</div>
   </section>
 }
