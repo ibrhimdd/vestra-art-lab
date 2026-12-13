@@ -213,7 +213,24 @@ export default function ElectronicsCircuitStudio({user,onNotice}){
   const addPart=template=>{const item={...template,id:makeId(),x:size.width/2+(Math.random()*50-25),y:size.height/2+(Math.random()*50-25),rotation:0,pins:template.pins.map(p=>({...p}))};setParts(old=>[...old,item]);setSelectedId(item.id);setPendingPin(null)}
   const connectPin=(partId,pinId)=>{const next={partId,pinId};if(!pendingPin){setPendingPin(next);setSelectedId(partId);return}if(pendingPin.partId===partId&&pendingPin.pinId===pinId){setPendingPin(null);return}if(pendingPin.partId===partId){setPendingPin(next);return}setWires(old=>[...old,{id:makeId(),from:pendingPin,to:next}]);setPendingPin(null)}
   function removePart(id){setParts(old=>old.filter(p=>p.id!==id));setWires(old=>old.filter(w=>w.from.partId!==id&&w.to.partId!==id));setSelectedId('')}
-  const startSimulation=()=>{\n    const hasController=parts.some(part=>part.type==='esp32'||part.type==='arduino')\n    if(hasController){\n      const result=buildWokwiProject(parts,wires,wokwiBoard)\n      setWokwiProject(result)\n      setWokwiBoard(result.boardType==='arduino'?'arduino-uno':'esp32')\n      setSimulationError(result.error||'')\n      setWorkspaceMode('wokwi')\n      return\n    }\n    const result=buildCircuitJSText(parts,wires);if(result.error){setSimulationError(result.error);setWorkspaceMode('simulator');return}const url='https://www.falstad.com/circuit/circuitjs.html?cct='+encodeURIComponent(result.text);if(url.length>7000){setSimulationError('الدائرة كبيرة جداً لنقلها عبر رابط المحاكي. سنضيف لاحقاً قناة نقل مباشرة للمخططات الكبيرة.');setWorkspaceMode('simulator');return}setSimulationError('');setSimulatorUrl(url);setWorkspaceMode('simulator')\n  }
+  const startSimulation=()=>{
+    const hasController=parts.some(part=>part.type==='esp32'||part.type==='arduino')
+    if(hasController){
+      const result=buildWokwiProject(parts,wires,wokwiBoard)
+      setWokwiProject(result)
+      setWokwiBoard(result.boardType==='arduino'?'arduino-uno':'esp32')
+      setSimulationError(result.error||'')
+      setWorkspaceMode('wokwi')
+      return
+    }
+    const result=buildCircuitJSText(parts,wires)
+    if(result.error){setSimulationError(result.error);setWorkspaceMode('simulator');return}
+    const url='https://www.falstad.com/circuit/circuitjs.html?cct='+encodeURIComponent(result.text)
+    if(url.length>7000){setSimulationError('الدائرة كبيرة جداً لنقلها عبر رابط المحاكي. سنضيف لاحقاً قناة نقل مباشرة للمخططات الكبيرة.');setWorkspaceMode('simulator');return}
+    setSimulationError('')
+    setSimulatorUrl(url)
+    setWorkspaceMode('simulator')
+  }
   const save=()=>{try{localStorage.setItem('vestra-circuit-'+(user?.uid||'guest'),JSON.stringify({version:1,title:'مشروع دائرة إلكترونية',parts,wires,updatedAt:new Date().toISOString()}));setMessage('تم الحفظ على هذا الجهاز');onNotice?.('تم حفظ الدائرة على هذا الجهاز.')}catch{setMessage('تعذر الحفظ؛ مساحة التخزين قد تكون ممتلئة')}}
   const exportPng=()=>{if(!stageRef.current)return;const a=document.createElement('a');a.download='vestra-circuit.png';a.href=stageRef.current.toDataURL({pixelRatio:2});a.click()}
   const exportJson=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({version:1,parts,wires},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='vestra-circuit.json';a.click();URL.revokeObjectURL(url)}
