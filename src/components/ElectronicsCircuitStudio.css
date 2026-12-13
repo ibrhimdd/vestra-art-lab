@@ -122,3 +122,16 @@
 .circuit-wokwi-json summary{padding:12px 14px;cursor:pointer;font-size:11px}
 .circuit-wokwi-json pre{max-height:340px;overflow:auto;margin:0;padding:14px;border-top:1px solid #2b4147;color:#c5d7d1;font:10px/1.7 'DM Mono',monospace;direction:ltr;text-align:left;white-space:pre}
 @media(max-width:720px){.circuit-wokwi-transfer-card{grid-template-columns:1fr;padding:15px}.circuit-wokwi-transfer-actions{display:grid;grid-template-columns:1fr}.circuit-wokwi-transfer-actions button{width:100%}}
+
+/* Wokwi bridge diagnostics and converter preview */
+.circuit-wokwi-board-label{display:inline-flex;align-items:center;justify-content:center;padding:10px 13px;border:1px solid #365057;border-radius:9px;background:#1b3036;color:#9be3ce;font-size:11px;font-weight:800}
+.circuit-wokwi-diagnostics{padding:13px 15px;border:1px solid #744c3b;border-radius:10px;background:#30251f;color:#ffd1a5;font-size:11px;line-height:1.9}
+.circuit-wokwi-diagnostics strong{display:block;margin-bottom:5px;color:#ffd1a5}
+.circuit-wokwi-diagnostics ul{margin:0;padding-inline-start:20px}
+.circuit-wokwi-diagnostics li+li{margin-top:4px}
+.circuit-wokwi-diagnostics.is-warning{border-color:#665a37;background:#2b2a20;color:#ead9a8}
+.circuit-wokwi-diagnostics.is-warning strong{color:#f0dfad}
+.circuit-wokwi-original{padding:13px 15px;border:1px solid #2a4148;border-radius:12px;background:#111e23;color:#b9d2ca}
+.circuit-wokwi-original>summary{cursor:pointer;font-size:11px;font-weight:700}
+.circuit-wokwi-original[open]{display:grid;gap:12px}
+.circuit-wokwi-original .circuit-wokwi-board-picker{margin-top:12px}
