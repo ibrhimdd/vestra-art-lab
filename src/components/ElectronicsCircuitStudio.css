@@ -11,3 +11,58 @@
 .circuit-simulation-error svg{flex:none;color:#ffbd79;margin-top:2px}
 .circuit-simulation-empty{display:grid;place-items:center;min-height:260px;border:1px dashed #52643c;border-radius:12px;color:#b8c8ad;text-align:center;padding:24px;font-size:13px}
 @media(max-width:720px){.circuit-run-btn{min-height:40px}.circuit-simulator-frame{min-height:460px}}
+
+
+/* Modern electronics editor refinement */
+.circuit-studio{--ce-bg:#0d1519;--ce-panel:#121e24;--ce-line:#263840;--ce-accent:#9be3ce;color:#e8f1ef}
+.circuit-heading h1{letter-spacing:-.7px;font-weight:800}
+.circuit-kicker{color:#8dd8c5}
+.circuit-actions button{background:#15242a;border-color:#2d4249;transition:.18s ease}
+.circuit-run-btn{background:#9be3ce!important;border-color:#9be3ce!important;color:#10201d!important}
+.circuit-workbench{grid-template-columns:190px minmax(320px,1fr) 205px;gap:10px}
+.circuit-palette,.circuit-properties{background:var(--ce-panel);border-color:var(--ce-line);border-radius:14px}
+.circuit-parts-list button{background:#17272d;border-color:#2a3c43;transition:transform .16s,border-color .16s,background .16s}
+.circuit-parts-list button:hover{transform:translateY(-1px);border-color:#83cbb8;background:#1d3439}
+.circuit-part-icon{background:#203b3e;color:#9be3ce}
+.circuit-parts-list b,.circuit-panel-title svg{color:#9be3ce}
+.circuit-canvas-wrap{background:#0c151a;border-color:#2a4047;border-radius:14px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.015)}
+.circuit-canvas-toolbar{height:46px;background:#142229;border-color:#2a3d44;color:#b4c8c6}
+.circuit-canvas-tools{display:flex;align-items:center;gap:7px}
+.circuit-canvas-tools button{display:grid;place-items:center;min-width:27px;height:27px;padding:0 6px;border:1px solid #30464c;border-radius:7px;background:#1b3036;color:#cfe4df;cursor:pointer}
+.circuit-canvas-tools button:hover{border-color:#8dd8c5;color:#9be3ce}
+.circuit-canvas-tools b{font-size:10px;min-width:34px;text-align:center;color:#d9e9e5}
+.circuit-selected-type{display:flex;align-items:center;justify-content:space-between}
+.circuit-selected-type small{font:9px 'DM Mono',monospace;color:#7fa99e;letter-spacing:.6px}
+.circuit-properties input{background:#0d191e;border-color:#30454c}
+.circuit-property-btn{background:#17272d;border-color:#30454c}
+.circuit-property-btn:hover{border-color:#8dd8c5;color:#9be3ce}
+.circuit-mode-tabs{background:#142229;border-color:#2a3d44}
+.circuit-mode-tabs button.active{background:#9be3ce;color:#10201d}
+.circuit-footer-note span{color:#9be3ce}
+@media(max-width:1100px){.circuit-workbench{grid-template-columns:175px minmax(260px,1fr) }}
+@media(max-width:720px){
+ .circuit-workbench{grid-template-columns:minmax(0,1fr)}
+ .circuit-parts-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .circuit-canvas-wrap{min-height:430px}
+ .circuit-canvas-tools{gap:4px}
+ .circuit-canvas-toolbar{padding:0 8px}
+ .circuit-canvas-tools button{min-width:25px;height:25px}
+}
+
+
+/* Contextual component properties and direct rotation handle */
+.circuit-properties-backdrop{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:18px;background:rgba(4,12,15,.72);backdrop-filter:blur(7px)}
+.circuit-properties-dialog{width:min(440px,100%);padding:19px;border:1px solid #38545a;border-radius:17px;background:#142329;color:#e8f1ef;box-shadow:0 24px 80px rgba(0,0,0,.48);direction:rtl}
+.circuit-properties-dialog header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.circuit-properties-dialog header div{display:grid;gap:5px}
+.circuit-properties-dialog header strong{font-size:16px}
+.circuit-properties-dialog header small{font:10px 'DM Mono',monospace;color:#9be3ce}
+.circuit-properties-dialog header button{width:32px;height:32px;border:1px solid #365057;border-radius:9px;background:#1b3036;color:#dce9e5;font-size:22px;cursor:pointer}
+.circuit-properties-dialog label{display:grid;gap:7px;margin:13px 0;color:#b5c9c5;font-size:12px}
+.circuit-properties-dialog input{width:100%;box-sizing:border-box;padding:12px;border:1px solid #365057;border-radius:9px;background:#0d191e;color:#f0f7f4;font:inherit;outline:none}
+.circuit-properties-dialog input:focus{border-color:#9be3ce;box-shadow:0 0 0 3px rgba(155,227,206,.1)}
+.circuit-dialog-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.circuit-dialog-actions button{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 12px;border:1px solid #365057;border-radius:9px;background:#1b3036;color:#dce9e5;font-size:11px;cursor:pointer}
+.circuit-dialog-actions button.danger{color:#ffaaa0;border-color:#68443f}
+.circuit-dialog-actions button.primary{margin-inline-start:auto;background:#9be3ce;border-color:#9be3ce;color:#10201d;font-weight:800}
+.circuit-properties-dialog>p{margin:14px 0 0;color:#8fa9a4;font-size:10px;line-height:1.7}
