@@ -103,3 +103,22 @@
 .circuit-wokwi-note{padding:12px 14px;border:1px solid #405047;border-radius:10px;background:#202b27;color:#c2d2c9;font-size:11px;line-height:1.9}
 .circuit-wokwi-note strong{color:#9be3ce}
 @media(max-width:720px){.circuit-wokwi-toolbar{align-items:stretch;flex-direction:column}.circuit-wokwi-board-picker{width:100%}.circuit-wokwi-board-picker button{flex:1}.circuit-wokwi-frame{height:76vh;min-height:560px}}
+
+/* VESTRA to Wokwi one-click transfer workspace */
+.circuit-wokwi-transfer-card{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(240px,.85fr);gap:18px;padding:22px;border:1px solid #31515a;border-radius:16px;background:linear-gradient(135deg,#14272d,#17231f);color:#e8f1ef}
+.circuit-wokwi-eyebrow{font:9px 'DM Mono',monospace;letter-spacing:1.4px;color:#9be3ce}
+.circuit-wokwi-transfer-copy h2{margin:9px 0;color:#f0f7f4;font-size:clamp(19px,2.4vw,27px)}
+.circuit-wokwi-transfer-copy p,.circuit-wokwi-transfer-status p{margin:0;color:#a9c0bb;font-size:12px;line-height:1.9}
+.circuit-wokwi-transfer-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.circuit-wokwi-transfer-actions button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:9px 12px;border:1px solid #36565d;border-radius:9px;background:#1b3036;color:#dce9e5;font-size:11px;font-weight:700;cursor:pointer}
+.circuit-wokwi-transfer-actions button:disabled{opacity:.4;cursor:not-allowed}
+.circuit-wokwi-transfer-actions .circuit-wokwi-primary{border-color:#9be3ce;background:#9be3ce;color:#10201d}
+.circuit-wokwi-transfer-status{align-self:stretch;padding:15px;border:1px solid #355057;border-radius:12px;background:rgba(5,16,20,.32)}
+.circuit-wokwi-transfer-status strong{display:block;margin-bottom:7px;color:#c9eadd;font-size:12px}
+.circuit-wokwi-stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.circuit-wokwi-stats span{padding:7px 9px;border:1px solid #355057;border-radius:8px;color:#b6c9c3;font-size:10px}
+.circuit-wokwi-stats b{color:#9be3ce;font-size:14px}
+.circuit-wokwi-json{overflow:hidden;border:1px solid #355057;border-radius:10px;background:#0c171b;color:#b9d5cc}
+.circuit-wokwi-json summary{padding:12px 14px;cursor:pointer;font-size:11px}
+.circuit-wokwi-json pre{max-height:340px;overflow:auto;margin:0;padding:14px;border-top:1px solid #2b4147;color:#c5d7d1;font:10px/1.7 'DM Mono',monospace;direction:ltr;text-align:left;white-space:pre}
+@media(max-width:720px){.circuit-wokwi-transfer-card{grid-template-columns:1fr;padding:15px}.circuit-wokwi-transfer-actions{display:grid;grid-template-columns:1fr}.circuit-wokwi-transfer-actions button{width:100%}}
