@@ -45,7 +45,7 @@ function PartNode({part,selected,onSelect,onDragEnd,onPinClick}){
 }
 export default function ElectronicsCircuitStudio({user,onNotice}){
   const stageRef=useRef(null), boardRef=useRef(null)
-  const [size,setSize]=useState({width:900,height:560}),[parts,setParts]=useState([]),[wires,setWires]=useState([]),[selectedId,setSelectedId]=useState(''),[pendingPin,setPendingPin]=useState(null),[message,setMessage]=useState('')
+  const [size,setSize]=useState({width:900,height:560}),[parts,setParts]=useState([]),[wires,setWires]=useState([]),[selectedId,setSelectedId]=useState(''),[pendingPin,setPendingPin]=useState(null),[message,setMessage]=useState(''),[workspaceMode,setWorkspaceMode]=useState('designer')
   const selectedPart=parts.find(p=>p.id===selectedId)
   const gridX=useMemo(()=>Array.from({length:Math.ceil(size.width/24)+1},(_,i)=>i*24),[size.width])
   const gridY=useMemo(()=>Array.from({length:Math.ceil(size.height/24)+1},(_,i)=>i*24),[size.height])
@@ -62,7 +62,8 @@ export default function ElectronicsCircuitStudio({user,onNotice}){
   const update=(key,value)=>setParts(old=>old.map(p=>p.id===selectedId?{...p,[key]:value}:p))
   return <section className="circuit-studio" dir="rtl">
     <header className="circuit-heading"><div><div className="circuit-kicker">TECHNOLOGY STUDIO / KONVA.JS</div><h1>استوديو الدوائر الإلكترونية</h1><p>صمّم مخططك بالسحب والإفلات، ثم اربط أطراف المكونات معاً.</p></div><div className="circuit-actions"><button onClick={save}><Save size={15}/> حفظ</button><button onClick={exportPng}><Download size={15}/> تصدير PNG</button><button onClick={exportJson}>تصدير JSON</button></div></header>
-    <div className="circuit-workbench">
+    <nav className="circuit-mode-tabs" aria-label="وضع العمل"><button className={workspaceMode==='designer'?'active':''} onClick={()=>setWorkspaceMode('designer')}>محرر المخططات</button><button className={workspaceMode==='simulator'?'active':''} onClick={()=>setWorkspaceMode('simulator')}>المحاكاة الفعلية <span> CircuitJS</span></button></nav>
+    {workspaceMode === 'designer' ? <div className="circuit-workbench">
       <aside className="circuit-palette"><div className="circuit-panel-title"><CircuitBoard size={17}/> مكتبة المكونات</div><div className="circuit-parts-list">{PARTS.map(p=><button key={p.type} onClick={()=>addPart(p)}><span className="circuit-part-icon"><Cpu size={16}/></span><span><strong>{p.label}</strong><small>{p.en}</small></span><b>+</b></button>)}</div><div className="circuit-hint"><Cable size={16}/><span>اضغط على طرف مكوّن ثم طرف مكوّن آخر لإنشاء سلك توصيل.</span></div></aside>
       <div className="circuit-canvas-wrap" ref={boardRef}><div className="circuit-canvas-toolbar"><span><MousePointer2 size={14}/> مساحة التصميم</span><span>{parts.length} مكونات · {wires.length} توصيلات</span></div>
         <Stage ref={stageRef} width={size.width} height={size.height} onMouseDown={e=>{if(e.target===e.target.getStage()){setSelectedId('');setPendingPin(null)}}} onTouchStart={e=>{if(e.target===e.target.getStage()){setSelectedId('');setPendingPin(null)}}}>
@@ -80,7 +81,7 @@ export default function ElectronicsCircuitStudio({user,onNotice}){
         {selectedPart?<><div className="circuit-selected-type">{selectedPart.en}</div><label>اسم العنصر<input value={selectedPart.label} onChange={e=>update('label',e.target.value)}/></label><label>القيمة / النوع<input value={selectedPart.value} onChange={e=>update('value',e.target.value)}/></label><div className="circuit-property-row"><span>الدوران</span><strong>{selectedPart.rotation||0}°</strong></div><button className="circuit-property-btn" onClick={rotate}><RotateCw size={15}/> تدوير 90°</button><button className="circuit-property-btn danger" onClick={()=>removePart(selectedId)}><Trash2 size={15}/> حذف العنصر</button></>:<div className="circuit-empty-properties">اختَر مكوّناً من مساحة التصميم لعرض خصائصه وتعديلها.</div>}
         <div className="circuit-safety-note">هذه نسخة رسم تخطيطي تفاعلية. لا تمثل التوصيلات محاكاة كهربائية أو فحصاً فعلياً للجهد والتيار.</div>
       </aside>
-    </div>
+    </div> : <section className="circuit-simulator-panel"><div className="circuit-simulator-intro"><div><strong>محاكي الدوائر CircuitJS</strong><p>أنشئ دائرة داخل المحاكي وشغّلها لمشاهدة سلوكها الكهربائي الفعلي، مثل اتجاه التيار والجهد والموجات.</p></div><a href="https://www.falstad.com/circuit/circuitjs.html" target="_blank" rel="noreferrer">فتح المحاكي في نافذة مستقلة ↗</a></div><div className="circuit-simulator-frame"><iframe title="CircuitJS electronic circuit simulator" src="https://www.falstad.com/circuit/circuitjs.html" loading="lazy" allow="fullscreen" referrerPolicy="strict-origin-when-cross-origin" /></div><div className="circuit-simulator-note"><strong>ملاحظة حول التكامل:</strong> المحاكي يعمل الآن كمساحة مستقلة داخل VESTRA. الدائرة المرسومة في محرر Konva لا تنتقل إليه تلقائياً بعد؛ ربط المكونات والتوصيلات بالمحاكي وحفظ ملف التجربة داخل مشروع الطالب خطوة تالية. كما أن المحاكاة التعليمية لا تغني عن فحص الدائرة الحقيقية قبل توصيلها بمصدر طاقة.</div></section>}
     <div className="circuit-footer-note">VESTRA TECHNOLOGY STUDIO <span>•</span> {message||'أضف المكونات وحرّكها ووصل أطرافها ثم احفظ المخطط.'}</div>
   </section>
 }
