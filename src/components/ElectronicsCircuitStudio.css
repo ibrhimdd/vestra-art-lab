@@ -66,3 +66,40 @@
 .circuit-dialog-actions button.danger{color:#ffaaa0;border-color:#68443f}
 .circuit-dialog-actions button.primary{margin-inline-start:auto;background:#9be3ce;border-color:#9be3ce;color:#10201d;font-weight:800}
 .circuit-properties-dialog>p{margin:14px 0 0;color:#8fa9a4;font-size:10px;line-height:1.7}
+
+
+/* Expanded component library and ESP32 DevKit pinout */
+.circuit-palette{max-height:780px;overflow:auto;scrollbar-width:thin;scrollbar-color:#42615d transparent}
+.circuit-parts-count{margin-inline-start:auto;color:#9be3ce;font:10px 'DM Mono',monospace}
+.circuit-parts-groups{display:grid;gap:15px}
+.circuit-parts-group{display:grid;gap:7px}
+.circuit-group-heading{display:grid;gap:3px;padding:0 2px 6px;border-bottom:1px solid #2a4148}
+.circuit-group-heading strong{font-size:11px;color:#bde8dc}
+.circuit-group-heading small{font-size:9px;color:#819b98;line-height:1.5}
+.circuit-parts-list{grid-template-columns:1fr}
+.circuit-parts-list button{min-height:45px}
+.circuit-parts-list button strong{font-size:10px}
+.circuit-parts-list button small{font-size:8px;line-height:1.4}
+.circuit-parts-list button b{font-size:15px}
+@media(max-width:1100px){.circuit-palette{max-height:540px}.circuit-parts-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:720px){.circuit-palette{max-height:none}.circuit-parts-groups{gap:12px}.circuit-parts-list{grid-template-columns:repeat(2,minmax(0,1fr))}.circuit-parts-list button{min-height:50px}}
+
+.circuit-esp32-note{display:grid;gap:7px;margin-top:12px;padding:11px;border:1px solid #5a5140;border-radius:10px;background:#28271f;color:#e8d7ad;font-size:10px;line-height:1.7}
+.circuit-esp32-note strong{color:#f5dfad;font-size:11px}
+.circuit-esp32-note small{color:#9be3ce;font:9px 'DM Mono',monospace}
+.circuit-properties-dialog .circuit-esp32-note{margin:12px 0}
+
+
+/* Embedded Wokwi workspace inside VESTRA */
+.circuit-wokwi-panel{display:grid;gap:12px;min-width:0}
+.circuit-wokwi-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 16px;border:1px solid #2a4148;border-radius:13px;background:#142229}
+.circuit-wokwi-toolbar strong{display:block;color:#eff7f4;font-size:14px}
+.circuit-wokwi-toolbar p{margin:6px 0 0;color:#a9c0bb;font-size:11px;line-height:1.8}
+.circuit-wokwi-board-picker{display:flex;gap:7px;flex:none}
+.circuit-wokwi-board-picker button{border:1px solid #365057;border-radius:9px;padding:10px 14px;background:#1b3036;color:#dce9e5;font-size:11px;font-weight:700;cursor:pointer}
+.circuit-wokwi-board-picker button.active{border-color:#9be3ce;background:#9be3ce;color:#10201d}
+.circuit-wokwi-frame{height:min(82vh,920px);min-height:620px;overflow:hidden;border:1px solid #365057;border-radius:13px;background:#fff}
+.circuit-wokwi-frame iframe{display:block;width:100%;height:100%;border:0;background:#fff}
+.circuit-wokwi-note{padding:12px 14px;border:1px solid #405047;border-radius:10px;background:#202b27;color:#c2d2c9;font-size:11px;line-height:1.9}
+.circuit-wokwi-note strong{color:#9be3ce}
+@media(max-width:720px){.circuit-wokwi-toolbar{align-items:stretch;flex-direction:column}.circuit-wokwi-board-picker{width:100%}.circuit-wokwi-board-picker button{flex:1}.circuit-wokwi-frame{height:76vh;min-height:560px}}
