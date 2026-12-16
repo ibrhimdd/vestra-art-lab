@@ -13,6 +13,8 @@
     │   └── AI_HANDOFF.md
     ├── src/
     │   ├── App.jsx
+    │   ├── modules/
+    │   │   └── registry.js (سجل مركزي للأقسام والأدوات، راجع docs/MODULE_ARCHITECTURE.md)
     │   ├── pages/ (مستهدف لفصل الشاشات إلى ملفات مستقلة تدريجياً)
     │   ├── main.jsx
     │   └── styles.css
@@ -123,3 +125,12 @@
 
 ## أدوات المختبر المضافة
 - `src/components/PatternExplorerSection.jsx`: إنشاء وحدات زخرفية متكررة وتعديل الألوان والحجم والدوران، حفظ التصاميم في Firestore وتصدير SVG/PNG.
+
+## 8. سجل الوحدات المركزي — 2026-12-13
+- `src/modules/registry.js`: مصدر واحد لكل الأقسام (`departments`) والأدوات (`modules`).
+  `src/App.jsx` يبني منه المسارات والعناوين وشبكات الأدوات تلقائياً، بدلاً من بيانات مكررة
+  يدوياً في عدة أماكن داخل App.jsx.
+- إضافة أداة أو قسم جديد تتم بتعديل `registry.js` فقط. التفاصيل الكاملة في
+  `docs/MODULE_ARCHITECTURE.md`.
+- لم يتغيّر أي مكوّن أداة موجود (نفس الملفات في `src/components`)، فقط طريقة تسجيلها وربطها
+  بالتوجيه داخل App.jsx.
