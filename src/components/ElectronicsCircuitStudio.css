@@ -103,3 +103,62 @@
 .circuit-wokwi-note{padding:12px 14px;border:1px solid #405047;border-radius:10px;background:#202b27;color:#c2d2c9;font-size:11px;line-height:1.9}
 .circuit-wokwi-note strong{color:#9be3ce}
 @media(max-width:720px){.circuit-wokwi-toolbar{align-items:stretch;flex-direction:column}.circuit-wokwi-board-picker{width:100%}.circuit-wokwi-board-picker button{flex:1}.circuit-wokwi-frame{height:76vh;min-height:560px}}
+
+/* VESTRA to Wokwi one-click transfer workspace */
+.circuit-wokwi-transfer-card{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(240px,.85fr);gap:18px;padding:22px;border:1px solid #31515a;border-radius:16px;background:linear-gradient(135deg,#14272d,#17231f);color:#e8f1ef}
+.circuit-wokwi-eyebrow{font:9px 'DM Mono',monospace;letter-spacing:1.4px;color:#9be3ce}
+.circuit-wokwi-transfer-copy h2{margin:9px 0;color:#f0f7f4;font-size:clamp(19px,2.4vw,27px)}
+.circuit-wokwi-transfer-copy p,.circuit-wokwi-transfer-status p{margin:0;color:#a9c0bb;font-size:12px;line-height:1.9}
+.circuit-wokwi-transfer-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.circuit-wokwi-transfer-actions button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:9px 12px;border:1px solid #36565d;border-radius:9px;background:#1b3036;color:#dce9e5;font-size:11px;font-weight:700;cursor:pointer}
+.circuit-wokwi-transfer-actions button:disabled{opacity:.4;cursor:not-allowed}
+.circuit-wokwi-transfer-actions .circuit-wokwi-primary{border-color:#9be3ce;background:#9be3ce;color:#10201d}
+.circuit-wokwi-transfer-status{align-self:stretch;padding:15px;border:1px solid #355057;border-radius:12px;background:rgba(5,16,20,.32)}
+.circuit-wokwi-transfer-status strong{display:block;margin-bottom:7px;color:#c9eadd;font-size:12px}
+.circuit-wokwi-stats{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.circuit-wokwi-stats span{padding:7px 9px;border:1px solid #355057;border-radius:8px;color:#b6c9c3;font-size:10px}
+.circuit-wokwi-stats b{color:#9be3ce;font-size:14px}
+.circuit-wokwi-json{overflow:hidden;border:1px solid #355057;border-radius:10px;background:#0c171b;color:#b9d5cc}
+.circuit-wokwi-json summary{padding:12px 14px;cursor:pointer;font-size:11px}
+.circuit-wokwi-json pre{max-height:340px;overflow:auto;margin:0;padding:14px;border-top:1px solid #2b4147;color:#c5d7d1;font:10px/1.7 'DM Mono',monospace;direction:ltr;text-align:left;white-space:pre}
+@media(max-width:720px){.circuit-wokwi-transfer-card{grid-template-columns:1fr;padding:15px}.circuit-wokwi-transfer-actions{display:grid;grid-template-columns:1fr}.circuit-wokwi-transfer-actions button{width:100%}}
+
+/* Wokwi bridge diagnostics and converter preview */
+.circuit-wokwi-board-label{display:inline-flex;align-items:center;justify-content:center;padding:10px 13px;border:1px solid #365057;border-radius:9px;background:#1b3036;color:#9be3ce;font-size:11px;font-weight:800}
+.circuit-wokwi-diagnostics{padding:13px 15px;border:1px solid #744c3b;border-radius:10px;background:#30251f;color:#ffd1a5;font-size:11px;line-height:1.9}
+.circuit-wokwi-diagnostics strong{display:block;margin-bottom:5px;color:#ffd1a5}
+.circuit-wokwi-diagnostics ul{margin:0;padding-inline-start:20px}
+.circuit-wokwi-diagnostics li+li{margin-top:4px}
+.circuit-wokwi-diagnostics.is-warning{border-color:#665a37;background:#2b2a20;color:#ead9a8}
+.circuit-wokwi-diagnostics.is-warning strong{color:#f0dfad}
+.circuit-wokwi-original{padding:13px 15px;border:1px solid #2a4148;border-radius:12px;background:#111e23;color:#b9d2ca}
+.circuit-wokwi-original>summary{cursor:pointer;font-size:11px;font-weight:700}
+.circuit-wokwi-original[open]{display:grid;gap:12px}
+.circuit-wokwi-original .circuit-wokwi-board-picker{margin-top:12px}
+
+/* Integrated Arduino C++ workspace */
+.circuit-workbench{grid-template-columns:190px minmax(300px,1fr) 205px minmax(285px,340px)}
+.circuit-code-column{min-width:0;display:grid;align-content:start;gap:10px}
+.vestra-code-editor{min-width:0;overflow:hidden;border:1px solid #2d454c;border-radius:14px;background:#0c171c;color:#e7f1ed;box-shadow:0 10px 28px rgba(0,0,0,.16)}
+.vestra-code-editor-header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px;border-bottom:1px solid #263a40;background:#14242a}
+.vestra-code-editor-title{display:flex;align-items:center;gap:9px;min-width:0}
+.vestra-code-editor-icon{width:30px;height:30px;display:grid;place-items:center;border-radius:9px;background:#203b3e;color:#9be3ce}
+.vestra-code-editor-title>span:last-child{display:grid;gap:3px}
+.vestra-code-editor-title strong{font-size:12px;color:#e9f4ef}
+.vestra-code-editor-title small{font-size:9px;color:#91aaa3}
+.vestra-code-board-switch{display:flex;gap:4px}
+.vestra-code-board-switch button{display:flex;align-items:center;gap:4px;padding:6px 7px;border:1px solid #30474d;border-radius:7px;background:#182b31;color:#b9cec8;font-size:9px;cursor:pointer}
+.vestra-code-board-switch button.active{border-color:#82cbb7;background:#24413f;color:#a8e6d4}
+.vestra-code-editor-body{display:grid;grid-template-columns:35px minmax(0,1fr);min-height:490px;max-height:720px;overflow:hidden}
+.vestra-code-gutter{display:flex;flex-direction:column;align-items:flex-end;gap:0;padding:13px 8px 13px 4px;overflow:hidden;border-inline-end:1px solid #203239;background:#101e23;color:#617c78;font:11px/1.75 ui-monospace,SFMono-Regular,Consolas,monospace;user-select:none}
+.vestra-code-editor-body textarea{display:block;width:100%;min-width:0;min-height:490px;resize:vertical;padding:13px 12px;border:0;outline:0;background:#0c171c;color:#c9e8dc;font:11px/1.75 ui-monospace,SFMono-Regular,Consolas,monospace;tab-size:2;white-space:pre;overflow:auto;direction:ltr;text-align:left;caret-color:#9be3ce}
+.vestra-code-editor-body textarea:focus{box-shadow:inset 0 0 0 1px rgba(155,227,206,.18)}
+.vestra-code-editor-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;border-top:1px solid #263a40;color:#819b94;font:9px ui-monospace,SFMono-Regular,Consolas,monospace}
+.vestra-code-editor-footer>span{display:flex;align-items:center;gap:6px}
+.vestra-code-editor-footer i{width:6px;height:6px;border-radius:50%;background:#9be3ce}
+.vestra-code-editor-footer button{display:flex;align-items:center;gap:5px;padding:5px 7px;border:1px solid #30474d;border-radius:7px;background:#172a30;color:#b9d4cb;font:inherit;font-size:10px;cursor:pointer}
+.circuit-code-hint{padding:11px;border:1px solid #5a5140;border-radius:10px;background:#28271f;color:#e8d7ad;font-size:10px;line-height:1.8}
+.circuit-wokwi-panel .vestra-code-editor-body{min-height:310px;max-height:440px}
+.circuit-wokwi-panel .vestra-code-editor-body textarea{min-height:310px}
+@media(max-width:1450px){.circuit-workbench{grid-template-columns:180px minmax(280px,1fr) 205px}.circuit-code-column{grid-column:1/-1}.circuit-code-column .vestra-code-editor-body{min-height:340px}.circuit-code-column .vestra-code-editor-body textarea{min-height:340px}}
+@media(max-width:720px){.circuit-workbench{grid-template-columns:minmax(0,1fr)}.circuit-code-column{grid-column:auto}.circuit-code-column .vestra-code-editor-body{min-height:300px;max-height:520px}.circuit-code-column .vestra-code-editor-body textarea{min-height:300px}.vestra-code-editor-header{align-items:flex-start;flex-direction:column}.circuit-wokwi-panel .vestra-code-editor-header{align-items:flex-start}}
