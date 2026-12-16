@@ -3,6 +3,7 @@ import { addDoc, collection, serverTimestamp } from 'firebase/firestore'
 import { db } from './lib/firebase'
 import { useAuth } from './lib/AuthContext'
 import AuthScreen from './components/AuthScreen'
+import FashionGalleryPage from './components/FashionGalleryPage'
 import {
   Activity, ArrowLeft, ArrowUpLeft, Bell, BookOpen, Bot, Check, Cpu,
   ChevronDown, ChevronLeft, CircleHelp, CloudUpload, Compass,
@@ -32,7 +33,7 @@ const roadmap = [
 // المسارات والعناوين تُبنى تلقائياً من سجل الأدوات والأقسام (registry.js):
 // أي أداة أو قسم جديد يُضاف هناك يظهر هنا فوراً دون أي تعديل في هذا الملف.
 const routePaths = {
-  overview: '/', disciplines: '/disciplines', tools: '/tools',
+  overview: '/', disciplines: '/disciplines', tools: '/tools', 'fashion-gallery': '/fashion-gallery',
   projects: '/projects', roadmap: '/roadmap', profile: '/profile', settings: '/settings',
   ...Object.fromEntries(tools.map(tool => [tool.id, tool.path])),
   ...Object.fromEntries(disciplines.map(d => [`discipline-${d.id}`, `/disciplines/${d.id}`])),
@@ -59,6 +60,8 @@ function App() {
   useEffect(() => { const sync = () => setActive(getRouteFromPath(window.location.pathname)); window.addEventListener('popstate', sync); return () => window.removeEventListener('popstate', sync) }, [])
   useEffect(() => { try { setSettings(current => ({ ...current, ...JSON.parse(window.localStorage.getItem('vestra-settings') || '{}') })) } catch {} }, [])
   useEffect(() => { try { window.localStorage.setItem('vestra-settings', JSON.stringify(settings)) } catch {} }, [settings])
+
+  if (active === 'fashion-gallery') return <FashionGalleryPage onTryOn={(item) => { setTryOnDesign({ id: item.id, garmentUrl: item.imageUrl, title: item.name }); window.history.pushState({}, '', '/tools/virtual-try-on'); setActive('virtual-try-on') }} />
 
   if (loading) return <div className="auth-loading">جارٍ تحميل مساحة VESTRA...</div>
   if (!user) return <AuthScreen />
