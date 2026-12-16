@@ -39,7 +39,7 @@ const routePaths = {
   ...Object.fromEntries(disciplines.map(d => [`discipline-${d.id}`, `/disciplines/${d.id}`])),
 };
 const routeTitles = {
-  overview: 'نظرة عامة', disciplines: 'المجالات الفنية', tools: 'أدوات المختبر',
+  overview: 'نظرة عامة', disciplines: 'المجالات الفنية', tools: 'أدوات المختبر', 'fashion-gallery': 'معرض الأزياء',
   projects: 'مشروعاتي وملفاتي', roadmap: 'خطة التطوير', profile: 'ملفي الشخصي', settings: 'الإعدادات',
   ...Object.fromEntries(tools.map(tool => [tool.id, tool.title])),
   ...Object.fromEntries(disciplines.map(d => [`discipline-${d.id}`, d.title])),
@@ -70,6 +70,7 @@ function App() {
     { id: 'overview', label: 'نظرة عامة', icon: Compass },
     { id: 'disciplines', label: 'المجالات الفنية', icon: Shapes },
     { id: 'tools', label: 'أدوات المختبر', icon: WandSparkles },
+    { id: 'fashion-gallery', label: 'معرض الأزياء', icon: SwatchBook },
     { id: 'moodboard', label: 'لوحة الإلهام', icon: Grid2X2 },
     { id: 'color-studio', label: 'استوديو الألوان', icon: Palette },
     { id: 'projects', label: 'مشروعاتي وملفاتي', icon: FolderKanban },
