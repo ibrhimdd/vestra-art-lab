@@ -29,6 +29,15 @@ export default function VirtualTryOnSection({ user, onNotice, initialDesign }) {
   const clientRef = useRef(null)
 
   useEffect(() => {
+    if (initialDesign?.garmentUrl) {
+      let cancelled = false
+      fetch(initialDesign.garmentUrl).then(response => { if (!response.ok) throw new Error('تعذر تحميل صورة القطعة المختارة.'); return response.blob() }).then(blob => {
+        if (cancelled) return
+        const file = new File([blob], `${initialDesign.title || 'vestra-gallery-item'}.jpg`, { type: blob.type || 'image/jpeg' })
+        setGarment(file); setGarmentPreview(URL.createObjectURL(file)); setError('')
+      }).catch(error => { if (!cancelled) setError(error.message || 'تعذر تحميل صورة القطعة من المعرض.') })
+      return () => { cancelled = true }
+    }
     if (!initialDesign?.previewSvg) return
     let cancelled = false
     const svgBlob = new Blob([initialDesign.previewSvg], { type: 'image/svg+xml;charset=utf-8' })
