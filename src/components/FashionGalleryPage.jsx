@@ -26,8 +26,8 @@ export default function FashionGalleryPage({ onTryOn }) {
   const load = async () => {
     if (!db) { setError('خدمة قاعدة البيانات غير مهيأة حالياً.'); setLoading(false); return }
     try {
-      const snap = await getDocs(query(collection(db, 'fashionGallery'), where('isPublished', '==', true), orderBy('createdAt', 'desc')))
-      setItems(snap.docs.map(item => ({ id: item.id, ...item.data() })))
+      const snap = await getDocs(query(collection(db, 'fashionGallery'), where('isPublished', '==', true)))
+      setItems(snap.docs.map(item => ({ id: item.id, ...item.data() })).sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0)))
     } catch (e) {
       console.error('Fashion gallery load failed:', e)
       setError(e.code === 'permission-denied' ? 'قواعد Firestore تحتاج إلى نشر تحديث المعرض.' : 'تعذر تحميل المعرض حالياً.')
