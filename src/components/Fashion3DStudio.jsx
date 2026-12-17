@@ -274,7 +274,7 @@ function Scene({garment,color,roughness,showBody,patternPieces,showPatternPieces
   </Canvas>
 }
 
-export default function Fashion3DStudio({layers=[],designName=''}){
+export default function Fashion3DStudio({layers=[],designName='',showroomGarment=null,showroomColor=null}){
   const bodyLayer=layers.find(layer=>layer.category==='bodies'||['tee','shirt','jacket','dress','hoodie','trousers','skirt','coat'].includes(layer.catalogId))
   const initialType=bodyLayer?.catalogId==='trousers'?'trousers':bodyLayer?.catalogId==='skirt'?'skirt':bodyLayer?.catalogId==='dress'?'dress':bodyLayer?.catalogId==='jacket'||bodyLayer?.catalogId==='coat'?'jacket':'top'
   const [garment,setGarment]=useState(initialType)
@@ -290,6 +290,8 @@ export default function Fashion3DStudio({layers=[],designName=''}){
   const [showDarts,setShowDarts]=useState(true)
   const [showStitches,setShowStitches]=useState(true)
   const [showAllowance,setShowAllowance]=useState(false)
+  useEffect(()=>{if(showroomGarment)setGarment(showroomGarment)},[showroomGarment])
+  useEffect(()=>{if(showroomColor)setColor(showroomColor)},[showroomColor])
   const patternPieces=useMemo(()=>layers.filter(layer=>layer.category==='pattern-piece'&&layer.visible!==false&&layer.patternMetadata?.path).map(layer=>({...layer.patternMetadata,id:layer.patternMetadata.pieceId,name:layer.patternMetadata.pieceName||layer.name})),[layers])
   const activePatternPieces=useMemo(()=>{
     const allowed=garment==='dress'?['bodice','skirt','sleeve']:garment==='top'||garment==='jacket'?['bodice','sleeve']:garment==='skirt'?['skirt']:['trouser','trousers']
