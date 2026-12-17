@@ -55,3 +55,11 @@ npm run build
 - لا تعتبر أي أداة مكتملة لمجرد ظهور واجهتها؛ اختبرها وظيفياً.
 - لا تستخدم PHP أو MySQL أو Firebase Storage في التصميم الحالي دون قرار جديد صريح.
 - لا تدّعِ نجاح خدمة أو اختبار دون تنفيذه فعلياً.
+
+
+## VESTRA Toolbox
+- افتح `/tools/vestra-toolbox` من داخل مساحة العمل.
+- تضم الوحدة Image Studio وPDF Studio وCode Studio وColor Studio وData Studio وFile Studio.
+- معظم العمليات محلية داخل المتصفح ولا تحتاج مفاتيح API.
+- PDF merge/split يستخدم مكتبة `pdf-lib`.
+- الملفات المختارة لا تُرفع تلقائياً إلى Cloudinary أو Firestore.

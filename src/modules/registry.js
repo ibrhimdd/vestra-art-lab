@@ -101,6 +101,14 @@ export const modules = [
     Component: lazy(() => import('../components/VirtualTryOnSection')),
     getProps: (ctx) => ({ user: ctx.user, onNotice: ctx.onNotice, initialDesign: ctx.tryOnDesign }),
   },
+
+  {
+    id: 'vestra-toolbox', title: 'صندوق أدوات VESTRA', desc: 'مجموعة متكاملة لمعالجة الصور وملفات PDF والبرمجة والألوان والبيانات والملفات.', 
+    icon: WandSparkles, tag: 'أدوات إنتاجية متعددة', status: 'متاح الآن',
+    disciplines: ['fashion', 'art', 'digital', 'decor', 'technology'],
+    path: '/tools/vestra-toolbox', ownNav: false,
+    Component: lazy(() => import('../components/VestraToolboxSection')),
+  },
 ]
 
 // تبني props المناسبة لأداة معيّنة من سياق التطبيق (ctx يحتوي user، onNotice، إلخ).

@@ -134,3 +134,16 @@
   `docs/MODULE_ARCHITECTURE.md`.
 - لم يتغيّر أي مكوّن أداة موجود (نفس الملفات في `src/components`)، فقط طريقة تسجيلها وربطها
   بالتوجيه داخل App.jsx.
+
+
+## 9. VESTRA Toolbox — 2026-12-17
+- `src/components/VestraToolboxSection.jsx`: مساحة موحدة بست أدوات فرعية.
+- `src/modules/registry.js`: تسجيل الوحدة `vestra-toolbox` على المسار `/tools/vestra-toolbox` وإظهارها في فهرس الأدوات.
+- Image Studio: Canvas API لتغيير المقاسات والتحويل والضغط محلياً.
+- PDF Studio: `pdf-lib` لدمج المستندات واستخراج الصفحات محلياً.
+- Code Studio: تنسيق JSON والتحقق منه وتصغيره.
+- Color Studio: لوحات HSL وفحص تباين الألوان.
+- Data Studio: قراءة CSV ومعاينته وتحليل حجمه وتصديره.
+- File Studio: metadata وبصمة SHA-256 عبر Web Crypto.
+- `src/styles.css`: تنسيقات RTL ومتجاوبة للوحدة.
+- لا يوجد API خارجي أو تخزين سحابي في مسار الأدوات هذا؛ أي حفظ مستقبلي للمخرجات يجب أن يكون بطلب صريح من المستخدم.
