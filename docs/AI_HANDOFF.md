@@ -100,3 +100,13 @@ VESTRA ART LAB مختبر فني رقمي متعدد التخصصات لطلاب
 - يحفظ التصاميم في `users/{uid}.patternDesigns`، بحد أقصى 30 عنصراً.
 - يدعم تصدير SVG وPNG محلياً دون رفع الصور أو استخدام خدمة خارجية.
 - أنواع النقوش: diamonds, checker, dots, waves, petals, grid.
+
+
+## VESTRA Toolbox — 2026-12-17
+- الوحدة الجديدة مسجلة في `src/modules/registry.js` باسم `vestra-toolbox`، والمسار `/tools/vestra-toolbox`.
+- لا تعدّل App.jsx لإضافة هذه الوحدة؛ سجل الوحدات المركزي يربطها تلقائياً.
+- المكوّن: `src/components/VestraToolboxSection.jsx`.
+- PDF Studio يعتمد على `pdf-lib` المضافة في package.json.
+- معالجة الصور وCSV والألوان والملفات تتم محلياً في المتصفح؛ لا ترفع الملفات تلقائياً إلى Cloudinary أو Firestore.
+- لم يُؤكد build أو الاختبار اليدوي بعد. لا تصف الأدوات بأنها مختبرة أو منشورة قبل ظهور نتيجة CI/Preview واختبارها.
+- العمل الحالي في فرع `feature/vestra-toolbox`؛ لا تدمج إلى main دون مراجعة نتيجة البناء والـ Preview.
