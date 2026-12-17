@@ -94,6 +94,13 @@ export const modules = [
     Component: lazy(() => import('../components/ElectronicsCircuitStudio')),
   },
   {
+    id: 'fashion-showroom', title: 'معرض الأزياء التفاعلي', desc: 'استكشف قطع الأزياء ونسّق إطلالتك على مانيكان ثلاثي الأبعاد قبل الانتقال لتجربة الكاميرا.',
+    icon: SwatchBook, tag: 'FASHION SHOWROOM', status: 'متاح الآن',
+    disciplines: ['fashion'],
+    path: '/fashion-showroom', ownNav: true,
+    Component: lazy(() => import('../components/FashionShowroomSection')),
+  },
+  {
     id: 'virtual-try-on', title: 'التجربة الافتراضية', desc: 'جرّب قطعة ملابس على بث الكاميرا مباشرة باستخدام محرك Decart.',
     icon: Sparkles, tag: 'تجربة بالذكاء الاصطناعي', status: 'متاح الآن',
     disciplines: ['fashion'],
