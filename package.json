@@ -19,7 +19,8 @@
     "react-dom": "^18.3.1",
     "three": "^0.171.0",
     "konva": "^9.3.18",
-    "react-konva": "^18.2.10"
+    "react-konva": "^18.2.10",
+    "pdf-lib": "^1.17.1"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.4",
