@@ -1,0 +1,48 @@
+.fashion-showroom{--show-ink:#242521;--show-muted:#77776f;--show-line:#e7e3da;color:var(--show-ink)}
+.showroom-hero{position:relative;display:flex;align-items:center;justify-content:space-between;gap:24px;min-height:220px;padding:clamp(24px,4vw,48px);overflow:hidden;border-radius:22px;background:#20231f;color:#f4f0e8}
+.showroom-hero:after{content:"";position:absolute;width:340px;height:340px;border:1px solid #ffffff18;border-radius:50%;left:8%;top:-190px;box-shadow:0 0 0 36px #ffffff08,0 0 0 72px #ffffff06}
+.showroom-hero-copy{position:relative;z-index:1;max-width:650px}.showroom-eyebrow{display:block;color:#9d9d8d;font-size:10px;font-weight:800;letter-spacing:.16em}
+.showroom-hero h1{margin:14px 0 10px;font-size:clamp(29px,5vw,50px);line-height:1.2;font-weight:800;letter-spacing:-.04em}.showroom-hero h1 em{color:#c6b69b;font-style:normal}
+.showroom-hero p{max-width:580px;margin:0;color:#c6c5bb;font-size:13px;line-height:2}
+.showroom-hero-meta{display:flex;flex-wrap:wrap;gap:18px;margin-top:22px;color:#aaa99f;font-size:10px;letter-spacing:.08em}.showroom-hero-meta span:first-child{display:flex;align-items:center;gap:7px}.showroom-hero-meta i,.showroom-live i{width:7px;height:7px;border-radius:50%;background:#a8bd91;display:inline-block}
+.showroom-hero-mark{position:relative;z-index:1;display:flex;align-items:flex-start;gap:7px;color:#f3eee4;font-family:Georgia,serif;font-size:clamp(52px,9vw,104px);letter-spacing:-.1em}.showroom-hero-mark span{margin-top:10px;color:#b9a98e;font:700 11px Arial;letter-spacing:.12em}
+.showroom-workspace{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:16px;margin-top:17px;align-items:stretch}
+.showroom-stage{min-width:0;padding:15px;border:1px solid var(--show-line);border-radius:19px;background:#f2f0e9}
+.showroom-stage-top,.showroom-stage-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#88877e;font-size:10px;font-weight:800;letter-spacing:.1em}
+.showroom-live{display:flex;align-items:center;gap:7px;color:#5c7052;letter-spacing:0}.showroom-live i{width:6px;height:6px}
+.showroom-model{position:relative;min-height:570px;margin-top:8px;overflow:hidden;border-radius:13px;background:radial-gradient(ellipse at 50% 43%,#fff 0,#f5f3ed 53%,#e8e4da 100%)}
+.showroom-model .fashion-3d-studio{margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+.showroom-model .fashion-3d-heading{display:none}.showroom-model .fashion-3d-layout{display:block}.showroom-model .fashion-3d-viewer{height:570px;min-height:570px;border:0;border-radius:0;background:transparent}
+.showroom-model .fashion-3d-controls{display:none}.showroom-model .fashion-3d-hint{display:none}
+.showroom-selected-label{position:absolute;right:16px;bottom:15px;display:grid;gap:4px;padding:10px 13px;border:1px solid #ffffffb5;border-radius:10px;background:#ffffffc9;backdrop-filter:blur(12px);pointer-events:none}
+.showroom-selected-label span{color:#8c887d;font-size:8px;font-weight:800;letter-spacing:.14em}.showroom-selected-label strong{font-size:12px}.showroom-selected-label small{color:#77766e;font-size:10px}
+.showroom-stage-footer{padding:13px 2px 0;letter-spacing:0;font-weight:500}.showroom-stage-footer button{display:flex;align-items:center;gap:6px;padding:7px 10px;border:1px solid #ded9ce;border-radius:8px;background:#fff;color:#5c5b54;font:inherit;cursor:pointer}
+.showroom-info{display:flex;flex-direction:column;align-items:stretch;padding:17px;border:1px solid var(--show-line);border-radius:19px;background:#fff}
+.showroom-info>.showroom-eyebrow{margin-bottom:13px}.showroom-current-swatch{position:relative;display:grid;place-items:center;min-height:190px;overflow:hidden;border-radius:12px;background:linear-gradient(145deg,#f4f1e9,#e8e3d8)}
+.showroom-current-swatch>span{position:absolute;bottom:12px;left:12px;color:#8c877b;font:700 8px/1.5 Arial;letter-spacing:.12em}
+.showroom-garment-shape{width:92px;height:116px;background:var(--garment-color);filter:drop-shadow(0 12px 10px #0002);clip-path:polygon(27% 0,40% 7%,60% 7%,73% 0,100% 25%,83% 43%,73% 34%,78% 100%,22% 100%,27% 34%,17% 43%,0 25%)}
+.showroom-garment-shape.dress{height:145px;clip-path:polygon(28% 0,42% 7%,58% 7%,72% 0,94% 22%,78% 38%,70% 30%,100% 100%,0 100%,30% 30%,22% 38%,6% 22%)}
+.showroom-garment-shape.trousers{height:130px;width:90px;clip-path:polygon(10% 0,90% 0,82% 100%,54% 100%,50% 40%,46% 100%,18% 100%)}
+.showroom-garment-shape.skirt{height:112px;width:100px;clip-path:polygon(25% 0,75% 0,100% 100%,0 100%)}
+.showroom-info h2{margin:16px 0 5px;font-size:19px}.showroom-info>p{margin:0 0 14px;color:var(--show-muted);font-size:11px;line-height:1.8}
+.showroom-detail-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:11px 0;border-top:1px solid #efede7;color:#85847b;font-size:11px}
+.showroom-detail-row strong{display:flex;align-items:center;gap:7px;color:#3b3c36;font-size:11px}.showroom-detail-row strong i{width:12px;height:12px;border:1px solid #0002;border-radius:50%}
+.showroom-camera-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:45px;margin-top:15px;border:0;border-radius:10px;background:#252923;color:#fff;font:700 12px inherit;cursor:pointer;transition:background .2s,transform .2s}.showroom-camera-btn:hover{background:#41483c;transform:translateY(-1px)}
+.showroom-note{display:flex;align-items:flex-start;gap:7px;margin-top:12px;color:#8a887f;font-size:9px;line-height:1.8}.showroom-note svg{flex:none;margin-top:2px;color:#9b896b}
+.showroom-catalog{margin-top:28px}.showroom-catalog-heading{display:flex;align-items:end;justify-content:space-between;gap:12px}.showroom-catalog-heading h2{margin:5px 0 0;font-size:25px}.showroom-catalog-heading>span{color:#88877e;font-size:11px}
+.showroom-categories{display:flex;gap:7px;overflow:auto;padding:17px 0 12px;scrollbar-width:thin}.showroom-categories button{flex:none;padding:9px 14px;border:1px solid #e5e2da;border-radius:30px;background:#fff;color:#68685f;font:600 11px inherit;cursor:pointer}.showroom-categories button.active{border-color:#282c26;background:#282c26;color:#fff}
+.showroom-product-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.showroom-product{position:relative;display:flex;flex-direction:column;align-items:stretch;min-width:0;padding:10px;border:1px solid #e8e5de;border-radius:13px;background:#fff;text-align:right;cursor:pointer;transition:border-color .2s,transform .2s,box-shadow .2s}
+.showroom-product:hover{transform:translateY(-2px);box-shadow:0 9px 24px #25251d0c}.showroom-product.selected{border-color:#6d7963;box-shadow:0 0 0 1px #6d796322}
+.showroom-product-number{color:#aaa79d;font-size:9px;letter-spacing:.12em}
+.showroom-product-art{display:grid;place-items:center;height:115px;margin:7px 0;border-radius:9px;background:linear-gradient(145deg,#f5f3ed,#e9e5dc)}
+.showroom-product-art i{display:block;width:57px;height:75px;background:var(--garment-color);filter:drop-shadow(0 7px 5px #0002);clip-path:polygon(27% 0,40% 7%,60% 7%,73% 0,100% 25%,83% 43%,73% 34%,78% 100%,22% 100%,27% 34%,17% 43%,0 25%)}
+.showroom-product-art.dress i{height:90px;clip-path:polygon(28% 0,42% 7%,58% 7%,72% 0,94% 22%,78% 38%,70% 30%,100% 100%,0 100%,30% 30%,22% 38%,6% 22%)}
+.showroom-product-art.trousers i{height:86px;clip-path:polygon(10% 0,90% 0,82% 100%,54% 100%,50% 40%,46% 100%,18% 100%)}
+.showroom-product-art.skirt i{height:74px;width:67px;clip-path:polygon(25% 0,75% 0,100% 100%,0 100%)}
+.showroom-product-copy{display:grid;gap:4px}.showroom-product-copy strong{overflow:hidden;color:#34352f;font-size:11px;text-overflow:ellipsis;white-space:nowrap}.showroom-product-copy small{overflow:hidden;color:#89877e;font-size:9px;text-overflow:ellipsis;white-space:nowrap}
+.showroom-product-check{position:absolute;top:9px;left:9px;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#f0eee8;color:#77776f}.showroom-product.selected .showroom-product-check{background:#30362d;color:#fff}
+.showroom-loading{display:flex;align-items:center;justify-content:center;gap:12px;min-height:520px;color:#73766d;font-size:12px}.showroom-spinner{width:19px;height:19px;border:2px solid #d8d4c9;border-top-color:#66745b;border-radius:50%;animation:showroom-spin .8s linear infinite}@keyframes showroom-spin{to{transform:rotate(360deg)}}
+@media(max-width:900px){.showroom-workspace{grid-template-columns:minmax(0,1fr) 240px}.showroom-product-strip{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:680px){.showroom-hero{min-height:190px}.showroom-hero-mark{font-size:54px}.showroom-workspace{grid-template-columns:1fr}.showroom-model,.showroom-model .fashion-3d-viewer{min-height:470px;height:470px}.showroom-info{display:grid;grid-template-columns:110px 1fr;column-gap:14px;align-items:start}.showroom-info>.showroom-eyebrow{grid-column:1/-1}.showroom-current-swatch{grid-row:2/6;min-height:145px}.showroom-info h2{margin:5px 0}.showroom-info>p{margin-bottom:5px}.showroom-detail-row{padding:6px 0}.showroom-camera-btn,.showroom-note{grid-column:1/-1}.showroom-product-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.showroom-product-art{height:105px}}
+@media(max-width:420px){.showroom-hero-mark{display:none}.showroom-hero{padding:23px}.showroom-model,.showroom-model .fashion-3d-viewer{min-height:420px;height:420px}.showroom-product{padding:8px}.showroom-product-art{height:92px}}
