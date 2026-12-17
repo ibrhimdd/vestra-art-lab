@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { PDFDocument } from 'pdf-lib'
 import {
-  Image as ImageIcon, FilePdf, Code2, Palette, Table2, Files,
+  Image as ImageIcon, File as FilePdf, Code2, Palette, Table2, Files,
   Upload, Download, Copy, Check, RefreshCw, Wand2, Trash2,
   FileText, Hash, Scissors, Merge, ShieldCheck, AlertCircle,
 } from 'lucide-react'
