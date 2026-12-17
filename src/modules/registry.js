@@ -97,7 +97,7 @@ export const modules = [
     id: 'fashion-showroom', title: 'معرض الأزياء التفاعلي', desc: 'استكشف قطع الأزياء ونسّق إطلالتك على مانيكان ثلاثي الأبعاد قبل الانتقال لتجربة الكاميرا.',
     icon: SwatchBook, tag: 'FASHION SHOWROOM', status: 'متاح الآن',
     disciplines: ['fashion'],
-    path: '/fashion-showroom', ownNav: true,
+    path: '/fashion-showroom',
     Component: lazy(() => import('../components/FashionShowroomSection')),
   },
   {
