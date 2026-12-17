@@ -225,7 +225,7 @@ export default function VestraToolboxSection({ onNotice }) {
   return (
     <section className="section-block vestra-toolbox">
       <div className="section-heading toolbox-heading">
-        <div><div className="section-kicker">VES­TRA TOOLBOX / BROWSER UTILITIES</div><h2>صندوق أدوات VESTRA</h2><p>أدوات عملية للتصميم والملفات والبرمجة وتحليل البيانات، تعمل داخل مساحة العمل.</p></div>
+        <div><div className="section-kicker">VESTRA TOOLBOX / BROWSER UTILITIES</div><h2>صندوق أدوات VESTRA</h2><p>أدوات عملية للتصميم والملفات والبرمجة وتحليل البيانات، تعمل داخل مساحة العمل.</p></div>
         <div className="toolbox-local"><ShieldCheck size={16} /><span>المعالجة محلياً على جهازك</span></div>
       </div>
       <div className="toolbox-layout">
