@@ -132,39 +132,3 @@
 .vestra-piece-add-form>input,.vestra-piece-add-form>select,.vestra-piece-add-form label input{min-width:80px;max-width:130px;border:1px solid #cbd8d0;border-radius:7px;padding:6px;background:#fff;color:#243b34;font:inherit;font-size:12px}
 .vestra-piece-add-form label{display:flex;align-items:center;gap:5px;font-size:12px;color:#53675d}
 @media(max-width:640px){.vestra-piece-management-actions{align-items:stretch}.vestra-piece-management-actions button{flex:1}.vestra-piece-add-form{align-items:stretch}.vestra-piece-add-form>*{flex:1 1 40%}}
-
-
-/* Pattern edge measurements and final approval review */
-.vestra-edge-measure-label rect{fill:#17271f;stroke:#d9b17b;stroke-width:.18;opacity:.94}
-.vestra-edge-measure-label text{fill:#fff3dc;font-size:1.45px;font-weight:700;paint-order:stroke;stroke:#17271f;stroke-width:.12px;stroke-linejoin:round}
-.vestra-pattern-review-toggle{border:1px solid #8db8a5!important;background:#dcefe5!important;color:#174b3c!important}
-.vestra-pattern-review{display:grid;gap:14px;padding:18px;border:1px solid #344b3c;border-radius:16px;background:#101a13;color:#e8efe4}
-.vestra-pattern-review-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid #344638}
-.vestra-pattern-review-heading>div:first-child{min-width:0;flex:1}
-.vestra-pattern-review-heading>div:first-child>span{color:#9ab98d;font-size:10px;letter-spacing:.12em}
-.vestra-pattern-review-heading h4{margin:5px 0;font-size:20px;color:#f0f4e9}
-.vestra-pattern-review-heading p,.vestra-pattern-review-footer p{margin:0;color:#b4c3b0;font-size:12px;line-height:1.8}
-.vestra-pattern-review-summary{display:grid;gap:4px;padding:10px 14px;border:1px solid #40553f;border-radius:10px;background:#1b2a1d}
-.vestra-pattern-review-summary strong{font-size:17px;color:#e2edc8}
-.vestra-pattern-review-summary span{font-size:10px;color:#aebda4}
-.vestra-pattern-review-piece{display:grid;grid-template-columns:minmax(180px,1fr) minmax(180px,1.2fr);gap:10px 16px;align-items:center;padding:12px;border:1px solid #344638;border-radius:12px;background:#172219}
-.vestra-pattern-review-piece-head{grid-column:1/-1;display:flex;justify-content:space-between;gap:8px;color:#e8efe4}
-.vestra-pattern-review-piece-head span,.vestra-pattern-review-cut-total{font-size:11px;color:#aebda4}
-.vestra-pattern-review-piece svg{width:100%;max-height:260px;min-height:150px;border:1px solid #40513f;border-radius:8px;background:#e9eee6}
-.vestra-pattern-review-edge-list{display:flex;gap:6px 12px;flex-wrap:wrap;align-content:center;font-size:11px;color:#c7d5c0}
-.vestra-pattern-review-edge-list strong{width:100%;color:#e4eddb}
-.vestra-pattern-review-edge-list span{padding:4px 7px;border:1px solid #3d513e;border-radius:6px;background:#202e21}
-.vestra-pattern-review-edge-list b{color:#f0d39f;font-variant-numeric:tabular-nums}
-.vestra-pattern-review-cut-total{grid-column:1/-1}
-.vestra-pattern-review-footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding-top:12px;border-top:1px solid #344638}
-.vestra-pattern-review-footer p{flex:1 1 240px}
-.vestra-pattern-approve,.vestra-pattern-back-edit{min-height:40px;padding:9px 16px;border:1px solid #64866a;border-radius:9px;background:#cde5bc;color:#1c3d2a;font:inherit;font-weight:700;cursor:pointer}
-.vestra-pattern-approve:disabled{opacity:.45;cursor:not-allowed}
-.vestra-pattern-back-edit{border-color:#536753;background:#243327;color:#e2ebdc}
-.vestra-pattern-approved{display:grid;gap:4px;flex:1 1 260px;padding:12px;border:1px solid #5b7d54;border-radius:10px;background:#203321}
-.vestra-pattern-approved strong{color:#d7edb9}
-.vestra-pattern-approved span,.vestra-pattern-approved small{color:#bdcdb2;font-size:11px;line-height:1.7}
-@media(max-width:640px){.vestra-pattern-review{padding:10px}.vestra-pattern-review-heading h4{font-size:17px}.vestra-pattern-review-piece{grid-template-columns:1fr}.vestra-pattern-review-piece svg{min-height:180px}.vestra-pattern-review-footer>*{width:100%}.vestra-pattern-review-toggle{white-space:normal!important}}
-
-.vestra-pattern-layout[hidden]{display:none!important}
-.vestra-edge-cut-label rect{fill:#5a3528;stroke:#f0a17a}

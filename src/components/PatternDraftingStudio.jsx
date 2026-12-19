@@ -131,7 +131,7 @@ const measureSvgPathSegments = pathData => {
   let current = { x: 0, y: 0 }, start = null
   commands.forEach(([, command, rawValues]) => {
     const type = command.toUpperCase()
-    const values = (rawValues.match(/-?(?:\\d*\\.)?\\d+(?:e[-+]?\\d+)?/gi) || []).map(Number)
+    const values = (rawValues.match(/-?(?:\d*\.)?\d+(?:e[-+]?\d+)?/gi) || []).map(Number)
     if (type === 'M') {
       if (values.length >= 2) { current = { x: values[0], y: values[1] }; start = { ...current } }
       return
