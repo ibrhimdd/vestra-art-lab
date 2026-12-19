@@ -19,6 +19,41 @@ const isWithinMeasurementRange = (value, range) => {
 }
 
 /** Returns required body measurements that are missing, non-numeric, or outside their practical range. */
+
+export function estimateMarkerLayoutByOutline(pieces = [], options = {}) {
+  const normalized = pieces.map(piece => {
+    const points = piece.cutOutlinePoints || piece.polygonPoints || piece.outlinePoints
+    if (!Array.isArray(points) || points.length < 3 || points.some(point =>
+      !Number.isFinite(point.x) || !Number.isFinite(point.y)
+    )) {
+      throw new TypeError(`Piece ${piece.id || piece.pieceId || 'piece'} needs at least three finite cut-outline points.`)
+    }
+    const area = Math.abs(points.reduce((sum, point, index) => {
+      const next = points[(index + 1) % points.length]
+      return sum + point.x * next.y - next.x * point.y
+    }, 0) / 2)
+    if (!Number.isFinite(area) || area <= 0) {
+      throw new TypeError(`Piece ${piece.id || piece.pieceId || 'piece'} has an invalid cut-outline area.`)
+    }
+    return { ...piece, outlineArea: area }
+  })
+
+  const rectangular = estimateMarkerLayout(normalized, options)
+  const outlineArea = normalized.reduce((sum, piece) =>
+    sum + piece.outlineArea * Number(piece.cutQuantity ?? 1), 0)
+  const boundingBoxArea = rectangular.pieceArea
+  return {
+    ...rectangular,
+    method: 'cut-outline-area-with-rectangular-placement',
+    outlineArea: Number(outlineArea.toFixed(4)),
+    boundingBoxArea: Number(boundingBoxArea.toFixed(4)),
+    bboxUtilization: rectangular.utilization,
+    utilization: rectangular.fabricArea > 0 ? Number((outlineArea / rectangular.fabricArea).toFixed(4)) : 0,
+    isPolygonNested: false,
+    isProductionMarker: false,
+  }
+}
+
 export function findInvalidRequiredMeasurements(measurements = {}, requiredFields = [], ranges = PATTERN_MEASUREMENT_RANGES) {
   return requiredFields.filter(field => {
     const value = measurements[field]

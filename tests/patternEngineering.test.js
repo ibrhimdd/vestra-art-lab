@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { validatePatternPiece, compareSeamLengths, estimateMarkerLayout, buildRequiredMeasurementErrors, buildMeasurementErrors, PATTERN_MEASUREMENT_RANGES, findInvalidRequiredMeasurements, getPatternPieceStatusLabel, offsetClosedPolygon, createEditablePatternPath, insertEditablePatternNode, moveEditablePatternNode, moveEditablePatternHandle, removeEditablePatternNode, linkEditablePatternNode, resolveEditablePatternNodes, splitPolygonAtLine, mergeAdjacentPolygons } from '../src/fashion/patternEngineering.js'
+import { validatePatternPiece, compareSeamLengths, estimateMarkerLayout, estimateMarkerLayoutByOutline, buildRequiredMeasurementErrors, buildMeasurementErrors, PATTERN_MEASUREMENT_RANGES, findInvalidRequiredMeasurements, getPatternPieceStatusLabel, offsetClosedPolygon, createEditablePatternPath, insertEditablePatternNode, moveEditablePatternNode, moveEditablePatternHandle, removeEditablePatternNode, linkEditablePatternNode, resolveEditablePatternNodes, splitPolygonAtLine, mergeAdjacentPolygons } from '../src/fashion/patternEngineering.js'
 
 test('validates supported pattern engineering metadata', () => {
   assert.deepEqual(validatePatternPiece({
@@ -176,4 +176,35 @@ test('validates optional ease, seam allowance and dart widths without requiring 
     ease: 'راحة الحركة: لازم يكون بين 0 و20 سم',
     dartWidth: 'عرض بنسة الصدر: لازم يكون بين 0 و10 سم',
   })
+})
+
+test('measures actual sampled cut-outline area while preserving the rectangular quick estimate', () => {
+  const pieces = [
+    { id: 'triangle', width: 10, height: 10, cutQuantity: 2, cutOutlinePoints: [
+      { x: 0, y: 0 }, { x: 10, y: 0 }, { x: 0, y: 10 },
+    ] },
+    { id: 'rectangle', width: 10, height: 20, cutQuantity: 1, cutOutlinePoints: [
+      { x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 20 }, { x: 0, y: 20 },
+    ] },
+  ]
+  const result = estimateMarkerLayoutByOutline(pieces, { fabricWidth: 100, margin: 2, gap: 1 })
+  assert.equal(result.method, 'cut-outline-area-with-rectangular-placement')
+  assert.equal(result.placements.length, 3)
+  assert.equal(result.outlineArea, 300)
+  assert.equal(result.boundingBoxArea, 400)
+  assert.ok(result.bboxUtilization > result.utilization)
+  assert.ok(result.utilization > 0 && result.utilization < result.bboxUtilization)
+  assert.equal(result.isPolygonNested, false)
+  assert.equal(result.isProductionMarker, false)
+})
+
+test('rejects missing, malformed, and degenerate cut outlines', () => {
+  assert.throws(() => estimateMarkerLayoutByOutline([
+    { id: 'missing', width: 10, height: 10 },
+  ], { fabricWidth: 100 }), /cut-outline points/)
+  assert.throws(() => estimateMarkerLayoutByOutline([
+    { id: 'degenerate', width: 10, height: 10, cutOutlinePoints: [
+      { x: 0, y: 0 }, { x: 5, y: 0 }, { x: 10, y: 0 },
+    ] },
+  ], { fabricWidth: 100 }), /invalid cut-outline area/)
 })
