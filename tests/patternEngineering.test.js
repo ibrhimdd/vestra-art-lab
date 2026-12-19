@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { validatePatternPiece, compareSeamLengths, estimateMarkerLayout, buildRequiredMeasurementErrors, getPatternPieceStatusLabel, offsetClosedPolygon, createEditablePatternPath, insertEditablePatternNode, moveEditablePatternNode, moveEditablePatternHandle, removeEditablePatternNode, linkEditablePatternNode, resolveEditablePatternNodes, splitPolygonAtLine, mergeAdjacentPolygons } from '../src/fashion/patternEngineering.js'
+import { validatePatternPiece, compareSeamLengths, estimateMarkerLayout, buildRequiredMeasurementErrors, buildMeasurementErrors, PATTERN_MEASUREMENT_RANGES, findInvalidRequiredMeasurements, getPatternPieceStatusLabel, offsetClosedPolygon, createEditablePatternPath, insertEditablePatternNode, moveEditablePatternNode, moveEditablePatternHandle, removeEditablePatternNode, linkEditablePatternNode, resolveEditablePatternNodes, splitPolygonAtLine, mergeAdjacentPolygons } from '../src/fashion/patternEngineering.js'
 
 test('validates supported pattern engineering metadata', () => {
   assert.deepEqual(validatePatternPiece({
@@ -65,8 +65,8 @@ test('builds Arabic inline errors for empty, non-numeric, zero and negative meas
     waist: 'محيط الوسط: لازم يكون أكبر من صفر',
   })
   assert.deepEqual(buildRequiredMeasurementErrors({ bust: 0, waist: -2, hip: 98 }, required, labels), {
-    bust: 'محيط الصدر: لازم يكون أكبر من صفر',
-    waist: 'محيط الوسط: لازم يكون أكبر من صفر',
+    bust: 'محيط الصدر: لازم يكون بين 50 و180 سم',
+    waist: 'محيط الوسط: لازم يكون بين 40 و160 سم',
   })
   assert.deepEqual(buildRequiredMeasurementErrors({ bust: 92, waist: 74, hip: 98 }, required, labels), {})
 })
@@ -147,3 +147,33 @@ test('merges polygons only when they share a reversed complete edge',()=>{
   assert.equal(mergeAdjacentPolygons(left,right).length,6);
   assert.equal(mergeAdjacentPolygons(left,[{x:20,y:0},{x:30,y:0},{x:30,y:10}]).length,0);
 });
+
+test('rejects body measurements outside practical ranges, including extreme high values', () => {
+  const required = ['bust', 'waist', 'hip', 'shoulder']
+  assert.deepEqual(findInvalidRequiredMeasurements({ bust: 250, waist: 74, hip: 98, shoulder: 38 }, required), ['bust'])
+  assert.deepEqual(findInvalidRequiredMeasurements({ bust: 50, waist: 160, hip: 55, shoulder: 60 }, required), [])
+  assert.deepEqual(findInvalidRequiredMeasurements({ bust: 49.9, waist: 160.1, hip: 54, shoulder: 60.1 }, required), ['bust', 'waist', 'hip', 'shoulder'])
+})
+
+test('keeps all supplied default body values and constrained settings inside their ranges', () => {
+  const defaults = {
+    bust:92, waist:74, hip:98, shoulder:38, backLength:40, skirtLength:60,
+    sleeveLength:58, bicep:30, trouserLength:102, rise:27, armholeDepth:21,
+    neckWidth:7, frontNeckDepth:8, backNeckDepth:2.5, bustPoint:27,
+    ease:4, seam:1.5, dartWidth:3, waistDart:2.5, skirtDart:2.5, dartLength:13,
+  }
+  for (const [field, range] of Object.entries(PATTERN_MEASUREMENT_RANGES)) {
+    assert.ok(defaults[field] >= range[0] && defaults[field] <= range[1], field)
+  }
+})
+
+test('validates optional ease, seam allowance and dart widths without requiring them', () => {
+  const labels = { ease: 'راحة الحركة', seam: 'بدل الخياطة', dartWidth: 'عرض بنسة الصدر' }
+  assert.deepEqual(buildMeasurementErrors(
+    { bust:92, waist:74, hip:98, ease:21, seam:1.5, dartWidth:11 },
+    ['bust','waist','hip'], labels, PATTERN_MEASUREMENT_RANGES, ['ease','seam','dartWidth'],
+  ), {
+    ease: 'راحة الحركة: لازم يكون بين 0 و20 سم',
+    dartWidth: 'عرض بنسة الصدر: لازم يكون بين 0 و10 سم',
+  })
+})

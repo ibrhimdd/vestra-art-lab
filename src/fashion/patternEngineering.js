@@ -1,11 +1,28 @@
 const finite = value => Number.isFinite(Number(value)) && Number(value) >= 0
 const positive = value => finite(value) && Number(value) > 0
 
-/** Returns required body measurements that are missing, non-numeric, or not positive. */
-export function findInvalidRequiredMeasurements(measurements = {}, requiredFields = []) {
+/** Practical teaching ranges in centimeters; these are validation guardrails, not a sizing standard. */
+export const PATTERN_MEASUREMENT_RANGES = Object.freeze({
+  bust: [50, 180], waist: [40, 160], hip: [55, 190], shoulder: [25, 60],
+  backLength: [25, 60], skirtLength: [20, 120], sleeveLength: [20, 80],
+  bicep: [15, 60], trouserLength: [50, 130], rise: [15, 45],
+  armholeDepth: [10, 35], neckWidth: [5, 20], frontNeckDepth: [3, 30],
+  backNeckDepth: [1, 20], bustPoint: [15, 40],
+  ease: [0, 20], seam: [0, 5],
+  dartWidth: [0, 10], waistDart: [0, 10], skirtDart: [0, 10],
+  dartLength: [0, 40],
+})
+
+const isWithinMeasurementRange = (value, range) => {
+  const numeric = Number(value)
+  return Number.isFinite(numeric) && Array.isArray(range) && numeric >= range[0] && numeric <= range[1]
+}
+
+/** Returns required body measurements that are missing, non-numeric, or outside their practical range. */
+export function findInvalidRequiredMeasurements(measurements = {}, requiredFields = [], ranges = PATTERN_MEASUREMENT_RANGES) {
   return requiredFields.filter(field => {
     const value = measurements[field]
-    return value === '' || value == null || !Number.isFinite(Number(value)) || Number(value) <= 0
+    return value === '' || value == null || !isWithinMeasurementRange(value, ranges[field] || [Number.MIN_VALUE, Infinity])
   })
 }
 
@@ -15,11 +32,31 @@ export function findInvalidRequiredMeasurements(measurements = {}, requiredField
  * for production.
  */
 /** Build field-specific Arabic errors for required body measurements. */
-export function buildRequiredMeasurementErrors(measurements = {}, requiredFields = [], fieldLabels = {}) {
-  return Object.fromEntries(findInvalidRequiredMeasurements(measurements, requiredFields).map(field => [
-    field,
-    `${fieldLabels[field] || field}: لازم يكون أكبر من صفر`,
-  ]))
+export function buildRequiredMeasurementErrors(measurements = {}, requiredFields = [], fieldLabels = {}, ranges = PATTERN_MEASUREMENT_RANGES) {
+  return Object.fromEntries(findInvalidRequiredMeasurements(measurements, requiredFields, ranges).map(field => {
+    const value = measurements[field]
+    const range = ranges[field]
+    const message = value === '' || value == null || !Number.isFinite(Number(value))
+      ? 'لازم يكون أكبر من صفر'
+      : range
+        ? `لازم يكون بين ${range[0]} و${range[1]} سم`
+        : 'لازم يكون أكبر من صفر'
+    return [field, `${fieldLabels[field] || field}: ${message}`]
+  }))
+}
+
+/** Also validate optional constrained settings when the learner has entered a value. */
+export function buildMeasurementErrors(measurements = {}, requiredFields = [], fieldLabels = {}, ranges = PATTERN_MEASUREMENT_RANGES, optionalFields = []) {
+  const errors = buildRequiredMeasurementErrors(measurements, requiredFields, fieldLabels, ranges)
+  optionalFields.forEach(field => {
+    const value = measurements[field]
+    if (value === '' || value == null) return
+    if (!isWithinMeasurementRange(value, ranges[field])) {
+      const [min, max] = ranges[field]
+      errors[field] = `${fieldLabels[field] || field}: لازم يكون بين ${min} و${max} سم`
+    }
+  })
+  return errors
 }
 
 /** Avoid presenting generated piece geometry as validated while required body measurements are invalid. */
