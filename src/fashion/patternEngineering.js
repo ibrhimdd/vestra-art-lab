@@ -249,9 +249,12 @@ export function removeEditablePatternNode(nodes = [], id) {
 /** Link one anchor coordinate to a body measurement, preserving its other axis. */
 export function linkEditablePatternNode(nodes = [], id, field, axis, measurement) {
   if (!['x', 'y'].includes(axis) || !Number.isFinite(Number(measurement))) return nodes
-  return nodes.map(node => node.id === id
-    ? { ...node, [axis]: Number(measurement), link: { type: 'measurement', field, axis } }
-    : node)
+  return nodes.map(node => {
+    if (node.id !== id) return node
+    const value = Number(measurement)
+    const ratio = value === 0 ? 0 : node[axis] / value
+    return { ...node, link: { type: 'measurement', field, axis, ratio } }
+  })
 }
 
 /** Resolve measurement-linked anchors while preserving their relative coordinate ratio. */
