@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { validatePatternPiece, compareSeamLengths, estimateMarkerLayout, buildRequiredMeasurementErrors, getPatternPieceStatusLabel, offsetClosedPolygon } from '../src/fashion/patternEngineering.js'
+import { validatePatternPiece, compareSeamLengths, estimateMarkerLayout, buildRequiredMeasurementErrors, getPatternPieceStatusLabel, offsetClosedPolygon, createEditablePatternPath, insertEditablePatternNode, moveEditablePatternNode, moveEditablePatternHandle, removeEditablePatternNode, linkEditablePatternNode } from '../src/fashion/patternEngineering.js'
 
 test('validates supported pattern engineering metadata', () => {
   assert.deepEqual(validatePatternPiece({
@@ -101,4 +101,35 @@ test('rejects invalid or degenerate cut-line geometry', () => {
   assert.throws(() => offsetClosedPolygon([{ x: 0, y: 0 }, { x: 1, y: 1 }], 1), /at least three/)
   assert.throws(() => offsetClosedPolygon([{ x: 0, y: 0 }, { x: 1, y: 1 }, { x: 2, y: 2 }], 1), /degenerate/)
   assert.throws(() => offsetClosedPolygon([{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }], -1), /non-negative/)
+})
+
+
+test('creates a closed Bézier path from editable pattern anchors', () => {
+  const nodes = [
+    { id: 'a', x: 0, y: 0, out: { x: 2, y: 0 } },
+    { id: 'b', x: 10, y: 0, in: { x: 8, y: 0 } },
+    { id: 'c', x: 10, y: 10 },
+  ]
+  const path = createEditablePatternPath(nodes)
+  assert.match(path, /^M 0 0 C 2 0 8 0 10 0/)
+  assert.match(path, / Z$/)
+})
+
+test('inserts, moves, links and removes editable anchors safely', () => {
+  const base = [
+    { id: 'a', x: 0, y: 0 }, { id: 'b', x: 10, y: 0 },
+    { id: 'c', x: 10, y: 10 }, { id: 'd', x: 0, y: 10 },
+  ]
+  const inserted = insertEditablePatternNode(base, { x: 5, y: 0 }, 'new-node')
+  assert.equal(inserted.length, 5)
+  assert.deepEqual({ x: inserted[1].x, y: inserted[1].y }, { x: 5, y: 0 })
+  const moved = moveEditablePatternNode(inserted, 'new-node', 6, 2)
+  assert.deepEqual({ x: moved[1].x, y: moved[1].y }, { x: 6, y: 2 })
+  const withHandle = moveEditablePatternHandle(moved, 'new-node', 'out', 8, 3)
+  assert.deepEqual(withHandle[1].out, { x: 8, y: 3 })
+  const linked = linkEditablePatternNode(withHandle, 'new-node', 'bust', 'x', 92)
+  assert.deepEqual(linked[1].link, { type: 'measurement', field: 'bust', axis: 'x' })
+  assert.equal(linked[1].x, 92)
+  assert.equal(removeEditablePatternNode(linked, 'new-node').length, 4)
+  assert.equal(removeEditablePatternNode(base.slice(0, 3), 'a').length, 3)
 })
