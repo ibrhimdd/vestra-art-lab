@@ -4,6 +4,7 @@ import { ContactShadows, OrbitControls } from '@react-three/drei'
 import { BufferGeometry, DoubleSide, Float32BufferAttribute, ShapeGeometry, Vector2 } from 'three'
 import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js'
 import { createClothSolver } from './clothPhysicsSolver'
+import { getFashionPatternPieces } from '../fashion/fashionPatternSchema'
 import './Fashion3DStudio.css'
 
 const garmentOptions = [
@@ -292,7 +293,7 @@ export default function Fashion3DStudio({layers=[],designName='',showroomGarment
   const [showAllowance,setShowAllowance]=useState(false)
   useEffect(()=>{if(showroomGarment)setGarment(showroomGarment)},[showroomGarment])
   useEffect(()=>{if(showroomColor)setColor(showroomColor)},[showroomColor])
-  const patternPieces=useMemo(()=>layers.filter(layer=>layer.category==='pattern-piece'&&layer.visible!==false&&layer.patternMetadata?.path).map(layer=>({...layer.patternMetadata,id:layer.patternMetadata.pieceId,name:layer.patternMetadata.pieceName||layer.name})),[layers])
+  const patternPieces=useMemo(()=>getFashionPatternPieces(layers).map(piece=>({...piece,id:piece.pieceId,name:piece.pieceName})),[layers])
   const activePatternPieces=useMemo(()=>{
     const allowed=garment==='dress'?['bodice','skirt','sleeve']:garment==='top'||garment==='jacket'?['bodice','sleeve']:garment==='skirt'?['skirt']:['trouser','trousers']
     return patternPieces.filter(piece=>allowed.includes(piece.kind))
