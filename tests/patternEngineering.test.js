@@ -40,3 +40,9 @@ test('rejects pieces wider than usable fabric unless rotation is allowed', () =>
   const result = estimateMarkerLayout([{ id: 'wide', width: 120, height: 30 }], { fabricWidth: 100, allowRotation: true })
   assert.equal(result.placements[0].rotated, true)
 })
+
+test('rejects zero and empty cut quantities instead of silently treating them as one', () => {
+  const base = { id: 'front', path: 'M0 0L10 0Z', width: 10, height: 20, unit: 'cm' }
+  assert.ok(validatePatternPiece({ ...base, cutQuantity: 0 }).errors.includes('invalid-cut-quantity'))
+  assert.ok(validatePatternPiece({ ...base, cutQuantity: '' }).errors.includes('invalid-cut-quantity'))
+})
