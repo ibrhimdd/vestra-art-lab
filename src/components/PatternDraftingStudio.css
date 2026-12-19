@@ -116,3 +116,19 @@
 .vestra-pattern-node-anchor{fill:#f0bd82;stroke:#6c432b;stroke-width:.35;cursor:grab}
 .vestra-pattern-node-anchor.selected{fill:#fff1a8;stroke:#b65d37;stroke-width:.55}
 @media(max-width:560px){.vestra-pattern-node-toolbar,.vestra-pattern-node-link{align-items:stretch}.vestra-pattern-node-toolbar button{flex:1}.vestra-pattern-node-link label{width:100%;justify-content:space-between}.vestra-pattern-node-link select{max-width:65%}}
+
+
+.vestra-piece-management{display:grid;gap:10px;margin:0 0 12px;padding:12px;border:1px solid #dce5df;border-radius:12px;background:#f7faf7}
+.vestra-piece-management-actions,.vestra-piece-add-form{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.vestra-piece-management button,.vestra-piece-add-form button{border:1px solid #b9cbc1;border-radius:8px;padding:7px 10px;background:#fff;color:#24483f;font:inherit;font-size:12px;cursor:pointer}
+.vestra-piece-management button:disabled{opacity:.45;cursor:not-allowed}
+.vestra-piece-management button.active{background:#d9eee5;border-color:#43836d}
+.vestra-piece-management button.danger{color:#a33e36;border-color:#e4c2bd}
+.vestra-piece-management-actions span{font-size:12px;color:#65756d}
+.vestra-piece-merge-list{display:flex;gap:8px;flex-wrap:wrap}
+.vestra-piece-merge-list label{display:flex;align-items:center;gap:5px;padding:5px 8px;border:1px solid #dce5df;border-radius:7px;background:#fff;font-size:12px}
+.vestra-piece-add-form{padding-top:8px;border-top:1px solid #dce5df}
+.vestra-piece-add-form strong{font-size:13px}
+.vestra-piece-add-form>input,.vestra-piece-add-form>select,.vestra-piece-add-form label input{min-width:80px;max-width:130px;border:1px solid #cbd8d0;border-radius:7px;padding:6px;background:#fff;color:#243b34;font:inherit;font-size:12px}
+.vestra-piece-add-form label{display:flex;align-items:center;gap:5px;font-size:12px;color:#53675d}
+@media(max-width:640px){.vestra-piece-management-actions{align-items:stretch}.vestra-piece-management-actions button{flex:1}.vestra-piece-add-form{align-items:stretch}.vestra-piece-add-form>*{flex:1 1 40%}}

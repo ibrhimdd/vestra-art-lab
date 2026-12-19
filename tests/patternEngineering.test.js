@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { validatePatternPiece, compareSeamLengths, estimateMarkerLayout, buildRequiredMeasurementErrors, getPatternPieceStatusLabel, offsetClosedPolygon, createEditablePatternPath, insertEditablePatternNode, moveEditablePatternNode, moveEditablePatternHandle, removeEditablePatternNode, linkEditablePatternNode, resolveEditablePatternNodes } from '../src/fashion/patternEngineering.js'
+import { validatePatternPiece, compareSeamLengths, estimateMarkerLayout, buildRequiredMeasurementErrors, getPatternPieceStatusLabel, offsetClosedPolygon, createEditablePatternPath, insertEditablePatternNode, moveEditablePatternNode, moveEditablePatternHandle, removeEditablePatternNode, linkEditablePatternNode, resolveEditablePatternNodes, splitPolygonAtLine, mergeAdjacentPolygons } from '../src/fashion/patternEngineering.js'
 
 test('validates supported pattern engineering metadata', () => {
   assert.deepEqual(validatePatternPiece({
@@ -136,3 +136,14 @@ test('inserts, moves, links and removes editable anchors safely', () => {
   assert.equal(removeEditablePatternNode(linked, 'new-node').length, 4)
   assert.equal(removeEditablePatternNode(base.slice(0, 3), 'a').length, 3)
 })
+
+
+test('splits a sampled pattern polygon into two closed pieces along a cut line',()=>{
+  const halves=splitPolygonAtLine([{x:0,y:0},{x:10,y:0},{x:10,y:10},{x:0,y:10}],{x:5,y:-2},{x:5,y:12});
+  assert.equal(halves.length,2);assert.ok(halves.every(poly=>poly.length>=4));
+});
+test('merges polygons only when they share a reversed complete edge',()=>{
+  const left=[{x:0,y:0},{x:5,y:0},{x:5,y:10},{x:0,y:10}],right=[{x:5,y:0},{x:10,y:0},{x:10,y:10},{x:5,y:10}];
+  assert.equal(mergeAdjacentPolygons(left,right).length,6);
+  assert.equal(mergeAdjacentPolygons(left,[{x:20,y:0},{x:30,y:0},{x:30,y:10}]).length,0);
+});
