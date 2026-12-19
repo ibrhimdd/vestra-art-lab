@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { validatePatternPiece, compareSeamLengths, estimateMarkerLayout, buildRequiredMeasurementErrors, getPatternPieceStatusLabel } from '../src/fashion/patternEngineering.js'
+import { validatePatternPiece, compareSeamLengths, estimateMarkerLayout, buildRequiredMeasurementErrors, getPatternPieceStatusLabel, offsetClosedPolygon } from '../src/fashion/patternEngineering.js'
 
 test('validates supported pattern engineering metadata', () => {
   assert.deepEqual(validatePatternPiece({
@@ -84,4 +84,21 @@ test('reports the actual piece validation count after measurements are corrected
     getPatternPieceStatusLabel({ totalPieces: 7, invalidPieceCount: 2, hasInvalidMeasurements: false }),
     '5 / 7 قطع صالحة مبدئياً',
   )
+})
+
+
+test('offsets a closed pattern outline outward by the requested seam allowance', () => {
+  const cutPath = offsetClosedPolygon([
+    { x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 20 }, { x: 0, y: 20 },
+  ], 1.5)
+  assert.match(cutPath, /^M /)
+  assert.match(cutPath, / Z$/)
+  assert.match(cutPath, /-1\.5 -1\.5/)
+  assert.match(cutPath, /11\.5 21\.5/)
+})
+
+test('rejects invalid or degenerate cut-line geometry', () => {
+  assert.throws(() => offsetClosedPolygon([{ x: 0, y: 0 }, { x: 1, y: 1 }], 1), /at least three/)
+  assert.throws(() => offsetClosedPolygon([{ x: 0, y: 0 }, { x: 1, y: 1 }, { x: 2, y: 2 }], 1), /degenerate/)
+  assert.throws(() => offsetClosedPolygon([{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }], -1), /non-negative/)
 })

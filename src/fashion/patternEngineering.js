@@ -134,3 +134,50 @@ export function estimateMarkerLayout(pieces = [], options = {}) {
     isProductionMarker: false,
   }
 }
+
+
+/**
+ * Build a closed offset polygon path from sampled SVG geometry points.
+ * Positive distance expands the outline; negative distance contracts it.
+ * Curved SVG segments should be sampled before calling this helper.
+ */
+export function offsetClosedPolygon(points = [], distance = 0) {
+  const amount = Number(distance)
+  if (!Number.isFinite(amount) || amount < 0) throw new RangeError('Offset distance must be a non-negative number.')
+  if (!Array.isArray(points) || points.length < 3 || points.some(point => !Number.isFinite(point.x) || !Number.isFinite(point.y))) {
+    throw new TypeError('An offset polygon needs at least three finite points.')
+  }
+  if (amount === 0) return `M ${points.map(point => `${point.x} ${point.y}`).join(' L ')} Z`
+
+  const vertices = points.filter((point, index) => {
+    const previous = points[(index + points.length - 1) % points.length]
+    return Math.hypot(point.x - previous.x, point.y - previous.y) > 1e-6
+  })
+  if (vertices.length < 3) throw new TypeError('An offset polygon needs three distinct points.')
+
+  const area = vertices.reduce((sum, point, index) => {
+    const next = vertices[(index + 1) % vertices.length]
+    return sum + point.x * next.y - next.x * point.y
+  }, 0) / 2
+  if (Math.abs(area) < 1e-6) throw new TypeError('Cannot offset a degenerate polygon.')
+
+  const orientation = Math.sign(area)
+  const result = vertices.map((point, index) => {
+    const previous = vertices[(index + vertices.length - 1) % vertices.length]
+    const next = vertices[(index + 1) % vertices.length]
+    const edgeA = { x: point.x - previous.x, y: point.y - previous.y }
+    const edgeB = { x: next.x - point.x, y: next.y - point.y }
+    const lengthA = Math.hypot(edgeA.x, edgeA.y)
+    const lengthB = Math.hypot(edgeB.x, edgeB.y)
+    const normalA = { x: orientation * edgeA.y / lengthA, y: -orientation * edgeA.x / lengthA }
+    const normalB = { x: orientation * edgeB.y / lengthB, y: -orientation * edgeB.x / lengthB }
+    let normal = { x: normalA.x + normalB.x, y: normalA.y + normalB.y }
+    const normalLength = Math.hypot(normal.x, normal.y)
+    if (normalLength < 1e-6) normal = normalA
+    else { normal.x /= normalLength; normal.y /= normalLength }
+    const denominator = Math.max(0.25, normal.x * normalA.x + normal.y * normalA.y)
+    const miter = Math.min(amount / denominator, amount * 4)
+    return { x: Number((point.x + normal.x * miter).toFixed(4)), y: Number((point.y + normal.y * miter).toFixed(4)) }
+  })
+  return `M ${result.map(point => `${point.x} ${point.y}`).join(' L ')} Z`
+}
