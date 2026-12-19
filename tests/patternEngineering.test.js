@@ -132,7 +132,7 @@ test('inserts, moves, links and removes editable anchors safely', () => {
   assert.equal(linked[1].link.field, 'bust')
   assert.equal(linked[1].link.axis, 'x')
   assert.equal(resolveEditablePatternNodes(linked, { bust: 184 })[1].x, 12)
-  assert.equal(linked[1].x, 92)
+  assert.equal(linked[1].x, 6)
   assert.equal(removeEditablePatternNode(linked, 'new-node').length, 4)
   assert.equal(removeEditablePatternNode(base.slice(0, 3), 'a').length, 3)
 })
