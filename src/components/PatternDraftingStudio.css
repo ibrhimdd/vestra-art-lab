@@ -48,3 +48,38 @@
 .vestra-marker-result svg{width:100%;max-height:260px;border:1px solid #e5e9e5;border-radius:8px;background:#fbfcfa}
 .vestra-marker-result small{font-size:11px;line-height:1.7;color:#718078}
 @media(max-width:700px){.vestra-engineering-quantities{grid-template-columns:1fr 1fr}.vestra-marker-result svg{max-height:210px}}
+
+
+/* Pattern Studio quality pass — Dec 2026 */
+.vestra-pattern-layout{grid-template-columns:minmax(330px,.92fr) minmax(0,1.65fr)}
+.vestra-engineering-card{min-width:0}
+.vestra-engineering-status{border-color:#46583f;background:#202b20;color:#e4eddc}
+.vestra-engineering-status span,.vestra-engineering-quantities span{color:#aebda4}
+.vestra-engineering-quantities label{min-width:0;color:#cbd8c2;font-size:11px}
+.vestra-engineering-quantities label span{min-width:0;line-height:1.5}
+.vestra-engineering-quantities label small{display:block;color:#91a184;font-size:9px}
+.vestra-engineering-quantities input,.vestra-engineering-card input[type=number]{width:78px;min-width:0;min-height:36px;border:1px solid #40513f;border-radius:8px;background:#111a13;color:#f4f7ef;text-align:center;direction:ltr;color-scheme:dark}
+.vestra-engineering-issues{margin:0;padding:9px 28px 9px 10px;border:1px solid #765044;border-radius:8px;background:#30231f;color:#f0c0aa;font-size:10px;line-height:1.8}
+.vestra-engineering-error{margin:0;padding:9px 10px;border:1px solid #765044;border-radius:8px;background:#30231f;color:#ffc0ad;font-size:11px;line-height:1.8}
+.vestra-marker-result{border-color:#46583f;background:#141d16;color:#e5ecdf}
+.vestra-marker-result>strong{color:#c6e58b}
+.vestra-marker-result>div{color:#b8c5b1}
+.vestra-marker-result b{color:#eff5e9}
+.vestra-marker-result svg{border-color:#435442;background:#e9eee6}
+.vestra-marker-result small{color:#aebba7}
+.vestra-pattern-heading-actions button{white-space:nowrap}
+.section-heading.fashion-studio-heading{align-items:center;flex-wrap:wrap;row-gap:10px}
+.section-heading.fashion-studio-heading>div{min-width:0;flex:1 1 240px}
+.section-heading.fashion-studio-heading h2{overflow-wrap:anywhere}
+.section-heading.fashion-studio-heading .fashion-saved-toggle{flex:0 0 auto;white-space:nowrap}
+@media(min-width:1100px){.vestra-pattern-layout{grid-template-columns:minmax(370px,.95fr) minmax(0,1.7fr)}}
+@media(max-width:850px){.vestra-pattern-layout{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){
+ .section-heading.fashion-studio-heading{align-items:flex-start;display:flex;flex-direction:row;flex-wrap:wrap}
+ .section-heading.fashion-studio-heading>div{flex:1 1 100%;width:100%}
+ .section-heading.fashion-studio-heading .fashion-saved-toggle{width:100%;min-height:42px}
+ .vestra-pattern-heading h3{font-size:clamp(15px,4.2vw,17px);line-height:1.5;overflow-wrap:normal}
+ .vestra-pattern-preview svg{min-width:0}
+ .vestra-pattern-piece-tabs button{font-size:10px}
+ .vestra-engineering-quantities{grid-template-columns:1fr}
+}
