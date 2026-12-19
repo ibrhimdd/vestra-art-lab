@@ -181,3 +181,91 @@ export function offsetClosedPolygon(points = [], distance = 0) {
   })
   return `M ${result.map(point => `${point.x} ${point.y}`).join(' L ')} Z`
 }
+
+
+/** Build a closed SVG path from editable anchors and their Bézier handles. */
+export function createEditablePatternPath(nodes = []) {
+  if (!Array.isArray(nodes) || nodes.length < 3 || nodes.some(node =>
+    !Number.isFinite(node.x) || !Number.isFinite(node.y)
+  )) throw new TypeError('An editable pattern needs at least three finite anchors.')
+  const point = (node, handle) => {
+    const value = node[handle] || node
+    return { x: Number(value.x), y: Number(value.y) }
+  }
+  const first = nodes[0]
+  let path = `M ${first.x} ${first.y}`
+  nodes.forEach((node, index) => {
+    const next = nodes[(index + 1) % nodes.length]
+    const outgoing = point(node, 'out')
+    const incoming = point(next, 'in')
+    path += ` C ${outgoing.x} ${outgoing.y} ${incoming.x} ${incoming.y} ${next.x} ${next.y}`
+  })
+  return path + ' Z'
+}
+
+/** Insert an anchor after the nearest projected segment. */
+export function insertEditablePatternNode(nodes = [], point = {}, id = '') {
+  if (!Array.isArray(nodes) || nodes.length < 3 || !Number.isFinite(point.x) || !Number.isFinite(point.y)) {
+    throw new TypeError('A point can only be inserted into a valid pattern outline.')
+  }
+  let best = { index: 0, distance: Infinity }
+  nodes.forEach((start, index) => {
+    const end = nodes[(index + 1) % nodes.length]
+    const dx = end.x - start.x, dy = end.y - start.y
+    const length2 = dx * dx + dy * dy || 1
+    const t = Math.max(0, Math.min(1, ((point.x - start.x) * dx + (point.y - start.y) * dy) / length2))
+    const x = start.x + t * dx, y = start.y + t * dy
+    const distance = Math.hypot(point.x - x, point.y - y)
+    if (distance < best.distance) best = { index, distance, x, y }
+  })
+  const anchor = { id, x: best.x, y: best.y, in: { x: best.x, y: best.y }, out: { x: best.x, y: best.y }, link: { type: 'coordinate' } }
+  const next = nodes.slice()
+  next.splice(best.index + 1, 0, anchor)
+  return next
+}
+
+/** Move an anchor and keep its Bézier handles attached. */
+export function moveEditablePatternNode(nodes = [], id, x, y) {
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return nodes
+  return nodes.map(node => {
+    if (node.id !== id) return node
+    const dx = x - node.x, dy = y - node.y
+    return { ...node, x, y, in: { x: (node.in?.x ?? node.x) + dx, y: (node.in?.y ?? node.y) + dy }, out: { x: (node.out?.x ?? node.x) + dx, y: (node.out?.y ?? node.y) + dy } }
+  })
+}
+
+/** Move one Bézier handle without moving its anchor. */
+export function moveEditablePatternHandle(nodes = [], id, handle, x, y) {
+  if (!['in', 'out'].includes(handle) || !Number.isFinite(x) || !Number.isFinite(y)) return nodes
+  return nodes.map(node => node.id === id ? { ...node, [handle]: { x, y } } : node)
+}
+
+/** Remove an anchor while retaining a closed, editable outline. */
+export function removeEditablePatternNode(nodes = [], id) {
+  if (nodes.length <= 3) return nodes
+  return nodes.filter(node => node.id !== id)
+}
+
+/** Link one anchor coordinate to a body measurement, preserving its other axis. */
+export function linkEditablePatternNode(nodes = [], id, field, axis, measurement) {
+  if (!['x', 'y'].includes(axis) || !Number.isFinite(Number(measurement))) return nodes
+  return nodes.map(node => {
+    if (node.id !== id) return node
+    const value = Number(measurement)
+    const ratio = value === 0 ? 0 : node[axis] / value
+    return { ...node, link: { type: 'measurement', field, axis, ratio } }
+  })
+}
+
+/** Resolve measurement-linked anchors while preserving their relative coordinate ratio. */
+export function resolveEditablePatternNodes(nodes = [], measurements = {}) {
+  return nodes.map(node => {
+    if (node.link?.type !== 'measurement' || !node.link.field || !['x', 'y'].includes(node.link.axis)) return node
+    const axis = node.link.axis
+    const value = Number(measurements[node.link.field])
+    if (!Number.isFinite(value)) return node
+    const coordinate = value * Number(node.link.ratio ?? 0)
+    const delta = coordinate - node[axis]
+    return { ...node, [axis]: coordinate, in: { ...(node.in || node), [axis]: (node.in?.[axis] ?? node[axis]) + delta }, out: { ...(node.out || node), [axis]: (node.out?.[axis] ?? node[axis]) + delta } }
+  })
+}
