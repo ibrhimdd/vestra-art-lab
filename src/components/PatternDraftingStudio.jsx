@@ -153,54 +153,68 @@ const measureSvgPathSegments = pathData => {
 }
 const measureOffsetPathSegments = (pathData, allowanceCm) => {
   if (typeof document === 'undefined' || !pathData) return { path: '', segments: [] }
+
   const sourcePath = document.createElementNS('http://www.w3.org/2000/svg', 'path')
   sourcePath.setAttribute('d', pathData)
-  const totalLength = sourcePath.getTotalLength()
-  if (!Number.isFinite(totalLength) || totalLength <= 0) return { path: '', segments: [] }
+  const sourceTotalLength = sourcePath.getTotalLength()
+  if (!Number.isFinite(sourceTotalLength) || sourceTotalLength <= 0) return { path: '', segments: [] }
 
   const sourceSegments = measureSvgPathSegments(pathData)
   const cutPath = createOffsetPath(pathData, allowanceCm)
   if (!cutPath || !sourceSegments.length) return { path: cutPath, segments: [] }
 
-  const values = cutPath.match(/-?(?:\\d*\\.)?\\d+(?:e[-+]?\\d+)?/gi) || []
-  const cutPoints = []
-  for (let index = 0; index + 1 < values.length; index += 2) {
-    cutPoints.push({ x: Number(values[index]), y: Number(values[index + 1]) })
-  }
-  const samples = cutPoints.length
-  if (samples < 3) return { path: cutPath, segments: [] }
+  // Read the generated SVG path through the browser geometry API. Parsing its
+  // path string as alternating x/y numbers is unsafe because offsetClosedPolygon
+  // may emit command tokens and signed/decimal coordinates in arbitrary layouts.
+  const cutSvgPath = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+  cutSvgPath.setAttribute('d', cutPath)
+  const cutTotalLength = cutSvgPath.getTotalLength()
+  if (!Number.isFinite(cutTotalLength) || cutTotalLength <= 0) return { path: cutPath, segments: [] }
+
+  const measuredSourceLength = sourceSegments.reduce((sum, segment) => sum + segment.length, 0)
+  if (!Number.isFinite(measuredSourceLength) || measuredSourceLength <= 0) return { path: cutPath, segments: [] }
 
   let sourceDistance = 0
   const segments = sourceSegments.map((source, index) => {
-    const start = Math.min(samples - 1, Math.round(sourceDistance / totalLength * samples))
+    const startDistance = sourceDistance / measuredSourceLength * cutTotalLength
     sourceDistance += source.length
-    const end = Math.min(samples, Math.max(start + 1, Math.round(sourceDistance / totalLength * samples)))
-    const count = end - start
+    const endDistance = sourceDistance / measuredSourceLength * cutTotalLength
+    const span = Math.max(0, endDistance - startDistance)
+    if (!Number.isFinite(span) || span <= 0) return null
+
+    // Sample each logical source edge along its corresponding fraction of the
+    // offset path. The resulting measurement is one continuous edge, not each
+    // tiny segment used internally to approximate the offset polygon.
+    const sampleCount = Math.max(8, Math.ceil(span * 2))
     let length = 0
+    let previous = cutSvgPath.getPointAtLength(startDistance)
     let midpoint = null
-    const points = []
-    for (let step = 0; step <= count; step += 1) {
-      const point = cutPoints[(start + step) % samples]
-      points.push(point)
-      if (step > 0) {
-        const previous = points[step - 1]
-        length += Math.hypot(point.x - previous.x, point.y - previous.y)
+    let midpointDistance = span / 2
+    let walked = 0
+
+    for (let step = 1; step <= sampleCount; step += 1) {
+      const point = cutSvgPath.getPointAtLength(startDistance + span * step / sampleCount)
+      const part = Math.hypot(point.x - previous.x, point.y - previous.y)
+      if (!Number.isFinite(part)) return null
+      length += part
+      if (!midpoint && walked + part >= midpointDistance) {
+        const ratio = part > 0 ? (midpointDistance - walked) / part : 0
+        midpoint = {
+          x: previous.x + (point.x - previous.x) * ratio,
+          y: previous.y + (point.y - previous.y) * ratio
+        }
       }
+      walked += part
+      previous = point
     }
-    let remaining = length / 2
-    for (let step = 1; step < points.length; step += 1) {
-      const previous = points[step - 1]
-      const next = points[step]
-      const part = Math.hypot(next.x - previous.x, next.y - previous.y)
-      if (remaining <= part || step === points.length - 1) {
-        const ratio = part > 0 ? Math.min(1, remaining / part) : 0
-        midpoint = { x: previous.x + (next.x - previous.x) * ratio, y: previous.y + (next.y - previous.y) * ratio }
-        break
-      }
-      remaining -= part
+
+    return {
+      index: index + 1,
+      length,
+      x: midpoint?.x ?? source.x,
+      y: midpoint?.y ?? source.y
     }
-    return { index: index + 1, length, x: midpoint?.x ?? source.x, y: midpoint?.y ?? source.y }
-  }).filter(segment => Number.isFinite(segment.length) && segment.length > 0)
+  }).filter(segment => segment && Number.isFinite(segment.length) && segment.length > 0)
 
   return { path: cutPath, segments }
 }
