@@ -165,3 +165,6 @@
 .vestra-pattern-approved strong{color:#d7edb9}
 .vestra-pattern-approved span,.vestra-pattern-approved small{color:#bdcdb2;font-size:11px;line-height:1.7}
 @media(max-width:640px){.vestra-pattern-review{padding:10px}.vestra-pattern-review-heading h4{font-size:17px}.vestra-pattern-review-piece{grid-template-columns:1fr}.vestra-pattern-review-piece svg{min-height:180px}.vestra-pattern-review-footer>*{width:100%}.vestra-pattern-review-toggle{white-space:normal!important}}
+
+.vestra-pattern-layout[hidden]{display:none!important}
+.vestra-edge-cut-label rect{fill:#5a3528;stroke:#f0a17a}
