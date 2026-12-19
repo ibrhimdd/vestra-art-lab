@@ -1,6 +1,14 @@
 const finite = value => Number.isFinite(Number(value)) && Number(value) >= 0
 const positive = value => finite(value) && Number(value) > 0
 
+/** Returns required body measurements that are missing, non-numeric, or not positive. */
+export function findInvalidRequiredMeasurements(measurements = {}, requiredFields = []) {
+  return requiredFields.filter(field => {
+    const value = measurements[field]
+    return value === '' || value == null || !Number.isFinite(Number(value)) || Number(value) <= 0
+  })
+}
+
 /**
  * Validates the engineering fields currently supported by the VESTRA pattern
  * metadata adapter. Geometry remains SVG-based; this does not certify a pattern
