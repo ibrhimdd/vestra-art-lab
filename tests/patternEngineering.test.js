@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { validatePatternPiece, compareSeamLengths, estimateMarkerLayout } from '../src/fashion/patternEngineering.js'
+import { validatePatternPiece, compareSeamLengths, estimateMarkerLayout, buildRequiredMeasurementErrors } from '../src/fashion/patternEngineering.js'
 
 test('validates supported pattern engineering metadata', () => {
   assert.deepEqual(validatePatternPiece({
@@ -54,4 +54,19 @@ test('identifies invalid required body measurements without requiring optional d
   assert.deepEqual(findInvalidRequiredMeasurements({ bust: 92, waist: 0, hip: 98, dartWidth: 0 }, required), ['waist'])
   assert.deepEqual(findInvalidRequiredMeasurements({ bust: 92, waist: '', hip: 98 }, required), ['waist'])
   assert.deepEqual(findInvalidRequiredMeasurements({ bust: 92, waist: 74, hip: 98, dartWidth: 0 }, required), [])
+})
+
+
+test('builds Arabic inline errors for empty, non-numeric, zero and negative measurements', () => {
+  const required = ['bust', 'waist', 'hip']
+  const labels = { bust: 'محيط الصدر', waist: 'محيط الوسط', hip: 'محيط الأرداف' }
+  assert.deepEqual(buildRequiredMeasurementErrors({ bust: '', waist: 'abc', hip: 98 }, required, labels), {
+    bust: 'محيط الصدر: لازم يكون أكبر من صفر',
+    waist: 'محيط الوسط: لازم يكون أكبر من صفر',
+  })
+  assert.deepEqual(buildRequiredMeasurementErrors({ bust: 0, waist: -2, hip: 98 }, required, labels), {
+    bust: 'محيط الصدر: لازم يكون أكبر من صفر',
+    waist: 'محيط الوسط: لازم يكون أكبر من صفر',
+  })
+  assert.deepEqual(buildRequiredMeasurementErrors({ bust: 92, waist: 74, hip: 98 }, required, labels), {})
 })
