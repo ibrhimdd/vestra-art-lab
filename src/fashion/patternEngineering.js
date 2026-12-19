@@ -269,3 +269,33 @@ export function resolveEditablePatternNodes(nodes = [], measurements = {}) {
     return { ...node, [axis]: coordinate, in: { ...(node.in || node), [axis]: (node.in?.[axis] ?? node[axis]) + delta }, out: { ...(node.out || node), [axis]: (node.out?.[axis] ?? node[axis]) + delta } }
   })
 }
+
+
+/** Split a sampled closed polygon into two closed outlines using an infinite cut line. */
+export function splitPolygonAtLine(points = [], start = {}, end = {}) {
+  if (!Array.isArray(points) || points.length < 4 || ![start.x,start.y,end.x,end.y].every(Number.isFinite) || Math.hypot(end.x-start.x,end.y-start.y)<1e-6) return [];
+  const cross=(a,b,p)=>(b.x-a.x)*(p.y-a.y)-(b.y-a.y)*(p.x-a.x),hits=[];
+  for(let i=0;i<points.length;i+=1){const a=points[i],b=points[(i+1)%points.length],da=cross(start,end,a),db=cross(start,end,b);if((da>1e-7&&db< -1e-7)||(da< -1e-7&&db>1e-7)){const t=da/(da-db);hits.push({edge:i,point:{x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t}})}}
+  if(hits.length!==2)return [];
+  hits.sort((a,b)=>a.edge-b.edge);const [a,b]=hits,ring=[];
+  for(let i=0;i<points.length;i+=1){ring.push(points[i]);if(i===a.edge)ring.push(a.point);if(i===b.edge)ring.push(b.point)}
+  const ia=ring.indexOf(a.point),ib=ring.indexOf(b.point);
+  const walk=(from,to)=>{const out=[ring[from]];let i=from;while(i!==to&&out.length<=ring.length+1){i=(i+1)%ring.length;out.push(ring[i])}return out};
+  const one=walk(ia,ib),two=walk(ib,ia),valid=p=>p.length>=4&&Math.abs(p.reduce((s,v,i)=>{const n=p[(i+1)%p.length];return s+v.x*n.y-n.x*v.y},0))>1e-5;
+  return valid(one)&&valid(two)?[one,two]:[];
+}
+
+/** Join two polygon outlines only when they share a complete reversed edge. */
+export function mergeAdjacentPolygons(first=[],second=[],tolerance=0.02){
+  if(first.length<3||second.length<3)return [];
+  const close=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)<=tolerance;
+  for(let i=0;i<first.length;i+=1)for(let j=0;j<second.length;j+=1){
+    if(close(first[i],second[(j+1)%second.length])&&close(first[(i+1)%first.length],second[j])){
+      const merged=[];let k=(i+1)%first.length;
+      while(true){merged.push(first[k]);if(k===i)break;k=(k+1)%first.length}
+      k=(j+2)%second.length;while(k!==j){merged.push(second[k]);k=(k+1)%second.length}
+      return merged.filter((p,index)=>index===0||!close(p,merged[index-1]));
+    }
+  }
+  return [];
+}
