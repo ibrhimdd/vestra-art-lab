@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { validatePatternPiece, compareSeamLengths, estimateMarkerLayout, buildRequiredMeasurementErrors } from '../src/fashion/patternEngineering.js'
+import { validatePatternPiece, compareSeamLengths, estimateMarkerLayout, buildRequiredMeasurementErrors, getPatternPieceStatusLabel } from '../src/fashion/patternEngineering.js'
 
 test('validates supported pattern engineering metadata', () => {
   assert.deepEqual(validatePatternPiece({
@@ -69,4 +69,19 @@ test('builds Arabic inline errors for empty, non-numeric, zero and negative meas
     waist: 'محيط الوسط: لازم يكون أكبر من صفر',
   })
   assert.deepEqual(buildRequiredMeasurementErrors({ bust: 92, waist: 74, hip: 98 }, required, labels), {})
+})
+
+
+test('does not report generated pieces as valid while required measurements are invalid', () => {
+  assert.equal(
+    getPatternPieceStatusLabel({ totalPieces: 7, invalidPieceCount: 0, hasInvalidMeasurements: true }),
+    'مش بنحسب صلاحية القطع قبل تصحيح المقاسات',
+  )
+})
+
+test('reports the actual piece validation count after measurements are corrected', () => {
+  assert.equal(
+    getPatternPieceStatusLabel({ totalPieces: 7, invalidPieceCount: 2, hasInvalidMeasurements: false }),
+    '5 / 7 قطع صالحة مبدئياً',
+  )
 })
