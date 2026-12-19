@@ -83,3 +83,11 @@
  .vestra-pattern-piece-tabs button{font-size:10px}
  .vestra-engineering-quantities{grid-template-columns:1fr}
 }
+
+
+/* Inline, accessible validation for individual pattern measurements */
+.vestra-measure-grid label.has-error{color:#ffd1c8}
+.vestra-measure-grid label.has-error input{border:1px solid #e35d52!important;box-shadow:0 0 0 1px #e35d5240;background:#241715;color:#fff}
+.vestra-measure-grid input[aria-invalid="true"]:focus{outline:2px solid #ff8b7e;outline-offset:1px}
+.vestra-measure-error{display:block;grid-column:1/-1;margin-top:2px;color:#ff9b8f;font-size:10px;line-height:1.6;font-weight:700}
+.vestra-engineering-issues{list-style:none;padding:8px 10px}

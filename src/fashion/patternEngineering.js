@@ -14,6 +14,14 @@ export function findInvalidRequiredMeasurements(measurements = {}, requiredField
  * metadata adapter. Geometry remains SVG-based; this does not certify a pattern
  * for production.
  */
+/** Build field-specific Arabic errors for required body measurements. */
+export function buildRequiredMeasurementErrors(measurements = {}, requiredFields = [], fieldLabels = {}) {
+  return Object.fromEntries(findInvalidRequiredMeasurements(measurements, requiredFields).map(field => [
+    field,
+    `${fieldLabels[field] || field}: لازم يكون أكبر من صفر`,
+  ]))
+}
+
 export function validatePatternPiece(piece = {}) {
   const errors = []
   if (!piece.pieceId && !piece.id) errors.push('missing-piece-id')
