@@ -189,7 +189,8 @@ export default function PatternDraftingStudio({onSendToCanvas}) {
   const numericMeasurements=useMemo(()=>Object.fromEntries(Object.entries(measurements).map(([key,value])=>[key,value===''||!Number.isFinite(Number(value))?0:Number(value)])),[measurements])
   const measurementErrors=useMemo(()=>buildRequiredMeasurementErrors(measurements,REQUIRED_MEASUREMENTS,MEASUREMENT_LABELS),[measurements])
   const sizedMeasurements=useMemo(()=>gradeMeasurements(numericMeasurements,selectedSize),[numericMeasurements,selectedSize])
-  const resolvedPathNodes=useMemo(()=>Object.fromEntries(Object.entries(pathNodes).map(([id,nodes])=>[id,resolveEditablePatternNodes(nodes,sizedMeasurements)])),[pathNodes,sizedMeasurements])\n  const pieces=useMemo(()=>buildPieces(sizedMeasurements,curveControls).map(piece=>resolvedPathNodes[piece.id]?.length>=3?{...piece,path:createEditablePatternPath(resolvedPathNodes[piece.id])}:piece),[sizedMeasurements,curveControls,resolvedPathNodes])
+  const resolvedPathNodes=useMemo(()=>Object.fromEntries(Object.entries(pathNodes).map(([id,nodes])=>[id,resolveEditablePatternNodes(nodes,sizedMeasurements)])),[pathNodes,sizedMeasurements])
+  const pieces=useMemo(()=>buildPieces(sizedMeasurements,curveControls).map(piece=>resolvedPathNodes[piece.id]?.length>=3?{...piece,path:createEditablePatternPath(resolvedPathNodes[piece.id])}:piece),[sizedMeasurements,curveControls,resolvedPathNodes])
   const active=pieces.find(piece=>piece.id===selected)||pieces[0]
   const activeSeamAllowance=Number(pieceSeamAllowances[active.id]??numericMeasurements.seam)
   const activeCutPath=createOffsetPath(active.path,activeSeamAllowance)
