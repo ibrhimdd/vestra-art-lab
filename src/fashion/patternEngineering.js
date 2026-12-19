@@ -253,3 +253,16 @@ export function linkEditablePatternNode(nodes = [], id, field, axis, measurement
     ? { ...node, [axis]: Number(measurement), link: { type: 'measurement', field, axis } }
     : node)
 }
+
+/** Resolve measurement-linked anchors while preserving their relative coordinate ratio. */
+export function resolveEditablePatternNodes(nodes = [], measurements = {}) {
+  return nodes.map(node => {
+    if (node.link?.type !== 'measurement' || !node.link.field || !['x', 'y'].includes(node.link.axis)) return node
+    const axis = node.link.axis
+    const value = Number(measurements[node.link.field])
+    if (!Number.isFinite(value)) return node
+    const coordinate = value * Number(node.link.ratio ?? 0)
+    const delta = coordinate - node[axis]
+    return { ...node, [axis]: coordinate, in: { ...(node.in || node), [axis]: (node.in?.[axis] ?? node[axis]) + delta }, out: { ...(node.out || node), [axis]: (node.out?.[axis] ?? node[axis]) + delta } }
+  })
+}
