@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { validatePatternPiece, compareSeamLengths, estimateMarkerLayout, buildRequiredMeasurementErrors, getPatternPieceStatusLabel, offsetClosedPolygon, createEditablePatternPath, insertEditablePatternNode, moveEditablePatternNode, moveEditablePatternHandle, removeEditablePatternNode, linkEditablePatternNode } from '../src/fashion/patternEngineering.js'
+import { validatePatternPiece, compareSeamLengths, estimateMarkerLayout, buildRequiredMeasurementErrors, getPatternPieceStatusLabel, offsetClosedPolygon, createEditablePatternPath, insertEditablePatternNode, moveEditablePatternNode, moveEditablePatternHandle, removeEditablePatternNode, linkEditablePatternNode, resolveEditablePatternNodes } from '../src/fashion/patternEngineering.js'
 
 test('validates supported pattern engineering metadata', () => {
   assert.deepEqual(validatePatternPiece({
@@ -128,7 +128,7 @@ test('inserts, moves, links and removes editable anchors safely', () => {
   const withHandle = moveEditablePatternHandle(moved, 'new-node', 'out', 8, 3)
   assert.deepEqual(withHandle[1].out, { x: 8, y: 3 })
   const linked = linkEditablePatternNode(withHandle, 'new-node', 'bust', 'x', 92)
-  assert.deepEqual(linked[1].link, { type: 'measurement', field: 'bust', axis: 'x' })
+  assert.equal(linked[1].link.type, 'measurement')\n  assert.equal(linked[1].link.field, 'bust')\n  assert.equal(linked[1].link.axis, 'x')\n  assert.equal(resolveEditablePatternNodes(linked, { bust: 184 })[1].x, 12)
   assert.equal(linked[1].x, 92)
   assert.equal(removeEditablePatternNode(linked, 'new-node').length, 4)
   assert.equal(removeEditablePatternNode(base.slice(0, 3), 'a').length, 3)
