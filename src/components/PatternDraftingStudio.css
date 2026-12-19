@@ -100,3 +100,19 @@
 .vestra-piece-engineering-row label small{color:#91a184;font-size:9px}
 .vestra-piece-engineering-row input{width:100%!important;min-width:0;min-height:34px;border:1px solid #40513f!important;border-radius:7px;background:#111a13!important;color:#f4f7ef!important;text-align:center;direction:ltr;color-scheme:dark}
 @media(max-width:700px){.vestra-piece-engineering-row{grid-template-columns:1fr 1fr}}
+
+
+/* Editable anchor points and Bézier handles */
+.vestra-pattern-node-toolbar,.vestra-pattern-node-link{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0;padding:9px 10px;border:1px solid #40513f;border-radius:9px;background:#172119;color:#dce8d4;font-size:11px}
+.vestra-pattern-node-toolbar button{border:1px solid #52654e;border-radius:7px;padding:7px 10px;background:#243327;color:#e9f1e3;cursor:pointer}
+.vestra-pattern-node-toolbar button.active{border-color:#e5a16e;background:#493426;color:#ffe0c5}
+.vestra-pattern-node-toolbar button:disabled{opacity:.4;cursor:not-allowed}
+.vestra-pattern-node-toolbar span{color:#aebda4}
+.vestra-pattern-node-link strong{color:#e6eddd}
+.vestra-pattern-node-link label{display:flex;align-items:center;gap:5px;color:#b9c8b0}
+.vestra-pattern-node-link select{max-width:150px;min-height:30px;border:1px solid #465a44;border-radius:6px;background:#111a13;color:#eef4e9;padding:4px}
+.vestra-pattern-edit-node line{stroke:#dba16e;stroke-width:.18;stroke-dasharray:.45 .35;pointer-events:none}
+.vestra-pattern-node-handle{fill:#e9a66d;stroke:#633f2b;stroke-width:.25;cursor:grab}
+.vestra-pattern-node-anchor{fill:#f0bd82;stroke:#6c432b;stroke-width:.35;cursor:grab}
+.vestra-pattern-node-anchor.selected{fill:#fff1a8;stroke:#b65d37;stroke-width:.55}
+@media(max-width:560px){.vestra-pattern-node-toolbar,.vestra-pattern-node-link{align-items:stretch}.vestra-pattern-node-toolbar button{flex:1}.vestra-pattern-node-link label{width:100%;justify-content:space-between}.vestra-pattern-node-link select{max-width:65%}}
