@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { Download, Ruler, Printer, RotateCcw, Info, SlidersHorizontal, Layers3, Undo2, Redo2, Move } from 'lucide-react'
-import { validatePatternPiece, estimateMarkerLayout } from '../fashion/patternEngineering'
+import { validatePatternPiece, estimateMarkerLayout, findInvalidRequiredMeasurements } from '../fashion/patternEngineering'
 import './PatternDraftingStudio.css'
 
 const DEFAULTS = {
@@ -16,7 +16,7 @@ const FIELD_GROUPS = [
   {title:'تشكيل الباترون والبنسات',fields:[['frontNeckDepth','عمق رقبة الأمام'],['backNeckDepth','عمق رقبة الخلف'],['bustPoint','ارتفاع نقطة الصدر'],['dartWidth','عرض بنسة الصدر'],['dartLength','طول بنسة الصدر'],['waistDart','عرض بنسة الوسط'],['skirtDart','عرض بنسة التنورة'],['ease','راحة الحركة'],['seam','بدل الخياطة']]}
 ]
 const clamp = n => Math.max(0, Math.min(250, Number(n) || 0))
-const REQUIRED_MEASUREMENTS = ['bust','waist','hip','shoulder','backLength','skirtLength','sleeveLength','bicep','trouserLength','rise','armholeDepth','neckWidth','frontNeckDepth','backNeckDepth','bustPoint','dartWidth','dartLength','waistDart','skirtDart']
+const REQUIRED_MEASUREMENTS = ['bust','waist','hip','shoulder','backLength','skirtLength','sleeveLength','bicep','trouserLength','rise','armholeDepth','neckWidth','frontNeckDepth','backNeckDepth','bustPoint']
 const PIECE_LABELS = {'front':'صدر أمامي','back':'صدر خلفي','skirt-front':'تنورة أمامية','skirt-back':'تنورة خلفية','sleeve':'كم أساسي','trouser-front':'بنطلون أمامي','trouser-back':'بنطلون خلفي'}
 const arabicEngineeringError = message => {
   const value = String(message || '')
@@ -150,12 +150,12 @@ export default function PatternDraftingStudio({onSendToCanvas}) {
   const active=pieces.find(piece=>piece.id===selected)||pieces[0]
   const engineeringChecks=useMemo(()=>pieces.map(piece=>{
     const result=validatePatternPiece({pieceId:piece.id,path:piece.path,width:piece.w,height:piece.h,unit:'cm',seamAllowanceCm:measurements.seam,cutQuantity:Number(cutQuantities[piece.id]??1)})
-    const invalidMeasurements=REQUIRED_MEASUREMENTS.filter(key=>!Number.isFinite(Number(measurements[key]))||Number(measurements[key])<=0)
+    const invalidMeasurements=findInvalidRequiredMeasurements(measurements,REQUIRED_MEASUREMENTS)
     const errors=[...result.errors,...(invalidMeasurements.length?['invalid-body-measurements']:[])]
     return {piece,result:{valid:result.valid&&invalidMeasurements.length===0,errors}}
   }),[pieces,measurements,cutQuantities])
   const invalidEngineeringCount=engineeringChecks.filter(item=>!item.result.valid).length
-  const calculateMarker=()=>{try{setMarkerError('');const result=estimateMarkerLayout(pieces.map(piece=>({id:piece.id,width:piece.w,height:piece.h,cutQuantity:Number(cutQuantities[piece.id]??1)})),{fabricWidth:Number(fabricWidth),margin:2,gap:1,allowRotation:false});setMarkerResult(result)}catch(error){setMarkerResult(null);setMarkerError(arabicEngineeringError(error.message))}}
+  const calculateMarker=()=>{const invalidMeasurements=findInvalidRequiredMeasurements(measurements,REQUIRED_MEASUREMENTS);if(invalidMeasurements.length){setMarkerResult(null);setMarkerError('لا يمكن حساب توزيع القماش قبل إدخال مقاسات الجسم الأساسية بقيم أكبر من صفر. راجع حقول المقاسات الأساسية.');return}try{setMarkerError('');const result=estimateMarkerLayout(pieces.map(piece=>({id:piece.id,width:piece.w,height:piece.h,cutQuantity:Number(cutQuantities[piece.id]??1)})),{fabricWidth:Number(fabricWidth),margin:2,gap:1,allowRotation:false});setMarkerResult(result)}catch(error){setMarkerResult(null);setMarkerError(arabicEngineeringError(error.message))}}
   const gradedPieces=useMemo(()=>[34,36,40,42,44].map(size=>({size,piece:buildPieces(gradeMeasurements(measurements,size),curveControls).find(piece=>piece.id===selected)})),[measurements,curveControls,selected])
   const getSnapshot=()=>({measurements,curveControls})
   const pushMeasurementHistory=snapshot=>{setUndoStack(current=>[...current,snapshot].slice(-60));setRedoStack([])}

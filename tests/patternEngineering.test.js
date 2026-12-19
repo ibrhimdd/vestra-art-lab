@@ -46,3 +46,12 @@ test('rejects zero and empty cut quantities instead of silently treating them as
   assert.ok(validatePatternPiece({ ...base, cutQuantity: 0 }).errors.includes('invalid-cut-quantity'))
   assert.ok(validatePatternPiece({ ...base, cutQuantity: '' }).errors.includes('invalid-cut-quantity'))
 })
+
+
+test('identifies invalid required body measurements without requiring optional darts', async () => {
+  const { findInvalidRequiredMeasurements } = await import('../src/fashion/patternEngineering.js')
+  const required = ['bust', 'waist', 'hip']
+  assert.deepEqual(findInvalidRequiredMeasurements({ bust: 92, waist: 0, hip: 98, dartWidth: 0 }, required), ['waist'])
+  assert.deepEqual(findInvalidRequiredMeasurements({ bust: 92, waist: '', hip: 98 }, required), ['waist'])
+  assert.deepEqual(findInvalidRequiredMeasurements({ bust: 92, waist: 74, hip: 98, dartWidth: 0 }, required), [])
+})
