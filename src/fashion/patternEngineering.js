@@ -22,6 +22,12 @@ export function buildRequiredMeasurementErrors(measurements = {}, requiredFields
   ]))
 }
 
+/** Avoid presenting generated piece geometry as validated while required body measurements are invalid. */
+export function getPatternPieceStatusLabel({ totalPieces = 0, invalidPieceCount = 0, hasInvalidMeasurements = false } = {}) {
+  if (hasInvalidMeasurements) return 'مش بنحسب صلاحية القطع قبل تصحيح المقاسات'
+  return `${Math.max(0, totalPieces - invalidPieceCount)} / ${totalPieces} قطع صالحة مبدئياً`
+}
+
 export function validatePatternPiece(piece = {}) {
   const errors = []
   if (!piece.pieceId && !piece.id) errors.push('missing-piece-id')
