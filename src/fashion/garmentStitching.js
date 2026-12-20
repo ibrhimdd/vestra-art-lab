@@ -104,7 +104,7 @@ export function buildSeamPairs(panels, seams, stats) {
   return pairs
 }
 
-export function registerSeams(pairs, stiffness = 0.7) {
+export function registerSeams(pairs, stiffness = 0.95) {
   for (const pair of pairs || []) {
     const { solver: solverA, index: indexA } = pair.a
     const { solver: solverB, index: indexB } = pair.b
