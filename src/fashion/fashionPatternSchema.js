@@ -118,31 +118,18 @@ export function getFashionPatternPieces(layers = []) {
 export const DEFAULT_GARMENT_SEAMS = Object.freeze({
   dress: Object.freeze([
     { from: { piece: 'front', edge: 'right' }, to: { piece: 'back', edge: 'right' }, run: 'same', label: 'الخط الجانبي' },
-    { from: { piece: 'front', edge: 'left' }, to: { piece: 'front', edge: 'left' }, run: 'same', label: 'طية منتصف الأمام' },
-    { from: { piece: 'back', edge: 'left' }, to: { piece: 'back', edge: 'left' }, run: 'same', label: 'طية منتصف الخلف' },
-    { from: { piece: 'front', edge: 'top' }, to: { piece: 'back', edge: 'top' }, run: 'same', label: 'خط الكتف' },
     { from: { piece: 'front', edge: 'bottom' }, to: { piece: 'skirt-front', edge: 'top' }, run: 'same', label: 'خط الوسط الأمامي' },
     { from: { piece: 'back', edge: 'bottom' }, to: { piece: 'skirt-back', edge: 'top' }, run: 'same', label: 'خط الوسط الخلفي' },
     { from: { piece: 'skirt-front', edge: 'right' }, to: { piece: 'skirt-back', edge: 'right' }, run: 'same', label: 'جانب التنورة' },
-    { from: { piece: 'skirt-front', edge: 'left' }, to: { piece: 'skirt-front', edge: 'left' }, run: 'same', label: 'طية منتصف التنورة الأمامية' },
-    { from: { piece: 'skirt-back', edge: 'left' }, to: { piece: 'skirt-back', edge: 'left' }, run: 'same', label: 'طية منتصف التنورة الخلفية' },
   ]),
   top: Object.freeze([
     { from: { piece: 'front', edge: 'right' }, to: { piece: 'back', edge: 'right' }, run: 'same', label: 'الخط الجانبي' },
-    { from: { piece: 'front', edge: 'left' }, to: { piece: 'front', edge: 'left' }, run: 'same', label: 'طية منتصف الأمام' },
-    { from: { piece: 'back', edge: 'left' }, to: { piece: 'back', edge: 'left' }, run: 'same', label: 'طية منتصف الخلف' },
-    { from: { piece: 'front', edge: 'top' }, to: { piece: 'back', edge: 'top' }, run: 'same', label: 'خط الكتف' },
   ]),
   jacket: Object.freeze([
     { from: { piece: 'front', edge: 'right' }, to: { piece: 'back', edge: 'right' }, run: 'same', label: 'الخط الجانبي' },
-    { from: { piece: 'front', edge: 'left' }, to: { piece: 'front', edge: 'left' }, run: 'same', label: 'طية منتصف الأمام' },
-    { from: { piece: 'back', edge: 'left' }, to: { piece: 'back', edge: 'left' }, run: 'same', label: 'طية منتصف الخلف' },
-    { from: { piece: 'front', edge: 'top' }, to: { piece: 'back', edge: 'top' }, run: 'same', label: 'خط الكتف' },
   ]),
   skirt: Object.freeze([
     { from: { piece: 'skirt-front', edge: 'right' }, to: { piece: 'skirt-back', edge: 'right' }, run: 'same', label: 'جانب التنورة' },
-    { from: { piece: 'skirt-front', edge: 'left' }, to: { piece: 'skirt-front', edge: 'left' }, run: 'same', label: 'طية منتصف التنورة الأمامية' },
-    { from: { piece: 'skirt-back', edge: 'left' }, to: { piece: 'skirt-back', edge: 'left' }, run: 'same', label: 'طية منتصف التنورة الخلفية' }
   ]),
   trousers: Object.freeze([
     { from: { piece: 'trouser-front', edge: 'right' }, to: { piece: 'trouser-back', edge: 'right' }, run: 'same', label: 'حبة البنطلون' },

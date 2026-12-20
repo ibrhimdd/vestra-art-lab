@@ -95,7 +95,7 @@ export function buildSeamPairs(panels, seams, stats) {
       const matched = row.run === 'ring' ? pairRing(aNodes, bNodes, limit) : pairEdges(aNodes, bNodes, row.run)
       if (stats) stats.push({ label: row.label, from: row.from.piece, to: row.to.piece, edge: row.from.edge, count: matched.length })
       for (const [nodeA, nodeB] of matched) {
-        pairs.push({ a: { solver: a.solver, index: nodeA.index }, b: { solver: b.solver, index: nodeB.index } })
+        pairs.push({ label: row.label, spec: `${row.from.piece}.${row.from.edge}->${row.to.piece}.${row.to.edge}`, tA: nodeA.t, tB: nodeB.t, a: { solver: a.solver, index: nodeA.index }, b: { solver: b.solver, index: nodeB.index } })
       }
     }
   }
