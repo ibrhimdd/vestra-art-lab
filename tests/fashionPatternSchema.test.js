@@ -27,9 +27,19 @@ test('creates versioned pattern metadata while retaining 3D legacy keys', () => 
   assert.equal(metadata.pieceId, 'front-bodice')
   assert.equal(metadata.width, 20)
   assert.equal(metadata.height, 40)
+  assert.equal(metadata.cutPath, piece.path)
   assert.equal(metadata.unit, 'cm')
   assert.equal(metadata.seamAllowanceCm, 1.25)
   assert.equal(metadata.measurements.bust, 92)
+})
+
+test('keeps an explicit cut outline separate from the sewing outline', () => {
+  const cutPath = 'M -1 -1 L 21 -1 L 21 41 L -1 41 Z'
+  const metadata = createFashionPatternMetadata(piece, { cutPath, measurements: {} })
+  assert.equal(metadata.path, piece.path)
+  assert.equal(metadata.cutPath, cutPath)
+  const normalized = normalizeFashionPatternMetadata(metadata)
+  assert.equal(normalized.cutPath, cutPath)
 })
 
 test('normalizes legacy metadata without losing the original piece identity', () => {
@@ -46,6 +56,7 @@ test('normalizes legacy metadata without losing the original piece identity', ()
   assert.equal(normalized.schemaVersion, 1)
   assert.equal(normalized.source, 'legacy-pattern-metadata')
   assert.equal(normalized.pieceId, 'legacy-front')
+  assert.equal(normalized.cutPath, normalized.path)
   assert.equal(normalized.seamAllowanceCm, 1.5)
 })
 
