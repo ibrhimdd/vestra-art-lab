@@ -269,9 +269,30 @@ function createPatternGeometry(piece, side, fitScale, options = {}) {
     const positions=dense.attributes.position
     const patternUvs=[],textureUvs=[]
     const projection=createProjection(piece,side,fitScale)
+    // A drafted front is a trapezoid: the waist row is narrower than the hem, so
+    // normalising across the piece's bounding box leaves the waist edge short of
+    // the side seam and the side opens in a wedge. Normalise across each row's
+    // own width instead, so the fold edge is always u = 0 and the side edge is
+    // always u = 1, at every height.
+    const rowBins=64
+    const rowMinX=new Float32Array(rowBins).fill(Infinity)
+    const rowMaxX=new Float32Array(rowBins).fill(-Infinity)
+    const usesRowWidth=piece.kind==='bodice'||piece.kind==='skirt'
+    const rowOf=y=>Math.min(rowBins-1,Math.max(0,Math.floor(clamp(maxY<=0?(maxY-y)/spanY:(y-minY)/spanY,0,1)*rowBins)))
+    if(usesRowWidth){
+      for(let i=0;i<positions.count;i+=1){
+        const sx=positions.getX(i),sy=positions.getY(i),bin=rowOf(sy)
+        if(sx<rowMinX[bin])rowMinX[bin]=sx
+        if(sx>rowMaxX[bin])rowMaxX[bin]=sx
+      }
+    }
     for(let i=0;i<positions.count;i+=1){
       const sourceX=positions.getX(i),sourceY=positions.getY(i)
-      const nx=clamp((sourceX-minX)/spanX,0,1)
+      let nx=clamp((sourceX-minX)/spanX,0,1)
+      if(usesRowWidth){
+        const bin=rowOf(sourceY),lo=rowMinX[bin],hi=rowMaxX[bin]
+        if(Number.isFinite(lo)&&Number.isFinite(hi)&&hi-lo>0.0001)nx=clamp((sourceX-lo)/(hi-lo),0,1)
+      }
       const ny=clamp(maxY<=0?(maxY-sourceY)/spanY:(sourceY-minY)/spanY,0,1)
       const sourceZ=positions.getZ(i)
       const point=projection(nx,ny,options.sheet === true ? 0 : sourceZ-thickness/2)
