@@ -100,3 +100,65 @@ export function getFashionPatternPieces(layers = []) {
     .map(layer => normalizeFashionPatternMetadata(layer.patternMetadata, layer))
     .filter(Boolean)
 }
+
+/**
+ * How a garment goes together, written the way a tailor reads a construction
+ * sheet: each row says "this edge of this piece is sewn to that edge of that
+ * piece", and `run` says whether the two edges travel the same way or opposite
+ * ways when they are joined.
+ *
+ * Edge names are the piece's own sides in the flat pattern: `left` and `right`
+ * are the two vertical edges as drawn, `top` the neckline/shoulder edge and
+ * `bottom` the waist or hem edge.
+ *
+ * The 3D fitting room, the sewing sheet and the industrial export all read this
+ * table, so the flat pattern and the mannequin cannot disagree about the
+ * construction.
+ */
+export const DEFAULT_GARMENT_SEAMS = Object.freeze({
+  dress: Object.freeze([
+    { from: { piece: 'front', edge: 'right' }, to: { piece: 'back', edge: 'right' }, run: 'same', label: 'الخط الجانبي' },
+    { from: { piece: 'front', edge: 'left' }, to: { piece: 'front', edge: 'left' }, run: 'same', label: 'طية منتصف الأمام' },
+    { from: { piece: 'back', edge: 'left' }, to: { piece: 'back', edge: 'left' }, run: 'same', label: 'طية منتصف الخلف' },
+    { from: { piece: 'front', edge: 'top' }, to: { piece: 'back', edge: 'top' }, run: 'same', label: 'خط الكتف' },
+    { from: { piece: 'front', edge: 'bottom' }, to: { piece: 'skirt-front', edge: 'top' }, run: 'same', label: 'خط الوسط الأمامي' },
+    { from: { piece: 'back', edge: 'bottom' }, to: { piece: 'skirt-back', edge: 'top' }, run: 'same', label: 'خط الوسط الخلفي' },
+    { from: { piece: 'skirt-front', edge: 'right' }, to: { piece: 'skirt-back', edge: 'right' }, run: 'same', label: 'جانب التنورة' },
+    { from: { piece: 'skirt-front', edge: 'left' }, to: { piece: 'skirt-front', edge: 'left' }, run: 'same', label: 'طية منتصف التنورة الأمامية' },
+    { from: { piece: 'skirt-back', edge: 'left' }, to: { piece: 'skirt-back', edge: 'left' }, run: 'same', label: 'طية منتصف التنورة الخلفية' },
+  ]),
+  top: Object.freeze([
+    { from: { piece: 'front', edge: 'right' }, to: { piece: 'back', edge: 'right' }, run: 'same', label: 'الخط الجانبي' },
+    { from: { piece: 'front', edge: 'left' }, to: { piece: 'front', edge: 'left' }, run: 'same', label: 'طية منتصف الأمام' },
+    { from: { piece: 'back', edge: 'left' }, to: { piece: 'back', edge: 'left' }, run: 'same', label: 'طية منتصف الخلف' },
+    { from: { piece: 'front', edge: 'top' }, to: { piece: 'back', edge: 'top' }, run: 'same', label: 'خط الكتف' },
+  ]),
+  jacket: Object.freeze([
+    { from: { piece: 'front', edge: 'right' }, to: { piece: 'back', edge: 'right' }, run: 'same', label: 'الخط الجانبي' },
+    { from: { piece: 'front', edge: 'left' }, to: { piece: 'front', edge: 'left' }, run: 'same', label: 'طية منتصف الأمام' },
+    { from: { piece: 'back', edge: 'left' }, to: { piece: 'back', edge: 'left' }, run: 'same', label: 'طية منتصف الخلف' },
+    { from: { piece: 'front', edge: 'top' }, to: { piece: 'back', edge: 'top' }, run: 'same', label: 'خط الكتف' },
+  ]),
+  skirt: Object.freeze([
+    { from: { piece: 'skirt-front', edge: 'right' }, to: { piece: 'skirt-back', edge: 'right' }, run: 'same', label: 'جانب التنورة' },
+    { from: { piece: 'skirt-front', edge: 'left' }, to: { piece: 'skirt-front', edge: 'left' }, run: 'same', label: 'طية منتصف التنورة الأمامية' },
+    { from: { piece: 'skirt-back', edge: 'left' }, to: { piece: 'skirt-back', edge: 'left' }, run: 'same', label: 'طية منتصف التنورة الخلفية' }
+  ]),
+  trousers: Object.freeze([
+    { from: { piece: 'trouser-front', edge: 'right' }, to: { piece: 'trouser-back', edge: 'right' }, run: 'same', label: 'حبة البنطلون' },
+    { from: { piece: 'trouser-front', edge: 'left' }, to: { piece: 'trouser-back', edge: 'left' }, run: 'same', label: 'الخط الجانبي' }
+  ])
+})
+
+/**
+ * Seam rows for a garment. Saved designs may carry their own `seams` list in
+ * the piece metadata; anything older falls back to the per-kind default table,
+ * so no migration is needed.
+ */
+export function getGarmentSeams(pieces = [], garment = 'dress') {
+  const declared = (Array.isArray(pieces) ? pieces : [])
+    .map(piece => (Array.isArray(piece?.seams) ? piece.seams : []))
+    .flat()
+  if (declared.length) return declared
+  return DEFAULT_GARMENT_SEAMS[garment] || DEFAULT_GARMENT_SEAMS.dress
+}

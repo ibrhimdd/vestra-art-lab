@@ -28,67 +28,77 @@ const pairMatchingInstances = (front, back, edgeFront, edgeBack, reverseB = fals
   return pairs
 }
 
-export function buildSeamPairs(panels, joins) {
-  const entries = Array.isArray(panels) ? panels.filter(panel => panel?.solver) : []
-  const activeJoins = Array.isArray(joins) ? joins : []
+const sideOf = panel => (panel.side === -1 ? -1 : 1)
+
+// Pair two boundary node lists along the seam direction the row declares:
+// 'same' walks both edges in their own order, 'flip' reverses one side.
+function pairEdges(aNodes, bNodes, run) {
+  if (!aNodes.length || !bNodes.length) return []
+  const orderedB = run === 'flip' ? [...bNodes].reverse() : bNodes
   const pairs = []
-
-  if (activeJoins.includes('bodice-side-seams')) {
-    const front = entriesFor(entries, 'front')
-    const back = entriesFor(entries, 'back')
-    pairs.push(...pairMatchingInstances(front, back, 'right', 'right', false))
-    pairs.push(...pairMatchingInstances(front, back, 'left', 'left', false))
+  if (aNodes.length >= orderedB.length) {
+    for (let i = 0; i < aNodes.length; i += 1) {
+      const j = aNodes.length === 1 ? 0 : Math.round(i * (orderedB.length - 1) / (aNodes.length - 1))
+      pairs.push([aNodes[i], orderedB[j]])
+    }
+  } else {
+    for (let i = 0; i < orderedB.length; i += 1) {
+      const j = orderedB.length === 1 ? 0 : Math.round(i * (aNodes.length - 1) / (orderedB.length - 1))
+      pairs.push([aNodes[j], orderedB[i]])
+    }
   }
+  return pairs
+}
 
-  if (activeJoins.includes('skirt-side-seams')) {
-    const front = entriesFor(entries, 'skirt-front')
-    const back = entriesFor(entries, 'skirt-back')
-    pairs.push(...pairMatchingInstances(front, back, 'right', 'right', false))
-    pairs.push(...pairMatchingInstances(front, back, 'left', 'left', false))
-  }
+// Nearest-t ring stitch: every node of the cap edge grabs the closest node of
+// the armhole stretch, so the cap closes onto the bodice instead of collapsing
+// onto a single point.
+function pairRing(aNodes, bNodes, limit) {
+  const window = bNodes.filter(node => node.t < limit)
+  if (!window.length) return []
+  return aNodes.map(node => {
+    let best = window[0]
+    for (const candidate of window) {
+      if (Math.abs(candidate.t - node.t) < Math.abs(best.t - node.t)) best = candidate
+    }
+    return [node, best]
+  })
+}
 
-  if (activeJoins.includes('bodice-skirt-waist')) {
-    for (const [bodiceId, skirtId] of [['front', 'skirt-front'], ['back', 'skirt-back']]) {
-      const bodices = entriesFor(entries, bodiceId).filter(panel => panel.kind === 'bodice')
-      const skirts = entriesFor(entries, skirtId).filter(panel => panel.kind === 'skirt')
-      const count = Math.min(bodices.length, skirts.length)
-      for (let i = 0; i < count; i += 1) {
-        pairs.push(...pairBoundaries(bodices[i], 'bottom', skirts[i], 'top', false))
+export function buildSeamPairs(panels, seams, stats) {
+  const entries = (Array.isArray(panels) ? panels : []).filter(panel => panel?.solver)
+  const rows = Array.isArray(seams) ? seams : []
+  const pairs = []
+  const panelsOf = pieceId => entries.filter(panel => panel.pieceId === pieceId)
+
+  for (const row of rows) {
+    if (!row?.from || !row?.to) continue
+    const fromPanels = panelsOf(row.from.piece)
+    const toPanels = panelsOf(row.to.piece)
+    if (!fromPanels.length || !toPanels.length) continue
+    // A mirrored piece is drawn twice, once per side. Each instance only ever
+    // joins the instance on its own side, so the left sleeve never grabs the
+    // right armhole.
+    for (const a of fromPanels) {
+      // A fold joins a piece to its own mirror copy across the centre line, so
+      // it looks for the other side; every other seam looks for its own side.
+      const isFold = row.from.piece === row.to.piece
+      const partners = toPanels.filter(panel => isFold
+        ? sideOf(panel) !== sideOf(a)
+        : sideOf(panel) === sideOf(a))
+      if (!partners.length) continue
+      const b = partners[0]
+      const aNodes = a.solver.findBoundaryNodes(row.from.edge)
+      const bNodes = b.solver.findBoundaryNodes(row.to.edge)
+      if (!aNodes.length || !bNodes.length) continue
+      const limit = Number(row.to.limit ?? row.from.limit) || 0.18
+      const matched = row.run === 'ring' ? pairRing(aNodes, bNodes, limit) : pairEdges(aNodes, bNodes, row.run)
+      if (stats) stats.push({ label: row.label, from: row.from.piece, to: row.to.piece, edge: row.from.edge, count: matched.length })
+      for (const [nodeA, nodeB] of matched) {
+        pairs.push({ a: { solver: a.solver, index: nodeA.index }, b: { solver: b.solver, index: nodeB.index } })
       }
     }
   }
-
-  if (activeJoins.includes('sleeve-armholes')) {
-    const bodiceEdges = []
-    for (const bodice of entries.filter(panel => panel.kind === 'bodice')) {
-      bodice.solver.findBoundaryNodes('right').filter(node => node.t < 0.18)
-        .forEach(node => bodiceEdges.push({ solver: bodice.solver, index: node.index, t: node.t }))
-    }
-    for (const sleeve of entries.filter(panel => panel.kind === 'sleeve')) {
-      const sleeveTop = sleeve.solver.findBoundaryNodes('top')
-      for (const node of sleeveTop) {
-        if (!bodiceEdges.length) break
-        let nearest = bodiceEdges[0]
-        let nearestDistance = Math.abs(nearest.t - node.t)
-        for (let i = 1; i < bodiceEdges.length; i += 1) {
-          const distance = Math.abs(bodiceEdges[i].t - node.t)
-          if (distance < nearestDistance) {
-            nearest = bodiceEdges[i]
-            nearestDistance = distance
-          }
-        }
-        pairs.push({ a: { solver: sleeve.solver, index: node.index }, b: { solver: nearest.solver, index: nearest.index } })
-      }
-    }
-  }
-
-  if (activeJoins.includes('trouser-inseams')) {
-    const front = entriesFor(entries, 'trouser-front')
-    const back = entriesFor(entries, 'trouser-back')
-    pairs.push(...pairMatchingInstances(front, back, 'right', 'right', false))
-    pairs.push(...pairMatchingInstances(front, back, 'left', 'left', false))
-  }
-
   return pairs
 }
 
