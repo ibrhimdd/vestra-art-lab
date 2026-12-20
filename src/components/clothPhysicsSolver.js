@@ -4,6 +4,7 @@ const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
 // the figure that is actually drawn.
 const ARM_X = 0.2
 const LEG_X = 0.085
+const HIP_Y = 0.92
 const SLEEVE_MIN_RADIUS = 0.088
 const TROUSER_MIN_RADIUS = 0.1
 const distance3 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
@@ -158,7 +159,10 @@ export function createClothSolver(geometry, kind = 'bodice', measurements = {}, 
         ? (v < 0.45
           ? bustRadius * (0.88 + 0.12 * (v / 0.45))
           : bustRadius + (waistRadius - bustRadius) * ((v - 0.45) / 0.55))
-        : waistRadius + (hipRadius - waistRadius) * Math.min(1, v * 1.5) + v * 0.13 * fitScale
+        // A skirt hangs from the hips; it does not inflate on the way down. The
+        // old +0.13 m growth towards the hem ballooned the garment away from the
+        // legs, which is what made the body read as coming through the cloth.
+        : waistRadius + (hipRadius - waistRadius) * Math.min(1, v * 1.5) + v * 0.02 * fitScale
       // The body is an ellipse (wider across than deep), so the collision test
       // is the same ellipse the panel was projected onto. A circular test here
       // pushed the centre line of every panel outward and crumpled the sheet.
@@ -169,6 +173,26 @@ export function createClothSolver(geometry, kind = 'bodice', measurements = {}, 
         const scale = 1 / Math.sqrt(ellipse)
         node.position[0] *= scale
         node.position[2] *= scale
+      }
+      // Below the hip the body is two legs, not one column. Without them the
+      // cloth has nothing to rest on under the hip and the legs show through it.
+      if (kind === 'skirt') {
+        const hipY = HIP_Y * fitScale
+        if (y < hipY) {
+          const drop = clamp((hipY - y) / hipY, 0, 1)
+          const legRadius = lerp(0.082, 0.05, drop) * fitScale
+          for (const sign of [-1, 1]) {
+            const legX = sign * LEG_X * fitScale
+            const dx = node.position[0] - legX
+            const dz = node.position[2]
+            const radial = Math.hypot(dx, dz)
+            if (radial > 0.0001 && radial < legRadius) {
+              const push = legRadius / radial
+              node.position[0] = legX + dx * push
+              node.position[2] = dz * push
+            }
+          }
+        }
       }
     } else if (kind === 'sleeve') {
       // The sleeve hangs on the arm the studio actually draws: a vertical tube
