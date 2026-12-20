@@ -276,10 +276,17 @@ export function createClothSolver(geometry, kind = 'bodice', measurements = {}, 
     getNodeCount() { return nodes.length },
     findBoundaryNodes(edge, tolerance = 0.03) {
       const matches = []
+      // Panels cut on the fold span u = -1..1 after mirroring; sleeves and legs
+      // span 0..1. Read the range from the nodes so both are addressed correctly.
+      let minU = Infinity, maxU = -Infinity
+      for (const node of nodes) {
+        if (node.uv[0] < minU) minU = node.uv[0]
+        if (node.uv[0] > maxU) maxU = node.uv[0]
+      }
       for (let index = 0; index < nodes.length; index += 1) {
         const [u, v] = nodes[index].uv
-        if (edge === 'left' && u <= tolerance) matches.push({ index, t: v })
-        else if (edge === 'right' && u >= 1 - tolerance) matches.push({ index, t: v })
+        if (edge === 'left' && u <= minU + tolerance) matches.push({ index, t: v })
+        else if (edge === 'right' && u >= maxU - tolerance) matches.push({ index, t: v })
         else if (edge === 'top' && v <= tolerance) matches.push({ index, t: u })
         else if (edge === 'bottom' && v >= 1 - tolerance) matches.push({ index, t: u })
       }
@@ -292,6 +299,7 @@ export function createClothSolver(geometry, kind = 'bodice', measurements = {}, 
       seams.push({ index, solver: otherSolver, otherIndex, stiffness })
     },
     clearSeams() { seams.length = 0 },
+    get seamCount() { return seams.length },
     dispose() { disposed = true },
     get nodeCount() { return nodes.length },
     get constraintCount() { return constraints.length }

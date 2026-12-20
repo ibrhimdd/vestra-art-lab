@@ -129,13 +129,22 @@ function createProjection(piece, side, fitScale) {
     let x = 0, y = 0, z = 0
     if (kind === 'bodice') {
       const radius = ny < 0.45 ? lerp(bustR * 0.88, bustR, ny / 0.45) : lerp(bustR, waistR, (ny - 0.45) / 0.55)
-      const angle = nx * Math.min(Math.PI / 2, widthM / Math.max(0.05, across(radius)))
+      // A full front (or back) panel runs from the centre line to the side seam,
+      // so its outer edge must land exactly on the side of the body. Letting the
+      // drafted width shrink the wrap left a gap at every side seam.
+      const angle = nx * (Math.PI / 2)
       x = side * Math.sin(angle) * across(radius)
       z = face * (Math.cos(angle) * depth(radius) + 0.014 + lift)
-      y = SHOULDER_Y - ny * heightM
+      // The bodice bottom edge must land on the waist landmark, the same line the
+      // skirt top edge starts from, or the waist seam is closing a gap the
+      // pattern itself created.
+      y = SHOULDER_Y - ny * (SHOULDER_Y - WAIST_Y)
     } else if (kind === 'skirt') {
       const radius = lerp(waistR, hipR, Math.min(1, ny * 1.5)) + ny * 0.09 * fitScale
-      const angle = nx * Math.min(Math.PI / 2, widthM / Math.max(0.05, across(radius)))
+      // A full front (or back) panel runs from the centre line to the side seam,
+      // so its outer edge must land exactly on the side of the body. Letting the
+      // drafted width shrink the wrap left a gap at every side seam.
+      const angle = nx * (Math.PI / 2)
       x = side * Math.sin(angle) * across(radius)
       z = face * (Math.cos(angle) * depth(radius) + 0.014 + lift)
       y = WAIST_Y - ny * heightM
@@ -174,7 +183,7 @@ function createPatternGeometry(piece, side, fitScale, options = {}) {
     const bounds = raw.boundingBox
     const minX=bounds.min.x,maxX=bounds.max.x,minY=bounds.min.y,maxY=bounds.max.y
     const spanX=Math.max(0.001,maxX-minX),spanY=Math.max(0.001,maxY-minY)
-    const dense = subdivideGeometry(raw, 2)
+    const dense = subdivideGeometry(raw, 3)
     raw.dispose()
     const positions=dense.attributes.position
     const patternUvs=[],textureUvs=[]
@@ -191,8 +200,51 @@ function createPatternGeometry(piece, side, fitScale, options = {}) {
       textureUvs.push(nx,ny)
     }
     positions.needsUpdate=true
-    dense.setAttribute('aPatternUv',new Float32BufferAttribute(patternUvs,2))
-    dense.setAttribute('uv',new Float32BufferAttribute(textureUvs,2))
+    // A piece cut on the centre fold is one continuous surface, not two panels
+    // held together by physics. Mirror the sheet about the centre line here and
+    // negate its pattern U, so the solver's UV weld map joins the two halves at
+    // u = 0 into shared vertices. No fold seam, no gap.
+    const foldMirror=(piece.kind==='bodice'||piece.kind==='skirt')
+    if(foldMirror){
+      const source=Array.from(positions.array)
+      const mirrored=new Array(source.length)
+      const triCount=source.length/9
+      for(let tri=0;tri<triCount;tri+=1){
+        const base=tri*9
+        // Swap the second and third vertex so the mirrored triangle keeps its winding.
+        const order=[0,2,1]
+        for(let slot=0;slot<3;slot+=1){
+          const from=base+order[slot]*3
+          const to=base+slot*3
+          mirrored[to]=-source[from]
+          mirrored[to+1]=source[from+1]
+          mirrored[to+2]=source[from+2]
+        }
+      }
+      const merged=new Float32Array(source.length*2)
+      merged.set(source,0)
+      merged.set(mirrored,source.length)
+      const mergedPattern=patternUvs.slice()
+      const mergedTexture=textureUvs.slice()
+      for(let i=0;i<triCount;i+=1){
+        // UV arrays carry two floats per vertex, six per triangle; the position
+        // array carries nine. Mixing the strides here scrambles every mirrored
+        // UV, which welds the wrong vertices and makes the seam pairs meaningless.
+        const baseUv=i*6
+        const order=[0,2,1]
+        for(let slot=0;slot<3;slot+=1){
+          const from=baseUv+order[slot]*2
+          mergedPattern.push(-patternUvs[from],patternUvs[from+1])
+          mergedTexture.push(-textureUvs[from],textureUvs[from+1])
+        }
+      }
+      dense.setAttribute('position',new Float32BufferAttribute(merged,3))
+      dense.setAttribute('aPatternUv',new Float32BufferAttribute(mergedPattern,2))
+      dense.setAttribute('uv',new Float32BufferAttribute(mergedTexture,2))
+    } else {
+      dense.setAttribute('aPatternUv',new Float32BufferAttribute(patternUvs,2))
+      dense.setAttribute('uv',new Float32BufferAttribute(textureUvs,2))
+    }
     dense.computeVertexNormals()
     if(options.sheet === true) smoothNormals(dense)
     dense.computeBoundingSphere()
@@ -312,9 +364,14 @@ function SeamStitcher({ registry, seams, panelVersion }) {
     for(const panel of registry.current){panel.solver?.clearSeams?.()}
     const stats=[]
     const pairs=buildSeamPairs(registry.current,seams,stats)
+    for(const pair of pairs){
+      const pa=pair.a.solver?.getNodePosition?.(pair.a.index)
+      const pb=pair.b.solver?.getNodePosition?.(pair.b.index)
+      pair.rest=pa&&pb?Math.hypot(pa[0]-pb[0],pa[1]-pb[1],pa[2]-pb[2]):-1
+    }
     registerSeams(pairs)
     registeredFor.current=key
-    if(typeof window!=='undefined'){window.__seamPairs=pairs.length;window.__seamPanels=registry.current.length}
+    if(typeof window!=='undefined'){window.__seamPairs=pairs.length;window.__seamPanels=registry.current.length;window.__seamPairList=pairs;window.__seamStats=stats;window.__seamSolvers=registry.current.map(panel=>({piece:panel.pieceId,side:panel.side,seams:panel.solver?.seamCount??-1,nodes:panel.solver?.getNodeCount?.()??-1}))}
   },[seams,panelVersion])
   return null
 }
@@ -342,9 +399,9 @@ function PatternGarment({ pieces, assembly, color, roughness, fitScale, drape, s
     : [{id:'legacy-panels',pieces}]
   const renderPiece=piece=>{
     const id=piece.pieceId||piece.id||''
-    // A drafted piece is half the garment: centre line on one side, side seam on
-    // the other. Drawing it once per side closes the tube at the centre fold.
-    const sides=[-1,1]
+    // Bodice and skirt pieces carry their own mirrored half, so they are drawn
+    // once. A sleeve and a trouser leg are two separate tubes, one per side.
+    const sides=(piece.kind==='bodice'||piece.kind==='skirt')?[1]:[-1,1]
     return sides.map(side=><PatternPanel key={id+'-'+side} piece={piece} side={side} color={color} roughness={roughness} fitScale={fitScale} drape={drape} showDarts={showDarts} showStitches={showStitches} showAllowance={showAllowance} fabricPreset={fabricPreset} windStrength={windStrength} onSolver={onSolver}/>)
   }
   return <group>{groups.map(group=><group key={group.id}>{group.pieces.map(renderPiece)}</group>)}
