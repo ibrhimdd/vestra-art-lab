@@ -69,7 +69,7 @@ export function getFabricPreset(id) {
  */
 export function createFabricTextureData(id, size = 64) {
   const safeSize = clamp(Math.floor(Number(size) || 64), 8, 256)
-  const data = new Uint8Array(safeSize * safeSize * 3)
+  const data = new Uint8Array(safeSize * safeSize * 4)
   const type = getFabricPreset(id).id
 
   for (let y = 0; y < safeSize; y += 1) {
@@ -90,11 +90,12 @@ export function createFabricTextureData(id, size = 64) {
         shade += Math.round(loop * 9) + ((x + y) % 8 === 0 ? -3 : 0)
       }
 
-      const offset = (y * safeSize + x) * 3
+      const offset = (y * safeSize + x) * 4
       const value = clamp(shade, 210, 255)
       data[offset] = value
       data[offset + 1] = value
       data[offset + 2] = value
+      data[offset + 3] = 255
     }
   }
   return data
