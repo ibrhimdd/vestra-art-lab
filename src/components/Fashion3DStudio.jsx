@@ -239,7 +239,32 @@ function createPatternGeometry(piece, side, fitScale, options = {}) {
     const bounds = raw.boundingBox
     const minX=bounds.min.x,maxX=bounds.max.x,minY=bounds.min.y,maxY=bounds.max.y
     const spanX=Math.max(0.001,maxX-minX),spanY=Math.max(0.001,maxY-minY)
-    const dense = subdivideGeometry(raw, 3)
+    // Subdivide to an edge length, not to a fixed level. A drafted panel arrives
+    // at wildly different sizes, so level 3 gave the sleeve twice the node
+    // density of the skirt and cost the phone frames it did not need.
+    const measureArea = geometry => {
+      const index = geometry.index
+      const position = geometry.attributes.position
+      const count = index ? index.count : position.count
+      let total = 0
+      for (let i = 0; i < count; i += 3) {
+        const ia = index ? index.getX(i) : i
+        const ib = index ? index.getX(i + 1) : i + 1
+        const ic = index ? index.getX(i + 2) : i + 2
+        const ax = position.getX(ia), ay = position.getY(ia)
+        const bx = position.getX(ib), by = position.getY(ib)
+        const cx = position.getX(ic), cy = position.getY(ic)
+        total += Math.abs((bx - ax) * (cy - ay) - (cx - ax) * (by - ay)) / 2
+      }
+      return { area: total, triangles: count / 3 }
+    }
+    const base = measureArea(raw)
+    const targetEdge = 2.5 // pattern centimetres between nodes
+    const targetTriangleArea = targetEdge * targetEdge * 0.433
+    const averageTriangleArea = base.triangles > 0 ? base.area / base.triangles : targetTriangleArea
+    const wantedLevels = Math.log(Math.max(1, averageTriangleArea / targetTriangleArea)) / Math.log(4)
+    const levels = Math.max(2, Math.min(4, Math.round(wantedLevels)))
+    const dense = subdivideGeometry(raw, levels)
     raw.dispose()
     const positions=dense.attributes.position
     const patternUvs=[],textureUvs=[]
