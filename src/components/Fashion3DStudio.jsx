@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { ContactShadows, OrbitControls } from '@react-three/drei'
-import { BufferGeometry, DataTexture, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, RGBFormat, RepeatWrapping, SRGBColorSpace, ShapeGeometry, Vector2 } from 'three'
+import { BufferGeometry, DataTexture, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, RGBAFormat, RepeatWrapping, SRGBColorSpace, ShapeGeometry, Vector2 } from 'three'
 import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js'
 import { createClothSolver } from './clothPhysicsSolver'
 import { createFabricTextureData, fabricPresets } from '../fashion/fabricSimulation'
@@ -145,7 +145,8 @@ function createPatternGeometry(piece, side, fitScale) {
     const dense = subdivideGeometry(raw, 2)
     raw.dispose()
     const positions=dense.attributes.position
-    const uvs=[]
+    const solverUvs=[]
+    const textureUvs=[]
     const projection=createProjection(piece,side,fitScale)
     for(let i=0;i<positions.count;i+=1){
       const sourceX=positions.getX(i),sourceY=positions.getY(i)
@@ -155,11 +156,12 @@ function createPatternGeometry(piece, side, fitScale) {
       const point=projection(nx,ny,sourceZ-thickness/2)
       positions.setXYZ(i,point[0],point[1],point[2])
       // Keep the two extruded faces distinct in the cloth solver's UV weld map.
-      uvs.push(nx,ny+(sourceZ/thickness)*0.002)
+      solverUvs.push(nx,ny+(sourceZ/thickness)*0.002)
+      textureUvs.push(nx,ny)
     }
     positions.needsUpdate=true
-    dense.setAttribute('aPatternUv',new Float32BufferAttribute(uvs,2))
-    dense.setAttribute('uv',new Float32BufferAttribute(uvs,2))
+    dense.setAttribute('aPatternUv',new Float32BufferAttribute(solverUvs,2))
+    dense.setAttribute('uv',new Float32BufferAttribute(textureUvs,2))
     dense.computeVertexNormals()
     dense.computeBoundingSphere()
     dense.userData.basePositions=new Float32Array(positions.array)
@@ -226,7 +228,7 @@ function PatternLine({ geometry, color, dashed = false, width = 1 }) {
 function PatternPanel({ piece, side, color, roughness, fitScale, drape, showDarts, showStitches, showAllowance, fabricPreset, windStrength }) {
   const meshRef=useRef(null)
   const fabricTexture=useMemo(()=>{
-    const texture=new DataTexture(createFabricTextureData(fabricPreset.id),64,64,RGBFormat)
+    const texture=new DataTexture(createFabricTextureData(fabricPreset.id),64,64,RGBAFormat)
     texture.wrapS=RepeatWrapping
     texture.wrapT=RepeatWrapping
     texture.repeat.set(fabricPreset.textureRepeat,fabricPreset.textureRepeat)
