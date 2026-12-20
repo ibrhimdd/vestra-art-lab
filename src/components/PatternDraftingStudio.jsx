@@ -410,7 +410,6 @@ export default function PatternDraftingStudio({onSendToCanvas, user, onNotice}) 
       return
     }
     if(action==='measurements'){
-      setCustomPieces(null)
       setMarkerResult(null)
       setMarkerError('')
       onNotice?.('تم تطبيق القياسات المقترحة. راجع القيم المعروضة وحدودها قبل الحساب.')
