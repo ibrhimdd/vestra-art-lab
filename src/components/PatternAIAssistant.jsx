@@ -8,6 +8,7 @@ const ACTIONS = [
   { value: 'analyze', label: 'تحليل تصميم من صورة أو وصف' },
   { value: 'measurements', label: 'اقتراح قياسات أولية' },
   { value: 'sewing', label: 'شرح القص والخياطة' },
+  { value: 'fabric', label: 'اقتراح القماش واتجاه النسيج' },
 ]
 
 export default function PatternAIAssistant({ user, measurements, pieces, onApplyProposal, onNotice }) {
@@ -128,6 +129,7 @@ export default function PatternAIAssistant({ user, measurements, pieces, onApply
       <div className="vestra-ai-pattern-result-title"><CheckCircle2 size={17}/><strong>{result.garmentType || 'مقترح باترون'}</strong></div>
       {result.explanation && <p>{result.explanation}</p>}
       {result.pieces.length > 0 && <div className="vestra-ai-pattern-pieces"><strong>القطع المقترحة</strong><ul>{result.pieces.map(piece => <li key={piece.id}>{piece.name} · قص {piece.quantity} {piece.cutOnFold ? 'على ثنية القماش (اقتراح)' : 'قطعة'}</li>)}</ul></div>}
+      {result.fabric && <div className="vestra-ai-pattern-fabric"><strong>اقتراح القماش واتجاه النسيج</strong><p><b>الخامة:</b> {result.fabric.type}</p><p><b>الوزن:</b> {result.fabric.weight} · <b>الانسدال:</b> {result.fabric.drape}</p><p><b>اتجاه خيط النسيج:</b> {result.fabric.grainDirection}</p><p><b>اتجاه النقشة أو الوبر:</b> {result.fabric.printDirection}</p><p>{result.fabric.rationale}</p>{result.fabric.cautions.map((item,index)=><p className="vestra-ai-pattern-warning" key={index}><AlertTriangle size={15}/>{item}</p>)}</div>}
       {result.pieces.some(piece => piece.cutOnFold) && <p className="vestra-ai-pattern-warning"><AlertTriangle size={15}/> علامة الثنية هنا اقتراح تعليمي فقط؛ راجع خط الثنية يدوياً قبل التصدير أو القص، فهي لا تغيّر حساب التعشيق الصناعي.</p>}
       {Object.keys(result.measurements).length > 0 && <div className="vestra-ai-pattern-measurements"><strong>القياسات المقترحة (سم)</strong><div>{Object.entries(result.measurements).map(([key, value]) => <span key={key}>{key}: <b>{value}</b></span>)}</div></div>}
       {result.missingMeasurements.length > 0 && <p className="vestra-ai-pattern-warning"><AlertTriangle size={15}/> قياسات تحتاج إدخالاً أو تأكيداً: {result.missingMeasurements.join('، ')}</p>}
