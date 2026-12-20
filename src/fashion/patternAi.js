@@ -110,6 +110,15 @@ export function validateAiPatternProposal(proposal = {}) {
     garmentType: String(proposal.garmentType || '').slice(0, 80),
     explanation: String(proposal.explanation || '').slice(0, 1800),
     warnings: Array.isArray(proposal.warnings) ? proposal.warnings.slice(0, 8).map(value => String(value).slice(0, 400)) : [],
+    fabric: proposal.fabric && typeof proposal.fabric === 'object' ? {
+      type: String(proposal.fabric.type || '').slice(0, 120),
+      weight: String(proposal.fabric.weight || '').slice(0, 80),
+      drape: String(proposal.fabric.drape || '').slice(0, 100),
+      grainDirection: String(proposal.fabric.grainDirection || '').slice(0, 180),
+      printDirection: String(proposal.fabric.printDirection || '').slice(0, 180),
+      rationale: String(proposal.fabric.rationale || '').slice(0, 500),
+      cautions: Array.isArray(proposal.fabric.cautions) ? proposal.fabric.cautions.slice(0, 5).map(value => String(value).slice(0, 250)) : [],
+    } : null,
     sewingSteps: Array.isArray(proposal.sewingSteps) ? proposal.sewingSteps.slice(0, 12).map(value => String(value).slice(0, 400)) : [],
   }
 }
