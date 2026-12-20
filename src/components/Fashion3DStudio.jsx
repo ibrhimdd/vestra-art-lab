@@ -233,7 +233,8 @@ function PatternPanel({ piece, side, color, roughness, fitScale, drape, showDart
   const stitchLine=useMemo(()=>createPathLine(piece.path,piece,side,fitScale,1-seamRatio),[piece.path,piece.width,piece.height,piece.kind,piece.pieceId,piece.measurements?.seam,fitScale,side,seamRatio])
   const allowanceLine=useMemo(()=>createPathLine(piece.path,piece,side,fitScale,1+seamRatio),[piece.path,piece.width,piece.height,piece.kind,piece.pieceId,piece.measurements?.seam,fitScale,side,seamRatio])
   const dartLines=useMemo(()=>showDarts?(piece.darts||[]).map(dart=>createPathLine(dart.d,piece,side,fitScale,1)):[],[piece.darts,piece.kind,piece.width,piece.height,piece.pieceId,fitScale,side,showDarts])
-  useEffect(()=>()=>{solver?.dispose();geometry?.dispose();fabricTexture.dispose();cutLine?.dispose();stitchLine?.dispose();allowanceLine?.dispose();dartLines.forEach(line=>line?.dispose())},[solver,geometry,fabricTexture,cutLine,stitchLine,allowanceLine,dartLines])
+  useEffect(()=>()=>fabricTexture.dispose(),[fabricTexture])
+  useEffect(()=>()=>{solver?.dispose();geometry?.dispose();cutLine?.dispose();stitchLine?.dispose();allowanceLine?.dispose();dartLines.forEach(line=>line?.dispose())},[solver,geometry,cutLine,stitchLine,allowanceLine,dartLines])
   useEffect(()=>{if(!drape)solver?.reset()},[drape,solver])
   useFrame(({clock},delta)=>{
     if(!meshRef.current||!solver||!drape)return
