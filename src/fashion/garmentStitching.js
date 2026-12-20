@@ -21,10 +21,10 @@ function pairBoundaries(a, edgeA, b, edgeB, reverseB = true) {
 }
 
 const entriesFor = (panels, pieceId) => panels.filter(panel => panel.pieceId === pieceId)
-const pairMatchingInstances = (front, back, edgeFront, edgeBack) => {
+const pairMatchingInstances = (front, back, edgeFront, edgeBack, reverseB = false) => {
   const pairs = []
   const count = Math.min(front.length, back.length)
-  for (let i = 0; i < count; i += 1) pairs.push(...pairBoundaries(front[i], edgeFront, back[i], edgeBack, true))
+  for (let i = 0; i < count; i += 1) pairs.push(...pairBoundaries(front[i], edgeFront, back[i], edgeBack, reverseB))
   return pairs
 }
 
@@ -36,15 +36,13 @@ export function buildSeamPairs(panels, joins) {
   if (activeJoins.includes('bodice-side-seams')) {
     const front = entriesFor(entries, 'front')
     const back = entriesFor(entries, 'back')
-    pairs.push(...pairMatchingInstances(front, back, 'left', 'left'))
-    pairs.push(...pairMatchingInstances(front, back, 'right', 'right'))
+    pairs.push(...pairMatchingInstances(front, back, 'right', 'right', false))
   }
 
   if (activeJoins.includes('skirt-side-seams')) {
     const front = entriesFor(entries, 'skirt-front')
     const back = entriesFor(entries, 'skirt-back')
-    pairs.push(...pairMatchingInstances(front, back, 'left', 'left'))
-    pairs.push(...pairMatchingInstances(front, back, 'right', 'right'))
+    pairs.push(...pairMatchingInstances(front, back, 'right', 'right', false))
   }
 
   if (activeJoins.includes('bodice-skirt-waist')) {
@@ -53,7 +51,7 @@ export function buildSeamPairs(panels, joins) {
       const skirts = entriesFor(entries, skirtId).filter(panel => panel.kind === 'skirt')
       const count = Math.min(bodices.length, skirts.length)
       for (let i = 0; i < count; i += 1) {
-        pairs.push(...pairBoundaries(bodices[i], 'bottom', skirts[i], 'top', true))
+        pairs.push(...pairBoundaries(bodices[i], 'bottom', skirts[i], 'top', false))
       }
     }
   }
@@ -61,10 +59,8 @@ export function buildSeamPairs(panels, joins) {
   if (activeJoins.includes('sleeve-armholes')) {
     const bodiceEdges = []
     for (const bodice of entries.filter(panel => panel.kind === 'bodice')) {
-      for (const edge of ['left', 'right']) {
-        bodice.solver.findBoundaryNodes(edge).filter(node => node.t < 0.18)
-          .forEach(node => bodiceEdges.push({ solver: bodice.solver, index: node.index, t: node.t }))
-      }
+      bodice.solver.findBoundaryNodes('right').filter(node => node.t < 0.18)
+        .forEach(node => bodiceEdges.push({ solver: bodice.solver, index: node.index, t: node.t }))
     }
     for (const sleeve of entries.filter(panel => panel.kind === 'sleeve')) {
       const sleeveTop = sleeve.solver.findBoundaryNodes('top')
@@ -87,7 +83,7 @@ export function buildSeamPairs(panels, joins) {
   if (activeJoins.includes('trouser-inseams')) {
     const front = entriesFor(entries, 'trouser-front')
     const back = entriesFor(entries, 'trouser-back')
-    pairs.push(...pairMatchingInstances(front, back, 'right', 'right'))
+    pairs.push(...pairMatchingInstances(front, back, 'right', 'right', false))
   }
 
   return pairs
