@@ -20,7 +20,7 @@ test('generates deterministic, distinct texture tiles for each fabric', () => {
   const silk = createFabricTextureData('silk')
   const jersey = createFabricTextureData('jersey')
 
-  assert.equal(cotton.length, 64 * 64 * 3)
+  assert.equal(cotton.length, 64 * 64 * 4)
   assert.deepEqual(cotton, createFabricTextureData('cotton'))
   assert.notDeepEqual(cotton, linen)
   assert.notDeepEqual(cotton, silk)
@@ -29,8 +29,8 @@ test('generates deterministic, distinct texture tiles for each fabric', () => {
   assert.notDeepEqual(silk, jersey)
 })
 
-test('bounds texture size and returns RGB byte data', () => {
+test('bounds texture size and returns RGBA byte data', () => {
   const texture = createFabricTextureData('linen', 1000)
-  assert.equal(texture.length, 256 * 256 * 3)
+  assert.equal(texture.length, 256 * 256 * 4)
   assert.ok(texture.every(value => Number.isInteger(value) && value >= 210 && value <= 255))
 })
