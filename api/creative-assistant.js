@@ -84,7 +84,7 @@ function buildPrompt(payload) {
 
 
   if (payload.mode === 'pattern') {
-    const action = ['design', 'measurements', 'analyze', 'sewing'].includes(payload.action) ? payload.action : 'analyze'
+    const action = ['design', 'measurements', 'analyze', 'sewing', 'fabric'].includes(payload.action) ? payload.action : 'analyze'
     const brief = clean(payload.brief, 1800)
     const bodyDescription = clean(payload.bodyDescription, 500)
     const sizeLabel = clean(payload.sizeLabel, 40)
@@ -105,16 +105,17 @@ function buildPrompt(payload) {
       measurements: 'اقترح قياسات جسم أولية من الوصف والطول والمقاس الجاهز. لا تخترع قياسات دقيقة كأنها قياس فعلي؛ وضّح أنها تقديرات تحتاج تأكيد الطالب.',
       analyze: 'حلل التصميم من الوصف أو الصورة، وحدد نوع القطعة والقطع المطلوبة والباترون الأقرب، مع تفسير بصري/بنائي واضح.',
       sewing: 'اكتب خطوات القص والخياطة اعتماداً فقط على القطع الحالية المعروضة، ولا تضف خطوات تخص قطعاً غير موجودة.',
+      fabric: 'اقترح نوع القماش ووزنه ودرجة الانسدال المناسبة لنوع القطعة، واشرح اتجاه خيط النسيج الطولي والعرضي واتجاه النقشة/الوبر إن وجد. وضّح بدائل مناسبة وتحذيرات الانكماش والشفافية والتمدد. لا تفترض أن اتجاه النقشة هو نفسه اتجاه خيط النسيج.',
     }[action]
     return {
-      system: 'أنت مهندس باترون ومعلّم ملابس ونسيج داخل VESTRA. أجب بالعربية. لا تدّعِ دقة صناعية. أخرج JSON صالحاً فقط دون Markdown أو نص خارجه، بالشكل: {"requirePieces":true,"garmentType":"...","pieces":[{"id":"front|back|skirt-front|skirt-back|sleeve|trouser-front|trouser-back","quantity":1,"cutOnFold":false}],"measurements":{"bust":92},"requiredMeasurements":["bust"],"explanation":"...","warnings":["..."],"sewingSteps":["..."]}. استخدم فقط معرّفات القطع المحددة. كل القياسات بالسنتيمتر وداخل الحدود العملية: bust 50-180, waist 40-160, hip 55-190, shoulder 25-60, backLength 25-60, skirtLength 20-120, sleeveLength 20-80, bicep 15-60, trouserLength 50-130, rise 15-45, armholeDepth 10-35, neckWidth 5-20, frontNeckDepth 3-30, backNeckDepth 1-20, bustPoint 15-40, ease 0-20, seam 0-5, dartWidth/waistDart/skirtDart 0-10, dartLength 0-40. لا تُرجع قياساً خارج هذه الحدود. إذا نقصت البيانات، اترك القياس غير موجود في measurements واذكره في requiredMeasurements أو warnings. لا تعدّل المقاسات الحالية بصمت.',
+      system: 'أنت مهندس باترون ومعلّم ملابس ونسيج داخل VESTRA. أجب بالعربية. لا تدّعِ دقة صناعية. أخرج JSON صالحاً فقط دون Markdown أو نص خارجه، بالشكل: {"requirePieces":true,"garmentType":"...","pieces":[{"id":"front|back|skirt-front|skirt-back|sleeve|trouser-front|trouser-back","quantity":1,"cutOnFold":false}],"measurements":{"bust":92},"requiredMeasurements":["bust"],"explanation":"...","warnings":["..."],"fabric":{"type":"...","weight":"...","drape":"...","grainDirection":"...","printDirection":"...","rationale":"...","cautions":["..."]},"sewingSteps":["..."]}. استخدم فقط معرّفات القطع المحددة. كل القياسات بالسنتيمتر وداخل الحدود العملية: bust 50-180, waist 40-160, hip 55-190, shoulder 25-60, backLength 25-60, skirtLength 20-120, sleeveLength 20-80, bicep 15-60, trouserLength 50-130, rise 15-45, armholeDepth 10-35, neckWidth 5-20, frontNeckDepth 3-30, backNeckDepth 1-20, bustPoint 15-40, ease 0-20, seam 0-5, dartWidth/waistDart/skirtDart 0-10, dartLength 0-40. لا تُرجع قياساً خارج هذه الحدود. إذا نقصت البيانات، اترك القياس غير موجود في measurements واذكره في requiredMeasurements أو warnings. لا تعدّل المقاسات الحالية بصمت.',
       user: `المهمة: ${task}
 الوصف: ${brief || 'لا يوجد وصف نصي.'}
 وصف الجسم: ${bodyDescription || 'غير متاح'}
 المقاس الجاهز: ${sizeLabel || 'غير محدد'}
 المقاسات الحالية: ${JSON.stringify(safeMeasurements)}
 القطع الموجودة حالياً: ${JSON.stringify(currentPieces)}
-في مهمتي measurements وsewing اجعل requirePieces=false وpieces=[]، وفي design وanalyze اجعل requirePieces=true. أعد JSON وفق المخطط، وفسّر الاختيارات والقيود بوضوح.`,
+في مهمتي measurements وsewing وfabric اجعل requirePieces=false وpieces=[]، وفي design وanalyze اجعل requirePieces=true. أعد توصية fabric متى كانت المهمة design أو analyze أو fabric، وإلا اجعلها null. أعد JSON وفق المخطط، وفسّر الاختيارات والقيود بوضوح.`,
     }
   }
 
