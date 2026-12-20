@@ -1,3 +1,5 @@
+// Seam pairing follows the pattern's own boundary parameter, so a rebuilt panel
+// is re-stitched from the seam table rather than from inferred geometry.
 const reverseNodes = nodes => [...nodes].reverse()
 
 function pairBoundaries(a, edgeA, b, edgeB, reverseB = true) {
