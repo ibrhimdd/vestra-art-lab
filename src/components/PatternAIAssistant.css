@@ -1,0 +1,31 @@
+.vestra-ai-pattern{margin:0 0 16px;padding:16px;border:1px solid #cbded8;border-radius:16px;background:linear-gradient(145deg,#f5faf8,#fff);color:#183b39}
+.vestra-ai-pattern-heading{display:flex;align-items:flex-start;gap:11px;margin-bottom:14px}
+.vestra-ai-pattern-icon{width:38px;height:38px;display:grid;place-items:center;border-radius:12px;background:#dcefe9;color:#08766f;flex:0 0 auto}
+.vestra-ai-pattern-heading span{font-size:10px;letter-spacing:.08em;color:#53817b;font-weight:800}
+.vestra-ai-pattern-heading h4{margin:3px 0 4px;font-size:16px;color:#173f3b}
+.vestra-ai-pattern-heading p{margin:0;font-size:12px;line-height:1.7;color:#607875}
+.vestra-ai-pattern-controls{display:grid;gap:10px}
+.vestra-ai-pattern-controls label{display:grid;gap:5px;font-size:12px;font-weight:700;color:#315d58}
+.vestra-ai-pattern-controls input,.vestra-ai-pattern-controls textarea,.vestra-ai-pattern-controls select{width:100%;min-width:0;padding:9px 10px;border:1px solid #cbdad6;border-radius:9px;background:#fff;color:#193e3a;font:inherit;font-size:13px}
+.vestra-ai-pattern-controls textarea{resize:vertical;line-height:1.7}
+.vestra-ai-pattern-upload{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.vestra-ai-pattern-upload input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.vestra-ai-pattern-upload button,.vestra-ai-pattern-run,.vestra-ai-pattern-apply{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:0;border-radius:10px;padding:10px 13px;font:inherit;font-size:12px;font-weight:800;cursor:pointer}
+.vestra-ai-pattern-upload button{background:#e7f1ed;color:#24635c}
+.vestra-ai-pattern-upload small{font-size:11px;color:#607875;overflow-wrap:anywhere}
+.vestra-ai-pattern-run{width:100%;background:#08766f;color:white}
+.vestra-ai-pattern-run:disabled{opacity:.6;cursor:wait}
+.vestra-ai-pattern-error{margin:0;padding:9px 10px;border-radius:9px;background:#fff0ed;color:#a23f30;font-size:12px;line-height:1.6}
+.vestra-ai-pattern-result,.vestra-ai-pattern-current{margin-top:13px;padding:12px;border:1px solid #d6e5df;border-radius:12px;background:#fff}
+.vestra-ai-pattern-result-title{display:flex;align-items:center;gap:7px;color:#08766f}
+.vestra-ai-pattern-result p{font-size:12px;line-height:1.8;color:#3f5b57}
+.vestra-ai-pattern-pieces ul,.vestra-ai-pattern-sewing ol{margin:7px 0;padding-inline-start:22px;font-size:12px;line-height:1.9;color:#34534e}
+.vestra-ai-pattern-measurements>div{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
+.vestra-ai-pattern-measurements span{padding:5px 7px;border-radius:7px;background:#edf5f2;font-size:11px;color:#315d58}
+.vestra-ai-pattern-warning{display:flex;align-items:flex-start;gap:6px;padding:8px;border-radius:8px;background:#fff7e7;color:#8b5b18!important}
+.vestra-ai-pattern-sewing{margin-top:10px}
+.vestra-ai-pattern-sewing>strong{display:flex;align-items:center;gap:6px;color:#315d58;font-size:12px}
+.vestra-ai-pattern-apply{width:100%;margin-top:10px;background:#dcefe9;color:#075d57}
+.vestra-ai-pattern-result>small,.vestra-ai-pattern-current small{display:block;margin-top:9px;color:#71847f;font-size:10px;line-height:1.6}
+.vestra-ai-pattern-current{display:grid;gap:6px;font-size:12px;color:#315d58}
+.vestra-ai-pattern-current span{line-height:1.8}
