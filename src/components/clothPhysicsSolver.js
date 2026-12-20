@@ -87,6 +87,7 @@ export function createClothSolver(geometry, kind = 'bodice', measurements = {}, 
   const hipRadius = clamp((Number(measurements?.hip) || 98) / (2 * Math.PI * 100), 0.11, 0.20) * fitScale
   let frame = 0
   let disposed = false
+  const seams = []
 
   const collideWithBody = node => {
     const v = node.uv[1]
@@ -224,6 +225,28 @@ export function createClothSolver(geometry, kind = 'bodice', measurements = {}, 
             b.position[2] -= cz
           }
         }
+        for (const seam of seams) {
+          const self = nodes[seam.index]
+          const other = seam.solver?.getNodePosition(seam.otherIndex)
+          if (!self || !other) continue
+          if (self.pinned && seam.solver.isPinned(seam.otherIndex)) continue
+          const dx = other[0] - self.position[0]
+          const dy = other[1] - self.position[1]
+          const dz = other[2] - self.position[2]
+          const distance = Math.hypot(dx, dy, dz)
+          if (distance < 0.000001) continue
+          const pull = seam.stiffness * 0.5
+          if (!self.pinned) {
+            self.position[0] += dx * pull
+            self.position[1] += dy * pull
+            self.position[2] += dz * pull
+          }
+          if (!seam.solver.isPinned(seam.otherIndex)) {
+            other[0] -= dx * pull
+            other[1] -= dy * pull
+            other[2] -= dz * pull
+          }
+        }
         for (const node of nodes) if (!node.pinned) collideWithBody(node)
       }
     }
@@ -252,6 +275,12 @@ export function createClothSolver(geometry, kind = 'bodice', measurements = {}, 
       return matches.sort((a, b) => a.t - b.t)
     },
     commit() { writeToGeometry() },
+    addSeam(index, otherSolver, otherIndex, stiffness = 0.7) {
+      if (!otherSolver || index == null || otherIndex == null) return
+      if (seams.some(seam => seam.index === index && seam.solver === otherSolver && seam.otherIndex === otherIndex)) return
+      seams.push({ index, solver: otherSolver, otherIndex, stiffness })
+    },
+    clearSeams() { seams.length = 0 },
     dispose() { disposed = true },
     get nodeCount() { return nodes.length },
     get constraintCount() { return constraints.length }
