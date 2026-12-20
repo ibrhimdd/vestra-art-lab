@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { BufferGeometry, Float32BufferAttribute } from 'three'
 import { createClothSolver } from '../src/components/clothPhysicsSolver.js'
 import { buildSeamPairs, registerSeams } from '../src/fashion/garmentStitching.js'
+import { getGarmentSeams } from '../src/fashion/fashionPatternSchema.js'
 
 // A small flat sheet with pattern UVs, the same shape the studio hands the solver.
 function sheet() {
@@ -87,4 +88,22 @@ test('a fold row joins a piece to its own mirrored copy', () => {
   const pairs = buildSeamPairs(panels, fold)
   assert.ok(pairs.length > 0, 'the fold produces pairs across the mirror')
   assert.ok(pairs.every(pair => pair.a.solver !== pair.b.solver), 'a fold never pairs a solver with itself')
+})
+
+test('a sleeve is a closed tube: a self row sews its own two edges', () => {
+  const solver = createClothSolver(sheet(), 'sleeve', { bust: 92, waist: 74, hip: 98 }, 1, 1)
+  const panels = [{ pieceId: 'sleeve', side: 1, solver }]
+  const rows = [{ from: { piece: 'sleeve', edge: 'left' }, to: { piece: 'sleeve', edge: 'right' }, run: 'same', self: true, label: 'خط الكم' }]
+  const pairs = buildSeamPairs(panels, rows)
+  assert.ok(pairs.length > 0, 'the underarm seam produces pairs')
+  assert.ok(pairs.every(pair => pair.a.solver === pair.b.solver), 'a self seam stays inside one panel')
+  assert.ok(pairs.every(pair => pair.a.index !== pair.b.index), 'a self seam never welds a node to itself')
+})
+
+test('every garment kind with sleeves declares an underarm and an armhole seam', () => {
+  for (const kind of ['dress', 'top', 'jacket']) {
+    const rows = getGarmentSeams([], kind)
+    assert.ok(rows.some(row => row.self === true && row.from.piece === 'sleeve'), kind + ' closes the sleeve tube')
+    assert.ok(rows.some(row => row.run === 'ring' && row.from.piece === 'sleeve'), kind + ' joins the sleeve cap to the armhole')
+  }
 })
