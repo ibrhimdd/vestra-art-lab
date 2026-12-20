@@ -200,7 +200,7 @@ export default function FashionDesignStudioSection({user,onNotice,onTryOn}){
 
  const commit=next=>{setHistory(current=>[...current,layers].slice(-40));setFuture([]);setLayers(next)}
  const updateSelected=patch=>{if(selectedLayer?.locked)return;commit(layers.map(layer=>layer.id===selected?{...layer,...patch}:layer))}
- const importPatternToCanvas=({pieces,selectedSize,measurements})=>{
+ const importPatternToCanvas=({pieces,selectedSize,measurements,showAllowance})=>{
   const patternLayers=pieces.map((piece,index)=>{
    const column=index%3,row=Math.floor(index/3);
    const cellX=18+column*160,cellY=16+row*200;
