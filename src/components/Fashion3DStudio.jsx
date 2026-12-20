@@ -1,13 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { ContactShadows, OrbitControls } from '@react-three/drei'
-import { BufferGeometry, DataTexture, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, RGBAFormat, RepeatWrapping, SRGBColorSpace, ShapeGeometry, Vector2 } from 'three'
+import { ContactShadows, OrbitControls, useGLTF } from '@react-three/drei'
+import { Box3, BufferGeometry, DataTexture, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, MeshStandardMaterial, RGBAFormat, RepeatWrapping, SRGBColorSpace, ShapeGeometry, Vector2, Vector3 } from 'three'
 import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js'
 import { createClothSolver } from './clothPhysicsSolver'
 import { applyStitching, buildSeamPairs } from '../fashion/garmentStitching.js'
 import { createFabricTextureData, fabricPresets } from '../fashion/fabricSimulation'
 import { getFashionPatternPieces } from '../fashion/fashionPatternSchema'
 import { buildGarmentAssembly, getAssemblySummary } from '../fashion/garmentAssembly.js'
+import bodyAssetUrl from '../../female-mannequin.glb?url'
 import './Fashion3DStudio.css'
 
 const garmentOptions = [
@@ -18,56 +19,45 @@ const garmentOptions = [
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
 const lerp = (a, b, t) => a + (b - a) * t
 
-function Mannequin({ garment, color, roughness, showBody, showBaseGarment, measurements }) {
-  const fabric = useMemo(() => ({ color, roughness, metalness: 0.02 }), [color, roughness])
-  const skin = '#d9b9a0'
-  const dark = '#403a38'
-  const bustRadius = clamp((Number(measurements?.bust) || 92) / (2 * Math.PI * 100), 0.105, 0.19)
-  const waistRadius = clamp((Number(measurements?.waist) || 74) / (2 * Math.PI * 100), 0.085, 0.16)
-  const hipRadius = clamp((Number(measurements?.hip) || 98) / (2 * Math.PI * 100), 0.11, 0.20)
-  const torsoProfile = useMemo(() => [
-    new Vector2(waistRadius * 0.96, 0.88),
-    new Vector2(waistRadius, 1.02),
-    new Vector2(waistRadius * 1.06, 1.2),
-    new Vector2(bustRadius * 0.98, 1.42),
-    new Vector2(bustRadius, 1.56),
-    new Vector2(bustRadius * 0.9, 1.78),
-    new Vector2(0.16, 1.91)
-  ], [bustRadius, waistRadius])
-  return (
-    <group position={[0, -0.15, 0]}>
-      <mesh position={[0, 2.38, 0]} castShadow><sphereGeometry args={[0.25, 32, 32]} /><meshStandardMaterial color={skin} roughness={0.72} /></mesh>
-      <mesh position={[0, 2.08, 0]} castShadow><cylinderGeometry args={[0.105, 0.13, 0.28, 24]} /><meshStandardMaterial color={skin} roughness={0.78} /></mesh>
-      {showBody && <mesh castShadow receiveShadow>
-        <latheGeometry args={[torsoProfile, 48]} />
-        <meshStandardMaterial color={skin} roughness={0.82} />
-      </mesh>}
-      <mesh position={[0, 0.75, 0]} castShadow><cylinderGeometry args={[waistRadius, hipRadius, 0.36, 36]} /><meshStandardMaterial color={skin} roughness={0.82} /></mesh>
-      <mesh position={[-0.16, 0.13, 0]} castShadow><capsuleGeometry args={[0.105, 0.82, 8, 16]} /><meshStandardMaterial color={skin} roughness={0.82} /></mesh>
-      <mesh position={[0.16, 0.13, 0]} castShadow><capsuleGeometry args={[0.105, 0.82, 8, 16]} /><meshStandardMaterial color={skin} roughness={0.82} /></mesh>
-      <mesh position={[-0.49, 1.35, 0]} rotation={[0, 0, -0.12]} castShadow><capsuleGeometry args={[0.09, 0.86, 8, 16]} /><meshStandardMaterial color={skin} roughness={0.82} /></mesh>
-      <mesh position={[0.49, 1.35, 0]} rotation={[0, 0, 0.12]} castShadow><capsuleGeometry args={[0.09, 0.86, 8, 16]} /><meshStandardMaterial color={skin} roughness={0.82} /></mesh>
-      <mesh position={[0, 2.66, 0]} castShadow><sphereGeometry args={[0.255, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.48]} /><meshStandardMaterial color={dark} roughness={0.95} /></mesh>
-      {showBaseGarment && <>
-        {(garment === 'dress' || garment === 'top' || garment === 'jacket') && <>
-          <mesh position={[0, 1.53, 0]} castShadow><cylinderGeometry args={[0.325, 0.39, 0.94, 64, 3, true]} /><meshStandardMaterial {...fabric} side={DoubleSide} /></mesh>
-          <mesh position={[0, 1.98, 0]} castShadow><cylinderGeometry args={[0.29, 0.325, 0.16, 64, 1, true]} /><meshStandardMaterial {...fabric} side={DoubleSide} /></mesh>
-          {garment === 'jacket' && <mesh position={[0, 1.55, 0.012]}><boxGeometry args={[0.018, 0.82, 0.012]} /><meshStandardMaterial color="#eee8dc" roughness={0.65} /></mesh>}
-        </>}
-        {(garment === 'dress' || garment === 'skirt') && <mesh position={[0, 0.78, 0]} castShadow><cylinderGeometry args={[0.29, garment === 'dress' ? 0.72 : 0.78, 1.15, 64, 4, true]} /><meshStandardMaterial {...fabric} side={DoubleSide} /></mesh>}
-        {(garment === 'top' || garment === 'jacket') && <>
-          <mesh position={[-0.43, 1.48, 0]} rotation={[0, 0, -0.18]} castShadow><capsuleGeometry args={[0.105, 0.78, 8, 20]} /><meshStandardMaterial {...fabric} /></mesh>
-          <mesh position={[0.43, 1.48, 0]} rotation={[0, 0, 0.18]} castShadow><capsuleGeometry args={[0.105, 0.78, 8, 20]} /><meshStandardMaterial {...fabric} /></mesh>
-        </>}
-        {garment === 'trousers' && <>
-          <mesh position={[-0.17, 0.1, 0]} castShadow><cylinderGeometry args={[0.16, 0.135, 1.3, 32, 1, true]} /><meshStandardMaterial {...fabric} side={DoubleSide} /></mesh>
-          <mesh position={[0.17, 0.1, 0]} castShadow><cylinderGeometry args={[0.16, 0.135, 1.3, 32, 1, true]} /><meshStandardMaterial {...fabric} side={DoubleSide} /></mesh>
-        </>}
-      </>}
-      <mesh position={[0, -0.47, 0]} receiveShadow><cylinderGeometry args={[0.42, 0.42, 0.07, 48]} /><meshStandardMaterial color="#b8a58b" roughness={0.8} /></mesh>
-    </group>
-  )
+// Real anatomical mannequin (CC0 GLB, see public/models). Landmarks are metres
+// from the floor for a 1.72 m figure and drive both the body and the garment.
+const BODY_HEIGHT = 1.72
+
+const SHOULDER_Y = 1.44
+const WAIST_Y = 1.03
+const ARM_X = 0.2
+const ARM_DROP = 0.055
+const LEG_X = 0.085
+
+function Mannequin({ showBody }) {
+  const { scene } = useGLTF(bodyAssetUrl)
+  const body = useMemo(() => {
+    const clone = scene.clone(true)
+    const material = new MeshStandardMaterial({ color: '#e3cfbf', roughness: 0.82, metalness: 0 })
+    clone.traverse(node => {
+      if (node.isMesh) {
+        node.castShadow = true
+        node.receiveShadow = true
+        node.material = material
+      }
+    })
+    const box = new Box3().setFromObject(clone)
+    const size = new Vector3()
+    box.getSize(size)
+    const scale = BODY_HEIGHT / Math.max(0.001, size.y)
+    return {
+      object: clone,
+      scale,
+      position: [
+        -((box.min.x + box.max.x) / 2) * scale,
+        -box.min.y * scale,
+        -((box.min.z + box.max.z) / 2) * scale
+      ]
+    }
+  }, [scene])
+  return <primitive object={body.object} scale={body.scale} position={body.position} visible={showBody} />
 }
+useGLTF.preload(bodyAssetUrl)
 
 function subdivideGeometry(source, levels = 2) {
   let geometry = source.toNonIndexed()
@@ -98,36 +88,39 @@ function createProjection(piece, side, fitScale) {
   const bustR = clamp(bust / (2 * Math.PI * 100), 0.105, 0.19) * fitScale
   const waistR = clamp(waist / (2 * Math.PI * 100), 0.085, 0.16) * fitScale
   const hipR = clamp(hip / (2 * Math.PI * 100), 0.11, 0.20) * fitScale
-  const pieceWidthMeters = Math.max(1, Number(piece.width) || 1) / 100
+  const widthM = Math.max(1, Number(piece.width ?? piece.w) || 1) / 100
+  const heightM = Math.max(1, Number(piece.height ?? piece.h) || 1) / 100
+  // The scanned body is elliptical: wider across the shoulders/hips than it is deep.
+  const across = (radius) => radius * 1.24
+  const depth = (radius) => radius * 0.94
   return (nx, ny, lift = 0) => {
-    let x=0,y=0,z=0
+    let x = 0, y = 0, z = 0
     if (kind === 'bodice') {
-      const radius = ny < 0.45 ? lerp(bustR*0.88,bustR,ny/0.45) : lerp(bustR,waistR,(ny-0.45)/0.55)
-      const theta = Math.min(Math.PI, pieceWidthMeters / radius)
-      const angle = nx * theta
-      x = side * Math.sin(angle) * radius
-      z = face * (Math.cos(angle) * radius + 0.012 + lift)
-      y = (1.98 - ny * 0.91) * fitScale + (1-fitScale)*1.2
+      const radius = ny < 0.45 ? lerp(bustR * 0.88, bustR, ny / 0.45) : lerp(bustR, waistR, (ny - 0.45) / 0.55)
+      const angle = nx * Math.min(Math.PI / 2, widthM / Math.max(0.05, across(radius)))
+      x = side * Math.sin(angle) * across(radius)
+      z = face * (Math.cos(angle) * depth(radius) + 0.014 + lift)
+      y = SHOULDER_Y - ny * heightM
     } else if (kind === 'skirt') {
-      const radius = lerp(waistR,hipR,Math.min(1,ny*1.5)) + ny*0.13*fitScale
-      const theta = Math.min(Math.PI, pieceWidthMeters / radius)
-      const angle = nx * theta
-      x = side * Math.sin(angle) * radius
-      z = face * (Math.cos(angle) * radius + 0.012 + lift)
-      y = (1.12 - ny * 0.88) * fitScale + (1-fitScale)*0.8
+      const radius = lerp(waistR, hipR, Math.min(1, ny * 1.5)) + ny * 0.09 * fitScale
+      const angle = nx * Math.min(Math.PI / 2, widthM / Math.max(0.05, across(radius)))
+      x = side * Math.sin(angle) * across(radius)
+      z = face * (Math.cos(angle) * depth(radius) + 0.014 + lift)
+      y = WAIST_Y - ny * heightM
     } else if (kind === 'sleeve') {
       const wrap = nx * Math.PI * 2
-      const tubeR = (0.115 + ny * 0.02) * fitScale
-      x = side * 0.49 * fitScale + Math.sin(wrap) * tubeR
-      y = (1.9 - ny * 0.86) * fitScale + (1-fitScale)*1.2
+      const tubeR = (0.062 + ny * 0.012) * fitScale
+      x = side * (ARM_X + ny * ARM_DROP) * fitScale + Math.sin(wrap) * tubeR
+      y = SHOULDER_Y - 0.045 - ny * heightM
       z = Math.cos(wrap) * tubeR + face * lift
     } else {
       const wrap = (nx - 0.5) * Math.PI
-      x = side * 0.16 * fitScale + Math.sin(wrap) * 0.115
-      y = (1.0 - ny * 1.26) * fitScale + (1-fitScale)*0.6
-      z = face * (Math.cos(wrap) * 0.115 + lift)
+      const tubeR = (0.085 + ny * 0.02) * fitScale
+      x = side * (LEG_X + ny * 0.012) * fitScale + Math.sin(wrap) * tubeR
+      y = WAIST_Y - ny * heightM
+      z = face * (Math.cos(wrap) * tubeR + lift)
     }
-    return [x,y,z]
+    return [x, y, z]
   }
 }
 
@@ -342,26 +335,26 @@ function AssemblySeamGuides({joins,measurements,fitScale}){
   return <lineSegments geometry={geometry} renderOrder={8}><lineBasicMaterial color="#d7a46b" transparent opacity={.9} depthWrite={false}/></lineSegments>
 }
 
-function CameraAim({zoom=1}){const {camera}=useThree();useEffect(()=>{camera.position.set(4.2/zoom,3.1/zoom,7/zoom);camera.lookAt(0,1.2,0);camera.updateProjectionMatrix()},[camera,zoom]);return null}
+function CameraAim({zoom=1}){const {camera}=useThree();useEffect(()=>{camera.position.set(2.6/zoom,1.7/zoom,3.4/zoom);camera.lookAt(0,0.95,0);camera.updateProjectionMatrix()},[camera,zoom]);return null}
 
 function Scene({garment,color,roughness,showBody,patternPieces,assembly,showPatternPieces,showAssembly,fitScale,drape,showDarts,showStitches,showAllowance,fabricPreset,windStrength,rotation,zoom}){
   const usePattern=showPatternPieces&&patternPieces.length>0
   const measurements=patternPieces[0]?.measurements
   const joins=showAssembly&&usePattern?assembly.groups.flatMap(group=>group.joins):[]
-  return <Canvas shadows dpr={[1,1.5]} camera={{position:[4.2,3.1,7],fov:38,near:0.1,far:100}} gl={{antialias:true,alpha:false}} onCreated={({gl})=>gl.setClearColor('#f3f0e9',1)}>
+  return <Canvas shadows dpr={[1,1.5]} camera={{position:[2.6,1.7,3.4],fov:38,near:0.1,far:100}} gl={{antialias:true,alpha:false}} onCreated={({gl})=>gl.setClearColor('#f3f0e9',1)}>
     <color attach="background" args={['#f3f0e9']}/><CameraAim zoom={zoom}/>
     <ambientLight intensity={1.15}/><hemisphereLight args={['#ffffff','#b9aa98',1.1]}/>
     <directionalLight position={[4,7,6]} intensity={2.4} castShadow shadow-mapSize={[1024,1024]}/><directionalLight position={[-4,3,-3]} intensity={0.8}/>
     <group rotation={[0,rotation,0]}>
-      <Mannequin garment={garment} color={color} roughness={roughness} showBody={showBody} showBaseGarment={!usePattern} measurements={measurements}/>
-      <group position={[0,-0.15,0]}>
+      <Suspense fallback={null}><Mannequin showBody={showBody} /></Suspense>
+      <group position={[0,0,0]}>
         {usePattern&&<PatternGarment pieces={patternPieces} assembly={assembly} color={color} roughness={roughness} fitScale={fitScale} drape={drape} showDarts={showDarts} showStitches={showStitches} showAllowance={showAllowance} fabricPreset={fabricPreset} windStrength={windStrength}/>}
         {usePattern&&joins.length>0&&<AssemblySeamGuides joins={joins} measurements={measurements||{}} fitScale={fitScale}/>}
       </group>
     </group>
-    <mesh rotation={[-Math.PI/2,0,0]} position={[0,-0.535,0]} receiveShadow><planeGeometry args={[20,20]}/><meshStandardMaterial color="#e8e2d8" roughness={0.95}/></mesh>
-    <ContactShadows position={[0,-0.52,0]} opacity={0.28} scale={5} blur={2.5} far={2}/>
-    <OrbitControls makeDefault enablePan={false} minDistance={2.4} maxDistance={11} minPolarAngle={0.35} maxPolarAngle={Math.PI/1.8} target={[0,1.2,0]}/>
+    <mesh rotation={[-Math.PI/2,0,0]} position={[0,-0.002,0]} receiveShadow><planeGeometry args={[20,20]}/><meshStandardMaterial color="#e8e2d8" roughness={0.95}/></mesh>
+    <ContactShadows position={[0,0.001,0]} opacity={0.32} scale={3.4} blur={2.4} far={2}/>
+    <OrbitControls makeDefault enablePan={false} minDistance={1.6} maxDistance={7} minPolarAngle={0.35} maxPolarAngle={Math.PI/1.8} target={[0,0.95,0]}/>
   </Canvas>
 }
 
