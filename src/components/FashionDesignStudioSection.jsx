@@ -211,7 +211,7 @@ export default function FashionDesignStudioSection({user,onNotice,onTryOn}){
     ...(piece.darts||[]).map(dart=>({id:uid(),category:'pattern-dart',name:dart.label||'بنسة',path:dart.d,color:'#b46c4f',stroke:true,strokeWidth:.55,svgRaw:true,x:0,y:0,scale:1,rotation:0,visible:true})),
     {id:uid(),category:'pattern-grainline',name:'خط النسيج',path:'M '+(piece.w/2)+' 4 V '+Math.max(8,piece.h-4),color:'#47877f',stroke:true,strokeWidth:.5,svgRaw:true,x:0,y:0,scale:1,rotation:0,visible:true}
    ];
-   const patternMetadata=createFashionPatternMetadata(piece,{selectedSize,measurements,showAllowance});
+   const patternMetadata=createFashionPatternMetadata(piece,{selectedSize,measurements,showAllowance,cutPath:piece.cutPath});
    return {id:uid(),type:'group',category:'pattern-piece',name:piece.name+' · مقاس '+selectedSize,children,x:0,y:0,scale:1,rotation:0,visible:true,opacity:1,svgTransform:'matrix('+scale+' 0 0 '+scale+' '+cellX+' '+cellY+')',patternMetadata};
   });
   if(!patternLayers.length){onNotice?.('لا توجد قطع باترون لإرسالها.');return}
