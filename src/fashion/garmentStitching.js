@@ -48,12 +48,13 @@ export function buildSeamPairs(panels, joins) {
   }
 
   if (activeJoins.includes('bodice-skirt-waist')) {
-    const bodices = entries.filter(panel => panel.kind === 'bodice')
-    const skirts = entries.filter(panel => panel.kind === 'skirt')
-    for (const bodice of bodices) {
-      const matchingSkirtId = bodice.pieceId === 'back' ? 'skirt-back' : 'skirt-front'
-      const skirt = skirts.find(panel => panel.pieceId === matchingSkirtId)
-      if (skirt) pairs.push(...pairBoundaries(bodice, 'bottom', skirt, 'top', true))
+    for (const [bodiceId, skirtId] of [['front', 'skirt-front'], ['back', 'skirt-back']]) {
+      const bodices = entriesFor(entries, bodiceId).filter(panel => panel.kind === 'bodice')
+      const skirts = entriesFor(entries, skirtId).filter(panel => panel.kind === 'skirt')
+      const count = Math.min(bodices.length, skirts.length)
+      for (let i = 0; i < count; i += 1) {
+        pairs.push(...pairBoundaries(bodices[i], 'bottom', skirts[i], 'top', true))
+      }
     }
   }
 
