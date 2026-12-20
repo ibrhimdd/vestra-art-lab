@@ -309,7 +309,69 @@ export default function PatternDraftingStudio({onSendToCanvas}) {
     return {piece,result}
   }),[pieces,numericMeasurements,cutQuantities,pieceSeamAllowances])
   const invalidEngineeringCount=engineeringChecks.filter(item=>!item.result.valid).length
-  const calculateMarker=()=>{const invalidMeasurements=findInvalidRequiredMeasurements(measurements,REQUIRED_MEASUREMENTS);if(invalidMeasurements.length||Object.keys(measurementErrors).length){setMarkerResult(null);setMarkerError('لا يمكن حساب توزيع القماش قبل تصحيح المقاسات والقيم التي خرجت عن حدودها المسموح بها. راجع رسائل التحقق بجوار الحقول.');return}try{setMarkerError('');const options={fabricWidth:Number(fabricWidth),margin:2,gap:1,allowRotation:false};const quick=estimateMarkerLayout(pieces.map(piece=>({id:piece.id,width:piece.w,height:piece.h,cutQuantity:Number(cutQuantities[piece.id]??1)})),options);const outlined=pieces.map(piece=>{const cutPath=createOffsetPath(piece.path,Number(pieceSeamAllowances[piece.id]??numericMeasurements.seam));const sampled=samplePiecePolygon({path:cutPath});const xs=sampled.map(p=>p.x),ys=sampled.map(p=>p.y),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);return{id:piece.id,width:piece.w,height:piece.h,cutQuantity:Number(cutQuantities[piece.id]??1),cutOutlinePoints:sampled.map(p=>({x:(p.x-minX)*(piece.w/(maxX-minX||1)),y:(p.y-minY)*(piece.h/(maxY-minY||1)))})}});const outline=estimateMarkerLayoutByOutline(outlined,options);const nesting=nestPatternPolygons(outlined,{fabricWidth:Number(fabricWidth),margin:2,gap:1,allowHalfTurn:true,grainPolicy,printDirection,searchStep:1});setMarkerResult({quick,outline,nesting,mode:markerMode})}catch(error){setMarkerResult(null);setMarkerError(arabicEngineeringError(error.message))}}
+  const calculateMarker = () => {
+    const invalidMeasurements = findInvalidRequiredMeasurements(measurements, REQUIRED_MEASUREMENTS)
+    if (invalidMeasurements.length || Object.keys(measurementErrors).length) {
+      setMarkerResult(null)
+      setMarkerError('لا يمكن حساب توزيع القماش قبل تصحيح المقاسات والقيم التي خرجت عن حدودها المسموح بها. راجع رسائل التحقق بجوار الحقول.')
+      return
+    }
+
+    try {
+      setMarkerError('')
+      const options = { fabricWidth: Number(fabricWidth), margin: 2, gap: 1, allowRotation: false }
+      const quick = estimateMarkerLayout(
+        pieces.map(piece => ({
+          id: piece.id,
+          width: piece.w,
+          height: piece.h,
+          cutQuantity: Number(cutQuantities[piece.id] ?? 1),
+        })),
+        options
+      )
+
+      const outlined = pieces.map(piece => {
+        const cutPath = createOffsetPath(
+          piece.path,
+          Number(pieceSeamAllowances[piece.id] ?? numericMeasurements.seam)
+        )
+        const sampled = samplePiecePolygon({ path: cutPath })
+        const xs = sampled.map(point => point.x)
+        const ys = sampled.map(point => point.y)
+        const minX = Math.min(...xs)
+        const maxX = Math.max(...xs)
+        const minY = Math.min(...ys)
+        const maxY = Math.max(...ys)
+
+        return {
+          id: piece.id,
+          width: piece.w,
+          height: piece.h,
+          cutQuantity: Number(cutQuantities[piece.id] ?? 1),
+          cutOutlinePoints: sampled.map(point => ({
+            x: (point.x - minX) * (piece.w / (maxX - minX || 1)),
+            y: (point.y - minY) * (piece.h / (maxY - minY || 1)),
+          })),
+        }
+      })
+
+      const outline = estimateMarkerLayoutByOutline(outlined, options)
+      const nesting = nestPatternPolygons(outlined, {
+        fabricWidth: Number(fabricWidth),
+        margin: 2,
+        gap: 1,
+        allowHalfTurn: true,
+        grainPolicy,
+        printDirection,
+        searchStep: 1,
+      })
+
+      setMarkerResult({ quick, outline, nesting, mode: markerMode })
+    } catch (error) {
+      setMarkerResult(null)
+      setMarkerError(arabicEngineeringError(error.message))
+    }
+  }
   const gradedPieces=useMemo(()=>[34,36,40,42,44].map(size=>({size,piece:buildPieces(gradeMeasurements(numericMeasurements,size),curveControls).find(piece=>piece.id===selected)})),[numericMeasurements,curveControls,selected])
   const getSnapshot=()=>({measurements,curveControls,pieceSeamAllowances,pathNodes,customPieces})
   const pushMeasurementHistory=snapshot=>{setUndoStack(current=>[...current,snapshot].slice(-60));setRedoStack([])}
