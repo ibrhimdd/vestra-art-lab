@@ -140,7 +140,11 @@ function createProjection(piece, side, fitScale) {
       // The bodice bottom edge must land on the waist landmark, the same line the
       // skirt top edge starts from, or the waist seam is closing a gap the
       // pattern itself created.
-      y = SHOULDER_Y - ny * (SHOULDER_Y - WAIST_Y)
+      // The shoulder slopes down from the neck base towards the arm. A top edge
+      // held flat at SHOULDER_Y stood above the real shoulder all the way to the
+      // armhole and made the bodice read as a carton.
+      const shoulderSlope = 0.062 * Math.pow(Math.abs(nx), 1.6)
+      y = SHOULDER_Y - shoulderSlope * (1 - ny) - ny * (SHOULDER_Y - WAIST_Y)
     } else if (kind === 'skirt') {
       const radius = lerp(waistR, hipR, Math.min(1, ny * 1.5)) + ny * 0.035 * fitScale
       // A full front (or back) panel runs from the centre line to the side seam,
