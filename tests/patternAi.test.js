@@ -41,3 +41,14 @@ test('builds sewing steps only for pattern pieces present in the lab', () => {
   assert.ok(guide.some(step => step.includes('الكم')))
   assert.equal(guide.some(step => step.includes('البنطلون')), false)
 })
+
+test('accepts measurement-only and sewing-only AI responses without generating pattern pieces', () => {
+  const measurementOnly = validateAiPatternProposal({
+    requirePieces: false,
+    pieces: [],
+    measurements: { bust: 94, waist: 76 },
+    requiredMeasurements: ['bust', 'waist'],
+  })
+  assert.equal(measurementOnly.valid, true)
+  assert.deepEqual(measurementOnly.missingMeasurements, [])
+})
