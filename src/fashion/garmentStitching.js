@@ -34,22 +34,52 @@ const sideOf = panel => (panel.side === -1 ? -1 : 1)
 
 // Pair two boundary node lists along the seam direction the row declares:
 // 'same' walks both edges in their own order, 'flip' reverses one side.
-function pairEdges(aNodes, bNodes, run) {
+// Nodes are matched by where they actually sit, not by their position in the
+// list. A drafted edge can cover a different length of the body than the edge it
+// joins (a bodice hem narrower than the skirt it meets), and index-ratio
+// matching then pairs nodes from opposite ends of the seam: that was the 3.9 cm
+// waist gap, a distance between two mismatched points rather than cloth that
+// would not close.
+function pairEdges(aNodes, bNodes, run, aSolver, bSolver) {
   if (!aNodes.length || !bNodes.length) return []
   const orderedB = run === 'flip' ? [...bNodes].reverse() : bNodes
+  const posA = index => (aSolver?.getRestPosition ? aSolver.getRestPosition(index) : null)
+  const posB = index => (bSolver?.getRestPosition ? bSolver.getRestPosition(index) : null)
+  const usable = aNodes.every(node => posA(node.index)) && orderedB.every(node => posB(node.index))
   const pairs = []
-  if (aNodes.length >= orderedB.length) {
-    for (let i = 0; i < aNodes.length; i += 1) {
-      const j = aNodes.length === 1 ? 0 : Math.round(i * (orderedB.length - 1) / (aNodes.length - 1))
-      pairs.push([aNodes[i], orderedB[j]])
+  if (!usable) {
+    if (aNodes.length >= orderedB.length) {
+      for (let i = 0; i < aNodes.length; i += 1) {
+        const j = aNodes.length === 1 ? 0 : Math.round(i * (orderedB.length - 1) / (aNodes.length - 1))
+        pairs.push([aNodes[i], orderedB[j]])
+      }
+    } else {
+      for (let i = 0; i < orderedB.length; i += 1) {
+        const j = orderedB.length === 1 ? 0 : Math.round(i * (aNodes.length - 1) / (orderedB.length - 1))
+        pairs.push([aNodes[j], orderedB[i]])
+      }
     }
-  } else {
-    for (let i = 0; i < orderedB.length; i += 1) {
-      const j = orderedB.length === 1 ? 0 : Math.round(i * (aNodes.length - 1) / (orderedB.length - 1))
-      pairs.push([aNodes[j], orderedB[i]])
-    }
+    return pairs
   }
-  return pairs
+  const distance = (pa, pb) => Math.hypot(pa[0] - pb[0], pa[1] - pb[1], pa[2] - pb[2])
+  const walk = (long, short, posLong, posShort) => {
+    const out = []
+    let cursor = 0
+    for (const node of long) {
+      const here = posLong(node.index)
+      let best = cursor
+      let bestDistance = Infinity
+      for (let k = cursor; k < short.length; k += 1) {
+        const d = distance(here, posShort(short[k].index))
+        if (d < bestDistance) { bestDistance = d; best = k }
+      }
+      out.push([node, short[best]])
+      cursor = best
+    }
+    return out
+  }
+  if (aNodes.length >= orderedB.length) return walk(aNodes, orderedB, posA, posB)
+  return walk(orderedB, aNodes, posB, posA).map(([b, a]) => [a, b])
 }
 
 // Nearest-t ring stitch: every node of the cap edge grabs the closest node of
@@ -94,7 +124,7 @@ export function buildSeamPairs(panels, seams, stats) {
       const bNodes = b.solver.findBoundaryNodes(row.to.edge)
       if (!aNodes.length || !bNodes.length) continue
       const limit = Number(row.to.limit ?? row.from.limit) || 0.18
-      const matched = row.run === 'ring' ? pairRing(aNodes, bNodes, limit) : pairEdges(aNodes, bNodes, row.run)
+      const matched = row.run === 'ring' ? pairRing(aNodes, bNodes, limit) : pairEdges(aNodes, bNodes, row.run, a.solver, b.solver)
       if (stats) stats.push({ label: row.label, from: row.from.piece, to: row.to.piece, edge: row.from.edge, count: matched.length })
       for (const [nodeA, nodeB] of matched) {
         pairs.push({ label: row.label, spec: `${row.from.piece}.${row.from.edge}->${row.to.piece}.${row.to.edge}`, tA: nodeA.t, tB: nodeB.t, a: { solver: a.solver, index: nodeA.index }, b: { solver: b.solver, index: nodeB.index } })
@@ -109,27 +139,36 @@ export function registerSeams(pairs, stiffness = 0.95) {
     const { solver: solverA, index: indexA } = pair.a
     const { solver: solverB, index: indexB } = pair.b
     if (!solverA || !solverB) continue
-    // One waist ring, not two. When a seam has a pinned end and a free end, the
-    // pinned end takes the free end's rest point as its pin target. Otherwise
-    // the two panels hold their own waist landmarks and the gap between them is
-    // permanent no matter what the solver does.
-    const pinnedA = typeof solverA.isPinned === 'function' && solverA.isPinned(indexA)
-    const pinnedB = typeof solverB.isPinned === 'function' && solverB.isPinned(indexB)
-    if (pinnedA !== pinnedB) {
-      const pinnedSolver = pinnedA ? solverA : solverB
-      const pinnedIndex = pinnedA ? indexA : indexB
-      const freeSolver = pinnedA ? solverB : solverA
-      const freeIndex = pinnedA ? indexB : indexA
-      const freeRest = typeof freeSolver.getRestPosition === 'function' ? freeSolver.getRestPosition(freeIndex) : null
-      if (freeRest && typeof pinnedSolver.adoptPinTarget === 'function') {
-        pinnedSolver.adoptPinTarget(pinnedIndex, freeRest)
-      }
-    } else if (pinnedA && pinnedB) {
-      // Two pinned edges that must weld need one landmark, not two. Both ends
-      // adopt the midpoint of their rest points, so the ring is shared.
-      const restA = typeof solverA.getRestPosition === 'function' ? solverA.getRestPosition(indexA) : null
-      const restB = typeof solverB.getRestPosition === 'function' ? solverB.getRestPosition(indexB) : null
-      if (restA && restB) {
+    // One waist ring, not two. A waist seam is a band fixed to one landmark:
+    // both panels' waist rows take the same point (the midpoint of the two rest
+    // points) and both are pinned there. Leaving each panel to pin its own edge
+    // makes the distance between the two landmarks permanent, which is exactly
+    // what the 3.9 cm waist gap was.
+    const specParts = String(pair.spec || '').split('->')
+    const edgeA = specParts[0] ? specParts[0].split('.').pop() : ''
+    const edgeB = specParts[1] ? specParts[1].split('.').pop() : ''
+    const isWaist = /waist|وسط/i.test(pair.label || '') || (edgeA === 'bottom' && edgeB === 'top')
+    const restA = typeof solverA.getRestPosition === 'function' ? solverA.getRestPosition(indexA) : null
+    const restB = typeof solverB.getRestPosition === 'function' ? solverB.getRestPosition(indexB) : null
+    if (isWaist && restA && restB) {
+      const mid = [(restA[0] + restB[0]) / 2, (restA[1] + restB[1]) / 2, (restA[2] + restB[2]) / 2]
+      if (typeof solverA.adoptPinTarget === 'function') solverA.adoptPinTarget(indexA, mid)
+      if (typeof solverB.adoptPinTarget === 'function') solverB.adoptPinTarget(indexB, mid)
+      if (typeof solverA.pinNode === 'function') solverA.pinNode(indexA)
+      if (typeof solverB.pinNode === 'function') solverB.pinNode(indexB)
+    } else {
+      const pinnedA = typeof solverA.isPinned === 'function' && solverA.isPinned(indexA)
+      const pinnedB = typeof solverB.isPinned === 'function' && solverB.isPinned(indexB)
+      if (pinnedA !== pinnedB) {
+        const pinnedSolver = pinnedA ? solverA : solverB
+        const pinnedIndex = pinnedA ? indexA : indexB
+        const freeSolver = pinnedA ? solverB : solverA
+        const freeIndex = pinnedA ? indexB : indexA
+        const freeRest = typeof freeSolver.getRestPosition === 'function' ? freeSolver.getRestPosition(freeIndex) : null
+        if (freeRest && typeof pinnedSolver.adoptPinTarget === 'function') {
+          pinnedSolver.adoptPinTarget(pinnedIndex, freeRest)
+        }
+      } else if (pinnedA && pinnedB && restA && restB) {
         const gap = Math.hypot(restA[0] - restB[0], restA[1] - restB[1], restA[2] - restB[2])
         if (gap > 0.002) {
           const mid = [(restA[0] + restB[0]) / 2, (restA[1] + restB[1]) / 2, (restA[2] + restB[2]) / 2]
