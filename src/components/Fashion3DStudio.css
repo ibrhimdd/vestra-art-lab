@@ -40,3 +40,4 @@
 .fashion-3d-view-controls strong{margin:0;color:#405b3e}
 .fashion-3d-view-controls .fashion-3d-range{margin:0}
 @media(max-width:520px){.fashion-3d-assembly-badge{top:52px;right:8px}.fashion-3d-view-controls{grid-column:auto}}
+.fashion-3d-empty-view{position:absolute;inset:auto 14px 56px 14px;z-index:3;display:grid;gap:6px;padding:14px 16px;border:1px dashed #c9d3c0;border-radius:14px;background:#fffffff2;color:#4d5a4c;text-align:center;pointer-events:none}.fashion-3d-empty-view strong{font-size:14px;color:#3c4a3b}.fashion-3d-empty-view span{font-size:12px;line-height:1.8;color:#6f7a6c}.fashion-3d-empty{display:block;margin-top:8px;padding:8px 10px;border-radius:9px;background:#fdf6e7;color:#8a6a2c;font-size:11px;line-height:1.7}.fashion-3d-options button:disabled{opacity:.55;cursor:not-allowed;border-style:dashed}
