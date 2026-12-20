@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { ContactShadows, OrbitControls } from '@react-three/drei'
-import { BufferGeometry, DataTexture, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, RGBFormat, RepeatWrapping, SRGBColorSpace, Vector2 } from 'three'
+import { BufferGeometry, DataTexture, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, RGBFormat, RepeatWrapping, SRGBColorSpace, ShapeGeometry, Vector2 } from 'three'
 import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js'
 import { createClothSolver } from './clothPhysicsSolver'
 import { createFabricTextureData, fabricPresets } from '../fashion/fabricSimulation'
