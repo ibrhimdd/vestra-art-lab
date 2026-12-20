@@ -424,4 +424,3 @@ export default function Fashion3DStudio({layers=[],designName='',showroomGarment
     </div>
   </section>
 }
- 
