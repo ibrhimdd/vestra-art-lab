@@ -171,11 +171,63 @@ function createProjection(piece, side, fitScale) {
   }
 }
 
+// A drafted outline comes in as a few hundred points of offset polygon, and
+// triangulating it produces slivers: most triangles end up thinner than a
+// millimetre, so a boundary node owns a tiny share of the panel's area and the
+// cloth solver cannot reason about its mass. Simplify the outline to a
+// millimetre or two before triangulation, which is invisible on a garment but
+// turns the mesh into a few hundred clean triangles.
+function simplifyPathData(pathData, tolerance = 0.15) {
+  if (!pathData || typeof document === 'undefined') return pathData
+  try {
+    const probe = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+    probe.setAttribute('d', pathData)
+    const length = probe.getTotalLength()
+    if (!Number.isFinite(length) || length <= 0) return pathData
+    const count = Math.max(12, Math.min(600, Math.ceil(length / 0.4)))
+    const points = []
+    for (let i = 0; i < count; i += 1) {
+      const point = probe.getPointAtLength(length * i / count)
+      points.push([point.x, point.y])
+    }
+    const distanceToSegment = (point, start, end) => {
+      const dx = end[0] - start[0]
+      const dy = end[1] - start[1]
+      const span = dx * dx + dy * dy
+      if (span <= 1e-12) return Math.hypot(point[0] - start[0], point[1] - start[1])
+      const t = Math.max(0, Math.min(1, ((point[0] - start[0]) * dx + (point[1] - start[1]) * dy) / span))
+      return Math.hypot(point[0] - (start[0] + t * dx), point[1] - (start[1] + t * dy))
+    }
+    const simplify = (list, epsilon) => {
+      if (list.length < 3) return list
+      const first = list[0]
+      const last = list[list.length - 1]
+      let index = -1
+      let worst = 0
+      for (let i = 1; i < list.length - 1; i += 1) {
+        const distance = distanceToSegment(list[i], first, last)
+        if (distance > worst) { worst = distance; index = i }
+      }
+      if (worst > epsilon && index > 0) {
+        const left = simplify(list.slice(0, index + 1), epsilon)
+        const right = simplify(list.slice(index), epsilon)
+        return left.slice(0, -1).concat(right)
+      }
+      return [first, last]
+    }
+    const simplified = simplify(points, tolerance)
+    if (simplified.length < 3) return pathData
+    return 'M ' + simplified.map(point => point[0].toFixed(2) + ' ' + point[1].toFixed(2)).join(' L ') + ' Z'
+  } catch (error) {
+    return pathData
+  }
+}
+
 function createPatternGeometry(piece, side, fitScale, options = {}) {
   if (!piece?.path || typeof document === 'undefined') return null
   try {
     const width = Math.max(1, Number(piece.width) || 1), height = Math.max(1, Number(piece.height) || 1)
-    const cutPath = piece.cutPath || piece.path
+    const cutPath = simplifyPathData(piece.cutPath || piece.path)
     const thickness = 0.012
     const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'"><path d="'+cutPath.replace(/"/g,'&quot;')+'" fill="#fff"/></svg>'
     const parsed = new SVGLoader().parse(svg)
