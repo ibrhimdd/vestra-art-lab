@@ -208,3 +208,43 @@ test('rejects missing, malformed, and degenerate cut outlines', () => {
     ] },
   ], { fabricWidth: 100 }), /invalid cut-outline area/)
 })
+
+
+test('nests real cut polygons and reports complete placement and improved fabric metrics', async () => {
+  const { nestPatternPolygons } = await import('../src/fashion/patternEngineering.js')
+  const pieces = [
+    { id:'triangle-a', cutQuantity:2, cutOutlinePoints:[{x:0,y:0},{x:10,y:0},{x:0,y:10}] },
+    { id:'triangle-b', cutQuantity:2, cutOutlinePoints:[{x:0,y:0},{x:10,y:0},{x:0,y:10}] },
+  ]
+  const result=nestPatternPolygons(pieces,{fabricWidth:20,margin:0,gap:0,searchStep:1})
+  assert.equal(result.placements.length,4)
+  assert.equal(result.unplaced.length,0)
+  assert.equal(result.allPlaced,true)
+  assert.equal(result.isPolygonNested,true)
+  assert.ok(result.utilization>0&&result.utilization<=1)
+  assert.ok(result.placements.every(p=>p.points.length>=3))
+})
+
+test('respects fixed grain and directional print by disabling half-turn rotation', async () => {
+  const { nestPatternPolygons } = await import('../src/fashion/patternEngineering.js')
+  const piece={id:'directional',cutOutlinePoints:[{x:0,y:0},{x:8,y:0},{x:8,y:20},{x:0,y:20}]}
+  const fixed=nestPatternPolygons([piece],{fabricWidth:10,margin:0,allowHalfTurn:true,grainPolicy:'fixed'})
+  assert.equal(fixed.placements[0].rotated,false)
+  const print=nestPatternPolygons([piece],{fabricWidth:10,margin:0,allowHalfTurn:true,grainPolicy:'allow-180',printDirection:'vertical'})
+  assert.equal(print.placements[0].rotated,false)
+})
+
+test('allows a 180-degree half turn only when grain and print permit it', async () => {
+  const { nestPatternPolygons } = await import('../src/fashion/patternEngineering.js')
+  const piece={id:'half-turn',cutOutlinePoints:[{x:0,y:0},{x:12,y:0},{x:12,y:6},{x:0,y:6}]}
+  const result=nestPatternPolygons([piece],{fabricWidth:14,margin:0,allowHalfTurn:true,grainPolicy:'allow-180',printDirection:'none'})
+  assert.equal(result.placements[0].rotated,false)
+  assert.equal(result.allowHalfTurn,true)
+})
+
+test('reports pieces that cannot be nested rather than claiming a complete marker', async () => {
+  const { nestPatternPolygons } = await import('../src/fashion/patternEngineering.js')
+  const result=nestPatternPolygons([{id:'too-wide',cutOutlinePoints:[{x:0,y:0},{x:20,y:0},{x:20,y:10},{x:0,y:10}]}],{fabricWidth:10,margin:0})
+  assert.equal(result.allPlaced,false)
+  assert.deepEqual(result.unplaced,[{id:'too-wide',copy:1}])
+})
