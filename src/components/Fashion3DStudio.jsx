@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { ContactShadows, OrbitControls } from '@react-three/drei'
-import { BufferGeometry, DoubleSide, Float32BufferAttribute, ShapeGeometry, Vector2 } from 'three'
+import { BufferGeometry, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, Vector2 } from 'three'
 import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js'
 import { createClothSolver } from './clothPhysicsSolver'
 import { getFashionPatternPieces } from '../fashion/fashionPatternSchema'
@@ -135,11 +135,15 @@ function createPatternGeometry(piece, side, fitScale) {
   if (!piece?.path || typeof document === 'undefined') return null
   try {
     const width = Math.max(1, Number(piece.width) || 1), height = Math.max(1, Number(piece.height) || 1)
-    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'"><path d="'+piece.path.replace(/"/g,'&quot;')+'" fill="#fff"/></svg>'
+    const cutPath = piece.cutPath || piece.path
+    const thickness = 0.012
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'"><path d="'+cutPath.replace(/"/g,'&quot;')+'" fill="#fff"/></svg>'
     const parsed = new SVGLoader().parse(svg)
     const shapes = parsed.paths.flatMap(path => path.toShapes(true))
     if (!shapes.length) return null
-    const raw = new ShapeGeometry(shapes, 24)
+    // Extrude the real cut outline into a thin, closed fabric panel. The
+    // original sewing outline remains available for stitch and dart overlays.
+    const raw = new ExtrudeGeometry(shapes, { depth: thickness, bevelEnabled: false, curveSegments: 24, steps: 1 })
     raw.computeBoundingBox()
     const bounds = raw.boundingBox
     const minX=bounds.min.x,maxX=bounds.max.x,minY=bounds.min.y,maxY=bounds.max.y
@@ -153,9 +157,11 @@ function createPatternGeometry(piece, side, fitScale) {
       const sourceX=positions.getX(i),sourceY=positions.getY(i)
       const nx=clamp((sourceX-minX)/spanX,0,1)
       const ny=clamp(maxY<=0?(maxY-sourceY)/spanY:(sourceY-minY)/spanY,0,1)
-      const point=projection(nx,ny)
+      const sourceZ=positions.getZ(i)
+      const point=projection(nx,ny,sourceZ-thickness/2)
       positions.setXYZ(i,point[0],point[1],point[2])
-      uvs.push(nx,ny)
+      // Keep the two extruded faces distinct in the cloth solver's UV weld map.
+      uvs.push(nx,ny+(sourceZ/thickness)*0.002)
     }
     positions.needsUpdate=true
     dense.setAttribute('aPatternUv',new Float32BufferAttribute(uvs,2))
@@ -170,12 +176,12 @@ function createPatternGeometry(piece, side, fitScale) {
   }
 }
 
-function createPathLine(pathData, piece, side, fitScale, inset = 1) {
+function createPathLine(pathData, piece, side, fitScale, inset = 1, referencePath = piece.path) {
   if (!pathData) return null
   try {
     const width=Math.max(1,Number(piece.width)||1),height=Math.max(1,Number(piece.height)||1)
     const svgForPath=d=>'<svg xmlns="http://www.w3.org/2000/svg" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'"><path d="'+d.replace(/"/g,'&quot;')+'" fill="none" stroke="#000"/></svg>'
-    const reference= new SVGLoader().parse(svgForPath(piece.path))
+    const reference= new SVGLoader().parse(svgForPath(referencePath))
     const referencePoints=reference.paths.flatMap(path=>path.subPaths.flatMap(subPath=>subPath.getPoints(48)))
     const parsed=new SVGLoader().parse(svgForPath(pathData))
     const subPaths=parsed.paths.flatMap(path=>path.subPaths.map(subPath=>subPath.getPoints(48))).filter(points=>points.length>1)
@@ -225,9 +231,10 @@ function PatternLine({ geometry, color, dashed = false, width = 1 }) {
 function PatternPanel({ piece, side, color, roughness, fitScale, drape, showDarts, showStitches, showAllowance, fabricPreset, windStrength }) {
   const meshRef=useRef(null)
   const seamRatio=clamp((Number(piece.measurements?.seam)||1.5)/Math.max(20,Math.min(piece.width,piece.height)),0.015,0.075)
-  const geometry=useMemo(()=>createPatternGeometry(piece,side,fitScale),[piece.path,piece.width,piece.height,piece.kind,piece.pieceId,fitScale,side])
+  const geometry=useMemo(()=>createPatternGeometry(piece,side,fitScale),[piece.path,piece.cutPath,piece.width,piece.height,piece.kind,piece.pieceId,fitScale,side])
   const solver=useMemo(()=>createClothSolver(geometry,piece.kind,piece.measurements,fitScale,side),[geometry,piece.kind,piece.measurements,fitScale])
-  const cutLine=useMemo(()=>createPathLine(piece.path,piece,side,fitScale,1),[piece.path,piece.width,piece.height,piece.kind,piece.pieceId,fitScale,side])
+  const cutPath=piece.cutPath||piece.path
+  const cutLine=useMemo(()=>createPathLine(cutPath,piece,side,fitScale,1,cutPath),[cutPath,piece.width,piece.height,piece.kind,piece.pieceId,fitScale,side])
   const stitchLine=useMemo(()=>createPathLine(piece.path,piece,side,fitScale,1-seamRatio),[piece.path,piece.width,piece.height,piece.kind,piece.pieceId,piece.measurements?.seam,fitScale,side,seamRatio])
   const allowanceLine=useMemo(()=>createPathLine(piece.path,piece,side,fitScale,1+seamRatio),[piece.path,piece.width,piece.height,piece.kind,piece.pieceId,piece.measurements?.seam,fitScale,side,seamRatio])
   const dartLines=useMemo(()=>showDarts?(piece.darts||[]).map(dart=>createPathLine(dart.d,piece,side,fitScale,1)):[],[piece.darts,piece.kind,piece.width,piece.height,piece.pieceId,fitScale,side,showDarts])
