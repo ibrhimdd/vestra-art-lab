@@ -141,11 +141,10 @@ export function nestPatternPolygons(pieces = [], options = {}) {
             if(cb.maxX<bb.minX-gap-1e-7||bb.maxX<cb.minX-gap-1e-7||cb.maxY<bb.minY-gap-1e-7||bb.maxY<cb.minY-gap-1e-7)continue
             if(polygonsOverlap(candidate,other.points)||polygonDistance(candidate,other.points)<gap-1e-7){collision=true;break}
           }
-          if(!collision){best={id:item.id,copy:item.copy,x,y,width:w,height:h,rotated,points:candidate,bounds:{minX:x,maxX:x+w,minY:y,maxY:y+h}};break}
+          if(!collision){if(!best||y<best.y-1e-7||(Math.abs(y-best.y)<=1e-7&&x<best.x-1e-7))best={id:item.id,copy:item.copy,x,y,width:w,height:h,rotated,points:candidate,bounds:{minX:x,maxX:x+w,minY:y,maxY:y+h}};break}
         }
         if(best)break
       }
-      if(best)break
     }
     if(best)placed.push(best);else unplaced.push({id:item.id,copy:item.copy})
   }
