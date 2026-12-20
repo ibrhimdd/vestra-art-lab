@@ -4,6 +4,7 @@ import { ContactShadows, OrbitControls } from '@react-three/drei'
 import { BufferGeometry, DataTexture, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, RGBAFormat, RepeatWrapping, SRGBColorSpace, ShapeGeometry, Vector2 } from 'three'
 import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js'
 import { createClothSolver } from './clothPhysicsSolver'
+import { applyStitching, buildSeamPairs } from '../fashion/garmentStitching.js'
 import { createFabricTextureData, fabricPresets } from '../fashion/fabricSimulation'
 import { getFashionPatternPieces } from '../fashion/fashionPatternSchema'
 import { buildGarmentAssembly, getAssemblySummary } from '../fashion/garmentAssembly.js'
@@ -224,8 +225,9 @@ function PatternLine({ geometry, color, dashed = false, width = 1 }) {
   </line>
 }
 
-function PatternPanel({ piece, side, color, roughness, fitScale, drape, showDarts, showStitches, showAllowance, fabricPreset, windStrength }) {
+function PatternPanel({ piece, side, color, roughness, fitScale, drape, showDarts, showStitches, showAllowance, fabricPreset, windStrength, onSolver }) {
   const meshRef=useRef(null)
+  const reportedSolverRef=useRef(null)
   const fabricTexture=useMemo(()=>{
     const texture=new DataTexture(createFabricTextureData(fabricPreset.id),64,64,RGBAFormat)
     texture.wrapS=RepeatWrapping
@@ -239,6 +241,7 @@ function PatternPanel({ piece, side, color, roughness, fitScale, drape, showDart
   const shellGeometry=useMemo(()=>createPatternGeometry(piece,side,fitScale),[piece.path,piece.cutPath,piece.width,piece.height,piece.kind,piece.pieceId,fitScale,side])
   const sheetGeometry=useMemo(()=>createPatternGeometry(piece,side,fitScale,{sheet:true}),[piece.path,piece.cutPath,piece.width,piece.height,piece.kind,piece.pieceId,fitScale,side])
   const solver=useMemo(()=>createClothSolver(sheetGeometry,piece.kind,piece.measurements,fitScale,side),[sheetGeometry,piece.kind,piece.measurements,fitScale])
+  useEffect(()=>{if(solver&&reportedSolverRef.current!==solver){reportedSolverRef.current=solver;onSolver?.({pieceId:piece.pieceId||piece.id,kind:piece.kind,solver})}},[solver,onSolver,piece.pieceId,piece.id,piece.kind])
   const geometry=drape?sheetGeometry:shellGeometry
   const cutPath=piece.cutPath||piece.path
   const cutLine=useMemo(()=>createPathLine(cutPath,piece,side,fitScale,1,cutPath),[cutPath,piece.width,piece.height,piece.kind,piece.pieceId,fitScale,side])
@@ -264,18 +267,36 @@ function PatternPanel({ piece, side, color, roughness, fitScale, drape, showDart
   </group>
 }
 
+function SeamStitcher({ registry, joins, enabled, panelCount }) {
+  const pairs=useMemo(()=>buildSeamPairs(registry.current,joins),[joins,panelCount,registry])
+  useFrame(()=>{
+    if(enabled&&pairs.length)applyStitching(pairs)
+  })
+  return null
+}
+
 function PatternGarment({ pieces, assembly, color, roughness, fitScale, drape, showDarts, showStitches, showAllowance, fabricPreset, windStrength }) {
+  const registry=useRef([])
+  const [panelCount,setPanelCount]=useState(0)
+  const joins=assembly?.groups?.flatMap(g=>g.joins)||[]
   if(!pieces?.length)return null
+  const onSolver=entry=>{
+    if(!registry.current.some(p=>p.pieceId===entry.pieceId&&p.solver===entry.solver)){
+      registry.current.push(entry)
+      setPanelCount(registry.current.length)
+    }
+  }
   const groups=assembly?.groups?.length
     ? assembly.groups.map(group=>({id:group.id,pieces:group.pieceIds.map(id=>pieces.find(piece=>(piece.pieceId||piece.id)===id)).filter(Boolean)}))
     : [{id:'legacy-panels',pieces}]
   const renderPiece=piece=>{
     const id=piece.pieceId||piece.id||''
     const sides=piece.kind==='sleeve'||piece.kind==='trouser'||piece.kind==='bodice'||piece.kind==='skirt'?[-1,1]:[1]
-    return sides.map(side=><PatternPanel key={id+'-'+side} piece={piece} side={side} color={color} roughness={roughness} fitScale={fitScale} drape={drape} showDarts={showDarts} showStitches={showStitches} showAllowance={showAllowance} fabricPreset={fabricPreset} windStrength={windStrength}/>)
+    return sides.map(side=><PatternPanel key={id+'-'+side} piece={piece} side={side} color={color} roughness={roughness} fitScale={fitScale} drape={drape} showDarts={showDarts} showStitches={showStitches} showAllowance={showAllowance} fabricPreset={fabricPreset} windStrength={windStrength} onSolver={onSolver}/>)
   }
   return <group>{groups.map(group=><group key={group.id}>{group.pieces.map(renderPiece)}</group>)}
     {assembly?.ungroupedPieceIds?.length>0&&<group>{assembly.ungroupedPieceIds.map(id=>pieces.find(piece=>(piece.pieceId||piece.id)===id)).filter(Boolean).map(renderPiece)}</group>}
+    <SeamStitcher registry={registry} joins={joins} enabled={drape} panelCount={panelCount}/>
   </group>
 }
 

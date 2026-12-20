@@ -237,6 +237,21 @@ export function createClothSolver(geometry, kind = 'bodice', measurements = {}, 
     step,
     reset,
     writeToGeometry,
+    getNodePosition(index) { return nodes[index]?.position },
+    isPinned(index) { return Boolean(nodes[index]?.pinned) },
+    getNodeCount() { return nodes.length },
+    findBoundaryNodes(edge, tolerance = 0.03) {
+      const matches = []
+      for (let index = 0; index < nodes.length; index += 1) {
+        const [u, v] = nodes[index].uv
+        if (edge === 'left' && u <= tolerance) matches.push({ index, t: v })
+        else if (edge === 'right' && u >= 1 - tolerance) matches.push({ index, t: v })
+        else if (edge === 'top' && v <= tolerance) matches.push({ index, t: u })
+        else if (edge === 'bottom' && v >= 1 - tolerance) matches.push({ index, t: u })
+      }
+      return matches.sort((a, b) => a.t - b.t)
+    },
+    commit() { writeToGeometry() },
     dispose() { disposed = true },
     get nodeCount() { return nodes.length },
     get constraintCount() { return constraints.length }
