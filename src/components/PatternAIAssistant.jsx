@@ -50,7 +50,7 @@ export default function PatternAIAssistant({ user, measurements, pieces, onApply
       setError('سجّل الدخول أولاً لاستخدام مساعد الباترون.')
       return
     }
-    if (!brief.trim() && !imageData && action !== 'sewing' && action !== 'measurements') {
+    if (!brief.trim() && !imageData && action !== 'sewing' && action !== 'measurements' && action !== 'fabric') {
       setError('اكتب وصف التصميم أو أرفق صورة له.')
       return
     }
