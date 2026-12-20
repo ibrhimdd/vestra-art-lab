@@ -4,7 +4,7 @@ import { ContactShadows, OrbitControls, useGLTF } from '@react-three/drei'
 import { Box3, BufferGeometry, DataTexture, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, MeshStandardMaterial, RGBAFormat, RepeatWrapping, SRGBColorSpace, ShapeGeometry, Vector2, Vector3 } from 'three'
 import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js'
 import { createClothSolver } from './clothPhysicsSolver'
-import { applyStitching, buildSeamPairs } from '../fashion/garmentStitching.js'
+import { buildSeamPairs, registerSeams } from '../fashion/garmentStitching.js'
 import { createFabricTextureData, fabricPresets } from '../fashion/fabricSimulation'
 import { getFashionPatternPieces } from '../fashion/fashionPatternSchema'
 import { buildGarmentAssembly, getAssemblySummary } from '../fashion/garmentAssembly.js'
@@ -300,10 +300,15 @@ function PatternPanel({ piece, side, color, roughness, fitScale, drape, showDart
 }
 
 function SeamStitcher({ registry, joins, enabled, panelCount }) {
-  const pairs=useMemo(()=>buildSeamPairs(registry.current,joins),[joins,panelCount,registry])
-  useFrame(()=>{
-    if(enabled&&pairs.length)applyStitching(pairs)
-  })
+  const registered=useRef(false)
+  useEffect(()=>{
+    if(registered.current||!panelCount)return
+    const pairs=buildSeamPairs(registry.current,joins)
+    if(!pairs.length)return
+    registerSeams(pairs)
+    registered.current=true
+  },[joins,panelCount])
+  useEffect(()=>{registered.current=false},[panelCount,joins])
   return null
 }
 
