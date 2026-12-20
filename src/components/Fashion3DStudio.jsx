@@ -8,7 +8,6 @@ import { applyStitching, buildSeamPairs } from '../fashion/garmentStitching.js'
 import { createFabricTextureData, fabricPresets } from '../fashion/fabricSimulation'
 import { getFashionPatternPieces } from '../fashion/fashionPatternSchema'
 import { buildGarmentAssembly, getAssemblySummary } from '../fashion/garmentAssembly.js'
-import bodyAssetUrl from '../../female-mannequin.glb?url'
 import './Fashion3DStudio.css'
 
 const garmentOptions = [
@@ -22,6 +21,7 @@ const lerp = (a, b, t) => a + (b - a) * t
 // Real anatomical mannequin (CC0 GLB, see public/models). Landmarks are metres
 // from the floor for a 1.72 m figure and drive both the body and the garment.
 const BODY_HEIGHT = 1.72
+const BODY_ASSET = '/models/female-mannequin.glb'
 
 const SHOULDER_Y = 1.44
 const WAIST_Y = 1.03
@@ -31,7 +31,7 @@ const ARM_DROP = 0.055
 const LEG_X = 0.085
 
 function Mannequin({ showBody }) {
-  const { scene } = useGLTF(bodyAssetUrl)
+  const { scene } = useGLTF(BODY_ASSET)
   const body = useMemo(() => {
     const clone = scene.clone(true)
     const material = new MeshStandardMaterial({ color: '#e3cfbf', roughness: 0.82, metalness: 0 })
@@ -58,7 +58,7 @@ function Mannequin({ showBody }) {
   }, [scene])
   return <primitive object={body.object} scale={body.scale} position={body.position} visible={showBody} />
 }
-useGLTF.preload(bodyAssetUrl)
+useGLTF.preload(BODY_ASSET)
 
 function subdivideGeometry(source, levels = 2) {
   let geometry = source.toNonIndexed()
@@ -77,6 +77,37 @@ function subdivideGeometry(source, levels = 2) {
     geometry = next
   }
   return geometry
+}
+
+
+// Non-indexed geometry gives every triangle its own flat normals, which reads as
+// a hard-edged polygon sheet. Average the normals of coincident vertices so the
+// panels shade as continuous cloth while the solver keeps its unindexed layout.
+function smoothNormals(geometry) {
+  const positions = geometry.attributes.position
+  const normals = geometry.attributes.normal
+  if (!positions || !normals) return
+  const buckets = new Map()
+  const key = index => `${Math.round(positions.getX(index) * 5000)}:${Math.round(positions.getY(index) * 5000)}:${Math.round(positions.getZ(index) * 5000)}`
+  for (let index = 0; index < positions.count; index += 1) {
+    const bucketKey = key(index)
+    const bucket = buckets.get(bucketKey)
+    if (bucket) {
+      bucket.x += normals.getX(index)
+      bucket.y += normals.getY(index)
+      bucket.z += normals.getZ(index)
+      bucket.count += 1
+    } else {
+      buckets.set(bucketKey, { x: normals.getX(index), y: normals.getY(index), z: normals.getZ(index), count: 1 })
+    }
+  }
+  for (let index = 0; index < positions.count; index += 1) {
+    const bucket = buckets.get(key(index))
+    if (!bucket) continue
+    const length = Math.hypot(bucket.x, bucket.y, bucket.z) || 1
+    normals.setXYZ(index, bucket.x / length, bucket.y / length, bucket.z / length)
+  }
+  normals.needsUpdate = true
 }
 
 function createProjection(piece, side, fitScale) {
@@ -161,6 +192,7 @@ function createPatternGeometry(piece, side, fitScale, options = {}) {
     dense.setAttribute('aPatternUv',new Float32BufferAttribute(patternUvs,2))
     dense.setAttribute('uv',new Float32BufferAttribute(textureUvs,2))
     dense.computeVertexNormals()
+    if(options.sheet === true) smoothNormals(dense)
     dense.computeBoundingSphere()
     dense.userData.basePositions=new Float32Array(positions.array)
     dense.userData.face=piece.pieceId?.includes('back')?-1:1
@@ -258,10 +290,10 @@ function PatternPanel({ piece, side, color, roughness, fitScale, drape, showDart
     <mesh ref={meshRef} geometry={geometry} castShadow receiveShadow renderOrder={4}>
       <meshPhysicalMaterial color={color} map={fabricTexture} roughness={clamp(fabricPreset.roughness+(roughness-0.78)*0.35,0.12,1)} metalness={0.01} sheen={fabricPreset.sheen} sheenRoughness={fabricPreset.sheenRoughness} sheenColor={fabricPreset.sheenColor} side={DoubleSide} />
     </mesh>
-    {!drape&&showAllowance&&<PatternLine geometry={allowanceLine} color="#6d9276" dashed />}
-    {!drape&&<PatternLine geometry={cutLine} color="#273b32" width={1.5} />}
-    {!drape&&showStitches&&<PatternLine geometry={stitchLine} color="#f3c88b" dashed />}
-    {!drape&&showDarts&&dartLines.map((line,index)=><PatternLine key={index} geometry={line} color="#c27655" dashed />)}
+    {!drape&&showAllowance&&<PatternLine geometry={allowanceLine} color="#9fb3a6" dashed />}
+    
+    {!drape&&showStitches&&<PatternLine geometry={stitchLine} color="#d8cbb4" dashed />}
+    {!drape&&showDarts&&dartLines.map((line,index)=><PatternLine key={index} geometry={line} color="#c9b6a4" dashed />)}
   </group>
 }
 
@@ -334,7 +366,7 @@ function AssemblySeamGuides({joins,measurements,fitScale}){
   const geometry=useMemo(()=>createAssemblyGuideGeometry(joins,measurements,fitScale),[joins,measurements,fitScale])
   useEffect(()=>()=>geometry?.dispose(),[geometry])
   if(!geometry)return null
-  return <lineSegments geometry={geometry} renderOrder={8}><lineBasicMaterial color="#d7a46b" transparent opacity={.9} depthWrite={false}/></lineSegments>
+  return <lineSegments geometry={geometry} renderOrder={8}><lineBasicMaterial color="#c9b9a6" transparent opacity={0.4} depthWrite={false}/></lineSegments>
 }
 
 function CameraAim({zoom=1}){const {camera}=useThree();useEffect(()=>{camera.position.set(2.6/zoom,1.7/zoom,3.4/zoom);camera.lookAt(0,0.95,0);camera.updateProjectionMatrix()},[camera,zoom]);return null}
