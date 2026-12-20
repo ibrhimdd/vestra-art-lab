@@ -72,3 +72,9 @@ test('normalizes AI fabric recommendations and keeps grain and print directions 
   assert.notEqual(result.fabric.grainDirection, result.fabric.printDirection)
   assert.equal(result.fabric.cautions.length, 1)
 })
+
+test('requires a fabric type and grain direction when the task requests fabric advice', () => {
+  const missing = validateAiPatternProposal({ requirePieces: false, requireFabric: true, pieces: [] })
+  assert.equal(missing.valid, false)
+  assert.ok(missing.errors.some(error => error.includes('توصية القماش')))
+})
