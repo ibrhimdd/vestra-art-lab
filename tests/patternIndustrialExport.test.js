@@ -31,3 +31,10 @@ test('A4 and centimeter scale are fixed for 1:1 output', () => {
   assert.equal(A4.height, 29.7)
   assert.ok(Math.abs(CM_TO_PT - 28.3464567) < 0.00001)
 })
+
+test('Arabic piece names remain intact for PDF report rendering', () => {
+  const report = buildSewingPreparation([{ id: 'front', name: 'صدر أمامي', w: 20, h: 30 }])
+  assert.equal(report.pieces[0].name, 'صدر أمامي')
+  assert.ok(report.title.includes('ورقة تجهيز الخياطة'))
+  assert.ok(report.steps.at(-1).includes('التشطيب'))
+})
