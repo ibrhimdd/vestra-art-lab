@@ -141,9 +141,11 @@ function createProjection(piece, side, fitScale) {
       y = WAIST_Y - ny * heightM
     } else if (kind === 'sleeve') {
       const wrap = nx * Math.PI * 2
-      const tubeR = (0.062 + ny * 0.012) * fitScale
+      const taper = 1 - ny * 0.28
+      const cap = ny < 0.02 ? 0.55 : 1
+      const tubeR = 0.072 * taper * cap * fitScale
       x = side * (ARM_X + ny * ARM_DROP) * fitScale + Math.sin(wrap) * tubeR
-      y = SHOULDER_Y - 0.045 - ny * heightM
+      y = SHOULDER_Y - 0.03 - ny * heightM
       z = Math.cos(wrap) * tubeR + face * lift
     } else {
       const wrap = (nx - 0.5) * Math.PI
@@ -321,7 +323,7 @@ function PatternGarment({ pieces, assembly, color, roughness, fitScale, drape, s
     : [{id:'legacy-panels',pieces}]
   const renderPiece=piece=>{
     const id=piece.pieceId||piece.id||''
-    const sides=piece.kind==='sleeve'||piece.kind==='trouser'||piece.kind==='bodice'||piece.kind==='skirt'?[-1,1]:[1]
+    const sides=piece.kind==='sleeve'?[-1,1]:[1]
     return sides.map(side=><PatternPanel key={id+'-'+side} piece={piece} side={side} color={color} roughness={roughness} fitScale={fitScale} drape={drape} showDarts={showDarts} showStitches={showStitches} showAllowance={showAllowance} fabricPreset={fabricPreset} windStrength={windStrength} onSolver={onSolver}/>)
   }
   return <group>{groups.map(group=><group key={group.id}>{group.pieces.map(renderPiece)}</group>)}
