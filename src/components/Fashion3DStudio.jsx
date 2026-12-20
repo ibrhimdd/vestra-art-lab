@@ -1,3 +1,4 @@
+// 3D fitting room: pattern pieces projected onto the body and stitched by the seam table.
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { ContactShadows, OrbitControls, useGLTF } from '@react-three/drei'
