@@ -219,7 +219,7 @@ export default async function handler(req, res) {
       if (response.ok) {
         const answer = result.choices?.[0]?.message?.content
         if (payload.mode === 'pattern') {
-          const rawJson = typeof answer === 'string' ? answer.trim().replace(/^\`\`\`(?:json)?\\s*/i, '').replace(/\\s*\`\`\`$/, '') : ''
+          const rawJson = typeof answer === 'string' ? answer.trim() : ''
           let proposal
           try { proposal = rawJson ? JSON.parse(rawJson) : null } catch { proposal = null }
           if (!proposal || typeof proposal !== 'object') {
