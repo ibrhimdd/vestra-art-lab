@@ -1,3 +1,4 @@
+// Position-based cloth solver: structural, shear and bend springs over the pattern's UV lattice.
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
 // Body landmarks in metres, shared with the studio so the cloth collides with
 // the figure that is actually drawn.
