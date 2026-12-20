@@ -395,7 +395,7 @@ export default function PatternDraftingStudio({onSendToCanvas, user, onNotice}) 
       const available=buildPieces(nextBase,curveControls)
       const selectedPieces=validated.pieces.map(item=>{
         const source=available.find(piece=>piece.id===item.id)
-        return source?{...source,cutQuantity:item.quantity}:null
+        return source?{...source,cutQuantity:item.quantity,cutOnFold:item.cutOnFold}:null
       }).filter(Boolean)
       if(!selectedPieces.length){setMarkerError('لم أتمكن من مطابقة القطع المقترحة مع قوالب المعمل الحالية.');return}
       setCustomPieces(selectedPieces)
