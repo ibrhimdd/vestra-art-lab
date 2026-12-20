@@ -123,7 +123,7 @@ function createProjection(piece, side, fitScale) {
   const widthM = Math.max(1, Number(piece.width ?? piece.w) || 1) / 100
   const heightM = Math.max(1, Number(piece.height ?? piece.h) || 1) / 100
   // The scanned body is elliptical: wider across the shoulders/hips than it is deep.
-  const across = (radius) => radius * 1.24
+  const across = (radius, ease = 1.24) => radius * ease
   const depth = (radius) => radius * 0.94
   return (nx, ny, lift = 0) => {
     let x = 0, y = 0, z = 0
@@ -132,8 +132,15 @@ function createProjection(piece, side, fitScale) {
       // A full front (or back) panel runs from the centre line to the side seam,
       // so its outer edge must land exactly on the side of the body. Letting the
       // drafted width shrink the wrap left a gap at every side seam.
+      // The arm hangs close to the torso on this mannequin, so a bodice carrying
+      // 24% ease at the armpit had its side seam sitting inside the arm and the
+      // arm cut straight through the dress. The scanned body is a static mesh
+      // with no skeleton, so the arm cannot be posed away from it: keep the
+      // bodice close to the body under the arm (about 7% ease) and let the ease
+      // return to the old value by the waist, so the skirt seam still matches.
+      const ease = lerp(1.07, 1.24, clamp(ny / 0.45, 0, 1))
       const angle = nx * (Math.PI / 2)
-      x = side * Math.sin(angle) * across(radius)
+      x = side * Math.sin(angle) * across(radius, ease)
       // The thickness offset that keeps the front and back sheets apart has to
       // fade to zero at the side seam, or the two sheets can never meet there.
       z = face * (Math.cos(angle) * (depth(radius) + 0.014 + lift))
