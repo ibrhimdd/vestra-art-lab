@@ -37,12 +37,14 @@ export function buildSeamPairs(panels, joins) {
     const front = entriesFor(entries, 'front')
     const back = entriesFor(entries, 'back')
     pairs.push(...pairMatchingInstances(front, back, 'right', 'right', false))
+    pairs.push(...pairMatchingInstances(front, back, 'left', 'left', false))
   }
 
   if (activeJoins.includes('skirt-side-seams')) {
     const front = entriesFor(entries, 'skirt-front')
     const back = entriesFor(entries, 'skirt-back')
     pairs.push(...pairMatchingInstances(front, back, 'right', 'right', false))
+    pairs.push(...pairMatchingInstances(front, back, 'left', 'left', false))
   }
 
   if (activeJoins.includes('bodice-skirt-waist')) {
@@ -84,6 +86,7 @@ export function buildSeamPairs(panels, joins) {
     const front = entriesFor(entries, 'trouser-front')
     const back = entriesFor(entries, 'trouser-back')
     pairs.push(...pairMatchingInstances(front, back, 'right', 'right', false))
+    pairs.push(...pairMatchingInstances(front, back, 'left', 'left', false))
   }
 
   return pairs
