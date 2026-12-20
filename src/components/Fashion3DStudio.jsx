@@ -134,7 +134,9 @@ function createProjection(piece, side, fitScale) {
       // drafted width shrink the wrap left a gap at every side seam.
       const angle = nx * (Math.PI / 2)
       x = side * Math.sin(angle) * across(radius)
-      z = face * (Math.cos(angle) * depth(radius) + 0.014 + lift)
+      // The thickness offset that keeps the front and back sheets apart has to
+      // fade to zero at the side seam, or the two sheets can never meet there.
+      z = face * (Math.cos(angle) * (depth(radius) + 0.014 + lift))
       // The bodice bottom edge must land on the waist landmark, the same line the
       // skirt top edge starts from, or the waist seam is closing a gap the
       // pattern itself created.
@@ -146,7 +148,9 @@ function createProjection(piece, side, fitScale) {
       // drafted width shrink the wrap left a gap at every side seam.
       const angle = nx * (Math.PI / 2)
       x = side * Math.sin(angle) * across(radius)
-      z = face * (Math.cos(angle) * depth(radius) + 0.014 + lift)
+      // The thickness offset that keeps the front and back sheets apart has to
+      // fade to zero at the side seam, or the two sheets can never meet there.
+      z = face * (Math.cos(angle) * (depth(radius) + 0.014 + lift))
       y = WAIST_Y - ny * heightM
     } else if (kind === 'sleeve') {
       const wrap = nx * Math.PI * 2
@@ -371,7 +375,7 @@ function SeamStitcher({ registry, seams, panelVersion }) {
     }
     registerSeams(pairs)
     registeredFor.current=key
-    if(typeof window!=='undefined'){window.__seamPairs=pairs.length;window.__seamPanels=registry.current.length;window.__seamPairList=pairs;window.__seamStats=stats;window.__seamSolvers=registry.current.map(panel=>({piece:panel.pieceId,side:panel.side,seams:panel.solver?.seamCount??-1,nodes:panel.solver?.getNodeCount?.()??-1}))}
+    if(typeof window!=='undefined'){window.__seamPairs=pairs.length;window.__seamPanels=registry.current.length;window.__seamPairList=pairs;window.__seamSolvers=registry.current.map(panel=>({piece:panel.pieceId,side:panel.side,seams:panel.solver?.seamCount??-1,nodes:panel.solver?.getNodeCount?.()??-1}))}
   },[seams,panelVersion])
   return null
 }

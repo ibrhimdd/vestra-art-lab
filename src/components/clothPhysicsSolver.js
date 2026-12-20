@@ -173,7 +173,7 @@ export function createClothSolver(geometry, kind = 'bodice', measurements = {}, 
     const substeps = 2
     const dt = frameDelta / substeps
     const gravityStep = -9.81 * gravity * dt * dt
-    const iterations = 5
+    const iterations = 8
 
     for (let substep = 0; substep < substeps; substep += 1) {
       for (let i = 0; i < nodes.length; i += 1) {
@@ -300,6 +300,9 @@ export function createClothSolver(geometry, kind = 'bodice', measurements = {}, 
     },
     clearSeams() { seams.length = 0 },
     get seamCount() { return seams.length },
+    hasSeam(index, otherSolver, otherIndex) {
+      return seams.some(seam => seam.index === index && seam.solver === otherSolver && seam.otherIndex === otherIndex)
+    },
     dispose() { disposed = true },
     get nodeCount() { return nodes.length },
     get constraintCount() { return constraints.length }
