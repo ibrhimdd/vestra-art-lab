@@ -308,7 +308,17 @@ function createPatternGeometry(piece, side, fitScale, options = {}) {
       let nx=clamp((sourceX-minX)/spanX,0,1)
       if(usesRowWidth){
         const bin=rowOf(sourceY),lo=rowMinX[bin],hi=rowMaxX[bin]
-        if(Number.isFinite(lo)&&Number.isFinite(hi)&&hi-lo>0.0001)nx=clamp((sourceX-lo)/(hi-lo),0,1)
+        if(Number.isFinite(lo)&&Number.isFinite(hi)&&hi-lo>0.0001){
+          // Armscye rows taper hard toward the shoulder, and normalising each row to
+          // its own span drags them back to the centre line, which is what produced the
+          // standing triangles over the chest. Hold every bodice row to at least this
+          // share of the full panel width, re-centred on the row's own middle, so the
+          // shoulder rows keep their place on the body instead of folding inward.
+          const minSpan=piece.kind==='bodice'?spanX*0.62:0
+          const rowSpan=Math.max(hi-lo,minSpan)
+          const centre=(lo+hi)/2
+          nx=clamp((sourceX-(centre-rowSpan/2))/rowSpan,0,1)
+        }
       }
       const ny=clamp(maxY<=0?(maxY-sourceY)/spanY:(sourceY-minY)/spanY,0,1)
       const sourceZ=positions.getZ(i)
