@@ -40,7 +40,7 @@ const sideOf = panel => (panel.side === -1 ? -1 : 1)
 // matching then pairs nodes from opposite ends of the seam: that was the 3.9 cm
 // waist gap, a distance between two mismatched points rather than cloth that
 // would not close.
-function pairEdges(aNodes, bNodes, run, aSolver, bSolver) {
+function pairEdges(aNodes, bNodes, run, aSolver, bSolver, limit = 0.025) {
   if (!aNodes.length || !bNodes.length) return []
   const orderedB = run === 'flip' ? [...bNodes].reverse() : bNodes
   const posA = index => (aSolver?.getRestPosition ? aSolver.getRestPosition(index) : null)
@@ -62,6 +62,56 @@ function pairEdges(aNodes, bNodes, run, aSolver, bSolver) {
     return pairs
   }
   const distance = (pa, pb) => Math.hypot(pa[0] - pb[0], pa[1] - pb[1], pa[2] - pb[2])
+  // A piece cut on the fold is mirrored inside its own geometry, so its "right"
+  // edge is really two edges in space: the side seam of each half. Walking them
+  // in list order mixes the halves and only a handful of nodes meet. Match each
+  // node to the nearest partner instead, which pairs both side seams at once.
+  // Proximity stitch: every node of the two panels that sit within `limit` of
+  // each other are sewn, closest first and one to one, so the pair never
+  // doubles up on a node. This is what closes a seam whose drafted edge is a
+  // diagonal line instead of a straight pattern edge.
+  if (run === 'stitch') {
+    const candidates = []
+    for (const node of aNodes) {
+      const here = posA(node.index)
+      if (!here) continue
+      for (const candidate of orderedB) {
+        const there = posB(candidate.index)
+        if (!there) continue
+        const d = distance(here, there)
+        if (d <= limit) candidates.push([d, node, candidate])
+      }
+    }
+    candidates.sort((left, right) => left[0] - right[0])
+    const usedA = new Set(), usedB = new Set(), out = []
+    for (const [, node, candidate] of candidates) {
+      if (usedA.has(node.index) || usedB.has(candidate.index)) continue
+      usedA.add(node.index); usedB.add(candidate.index)
+      out.push([node, candidate])
+    }
+    return out
+  }
+  if (run === 'nearest') {
+    const out = []
+    for (const node of aNodes) {
+      const here = posA(node.index)
+      if (!here) continue
+      let best = null
+      let bestDistance = Infinity
+      for (const candidate of orderedB) {
+        // A fold row sews a panel to itself, so a node is never its own partner;
+        // on a welded fold there is no other node within reach and nothing is
+        // sewn, which is correct because the two halves already share vertices.
+        if (aSolver === bSolver && candidate.index === node.index) continue
+        const there = posB(candidate.index)
+        if (!there) continue
+        const d = distance(here, there)
+        if (d < bestDistance) { bestDistance = d; best = candidate }
+      }
+      if (best && bestDistance <= limit) out.push([node, best])
+    }
+    return out
+  }
   const walk = (long, short, posLong, posShort) => {
     const out = []
     let cursor = 0
