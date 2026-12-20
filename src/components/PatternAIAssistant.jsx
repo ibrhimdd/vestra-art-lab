@@ -58,8 +58,13 @@ export default function PatternAIAssistant({ user, measurements, pieces, onApply
     setResult(null)
     try {
       const token = await user.getIdToken()
-      const response = await fetch('/api/creative-assistant', {
+      const controller = new AbortController()
+      const timeoutId = setTimeout(() => controller.abort(), 45000)
+      let response
+      try {
+        response = await fetch('/api/creative-assistant', {
         method: 'POST',
+        signal: controller.signal,
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({
           mode: 'pattern',
@@ -72,6 +77,9 @@ export default function PatternAIAssistant({ user, measurements, pieces, onApply
           imageData: imageData || undefined,
         }),
       })
+      } finally {
+        clearTimeout(timeoutId)
+      }
       const data = await response.json().catch(() => ({}))
       if (!response.ok) throw new Error(data.error || 'تعذر تشغيل مساعد الباترون.')
       const validated = validateAiPatternProposal(data.result || {})
@@ -119,7 +127,8 @@ export default function PatternAIAssistant({ user, measurements, pieces, onApply
     {result && <div className="vestra-ai-pattern-result">
       <div className="vestra-ai-pattern-result-title"><CheckCircle2 size={17}/><strong>{result.garmentType || 'مقترح باترون'}</strong></div>
       {result.explanation && <p>{result.explanation}</p>}
-      {result.pieces.length > 0 && <div className="vestra-ai-pattern-pieces"><strong>القطع المقترحة</strong><ul>{result.pieces.map(piece => <li key={piece.id}>{piece.name} · قص {piece.quantity} {piece.cutOnFold ? 'على ثنية القماش' : 'قطعة'}</li>)}</ul></div>}
+      {result.pieces.length > 0 && <div className="vestra-ai-pattern-pieces"><strong>القطع المقترحة</strong><ul>{result.pieces.map(piece => <li key={piece.id}>{piece.name} · قص {piece.quantity} {piece.cutOnFold ? 'على ثنية القماش (اقتراح)' : 'قطعة'}</li>)}</ul></div>}
+      {result.pieces.some(piece => piece.cutOnFold) && <p className="vestra-ai-pattern-warning"><AlertTriangle size={15}/> علامة الثنية هنا اقتراح تعليمي فقط؛ راجع خط الثنية يدوياً قبل التصدير أو القص، فهي لا تغيّر حساب التعشيق الصناعي.</p>}
       {Object.keys(result.measurements).length > 0 && <div className="vestra-ai-pattern-measurements"><strong>القياسات المقترحة (سم)</strong><div>{Object.entries(result.measurements).map(([key, value]) => <span key={key}>{key}: <b>{value}</b></span>)}</div></div>}
       {result.missingMeasurements.length > 0 && <p className="vestra-ai-pattern-warning"><AlertTriangle size={15}/> قياسات تحتاج إدخالاً أو تأكيداً: {result.missingMeasurements.join('، ')}</p>}
       {result.warnings.map((warning, index) => <p className="vestra-ai-pattern-warning" key={index}><AlertTriangle size={15}/>{warning}</p>)}
