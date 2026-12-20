@@ -142,8 +142,6 @@ export function createClothSolver(geometry, kind = 'bodice', measurements = {}, 
   let frame = 0
   let disposed = false
   const seams = []
-  let lambda = new Float64Array(0)
-  let seamLambda = new Float64Array(0)
 
   const collideWithBody = node => {
     const v = node.uv[1]
@@ -220,25 +218,12 @@ export function createClothSolver(geometry, kind = 'bodice', measurements = {}, 
     const damping = clamp(Number(settings.damping ?? 0.985), 0.9, 0.9995)
     const wind = clamp(Number(settings.wind ?? 0.15), 0, 1)
     const stretch = clamp(Number(settings.stiffness ?? 0.8), 0.25, 1)
-    // XPBD with substepping: each substep re-linearises the constraints and
-    // keeps its own Lagrange multiplier, so a stiff seam converges inside one
-    // frame instead of being under-relaxed 8 times on the same stale gradient.
-    const SUBSTEPS = 4
-    const ITERATIONS = 4
-    const dt = frameDelta / SUBSTEPS
+    const substeps = 2
+    const dt = frameDelta / substeps
     const gravityStep = -9.81 * gravity * dt * dt
-    const inverseDtSq = 1 / (dt * dt)
-    const complianceOf = (constraint) => {
-      const base = constraint.type === 'bend' ? 1e-5 : constraint.type === 'shear' ? 1e-6 : 1e-7
-      const scale = clamp(constraint.stiffness * stretch, 0.2, 1)
-      return base / scale
-    }
-    if (lambda.length !== constraints.length) lambda = new Float64Array(constraints.length)
-    if (seamLambda.length !== seams.length) seamLambda = new Float64Array(seams.length)
+    const iterations = 8
 
-    for (let substep = 0; substep < SUBSTEPS; substep += 1) {
-      lambda.fill(0)
-      seamLambda.fill(0)
+    for (let substep = 0; substep < substeps; substep += 1) {
       for (let i = 0; i < nodes.length; i += 1) {
         const node = nodes[i]
         if (node.pinned) {
@@ -266,65 +251,66 @@ export function createClothSolver(geometry, kind = 'bodice', measurements = {}, 
         node.position[2] = pz + vz + Math.cos(time * 0.9 + phase) * wind * 1.2 * dt * dt
       }
 
-      for (let iteration = 0; iteration < ITERATIONS; iteration += 1) {
-        for (let k = 0; k < constraints.length; k += 1) {
-          const constraint = constraints[k]
+      for (let iteration = 0; iteration < iterations; iteration += 1) {
+        for (const constraint of constraints) {
           const a = nodes[constraint.a]
           const b = nodes[constraint.b]
-          const wa = a.pinned ? 0 : inverseMass[constraint.a]
-          const wb = b.pinned ? 0 : inverseMass[constraint.b]
-          const wSum = wa + wb
-          if (wSum <= 0) continue
           const dx = b.position[0] - a.position[0]
           const dy = b.position[1] - a.position[1]
           const dz = b.position[2] - a.position[2]
           const length = Math.hypot(dx, dy, dz)
           if (length < 0.000001) continue
-          const alpha = complianceOf(constraint) * inverseDtSq
-          const deltaLambda = (-(length - constraint.restLength) - alpha * lambda[k]) / (wSum + alpha)
-          lambda[k] += deltaLambda
-          const nx = dx / length
-          const ny = dy / length
-          const nz = dz / length
-          const ca = wa * deltaLambda
-          const cb = wb * deltaLambda
-          a.position[0] += nx * ca
-          a.position[1] += ny * ca
-          a.position[2] += nz * ca
-          b.position[0] -= nx * cb
-          b.position[1] -= ny * cb
-          b.position[2] -= nz * cb
+          const stiffness = constraint.type === 'bend'
+            ? constraint.stiffness * (0.55 + stretch * 0.45)
+            : constraint.stiffness * stretch
+          const correction = ((length - constraint.restLength) / length) * stiffness
+          const cx = dx * correction
+          const cy = dy * correction
+          const cz = dz * correction
+          if (!a.pinned && !b.pinned) {
+            const wa = inverseMass[constraint.a]
+            const wb = inverseMass[constraint.b]
+            const share = wa + wb > 0 ? wa / (wa + wb) : 0.5
+            a.position[0] += cx * share
+            a.position[1] += cy * share
+            a.position[2] += cz * share
+            b.position[0] -= cx * (1 - share)
+            b.position[1] -= cy * (1 - share)
+            b.position[2] -= cz * (1 - share)
+          } else if (!a.pinned) {
+            a.position[0] += cx
+            a.position[1] += cy
+            a.position[2] += cz
+          } else if (!b.pinned) {
+            b.position[0] -= cx
+            b.position[1] -= cy
+            b.position[2] -= cz
+          }
         }
-        for (let j = 0; j < seams.length; j += 1) {
-          const seam = seams[j]
+        for (const seam of seams) {
           const self = nodes[seam.index]
           const other = seam.solver?.getNodePosition(seam.otherIndex)
           if (!self || !other) continue
-          const otherPinned = seam.solver.isPinned(seam.otherIndex)
-          const ws = self.pinned ? 0 : inverseMass[seam.index]
-          const wo = otherPinned ? 0 : (seam.solver.getInverseMass ? seam.solver.getInverseMass(seam.otherIndex) : 1)
-          const wSum = ws + wo
-          if (wSum <= 0) continue
+          if (self.pinned && seam.solver.isPinned(seam.otherIndex)) continue
           const dx = other[0] - self.position[0]
           const dy = other[1] - self.position[1]
           const dz = other[2] - self.position[2]
           const distance = Math.hypot(dx, dy, dz)
-          if (distance < 0.0000001) continue
-          // A seam is a weld: the target distance is zero, not a rest length.
-          const alpha = seam.compliance * inverseDtSq
-          const deltaLambda = (-distance - alpha * seamLambda[j]) / (wSum + alpha)
-          seamLambda[j] += deltaLambda
-          const nx = dx / distance
-          const ny = dy / distance
-          const nz = dz / distance
-          const cs = ws * deltaLambda
-          const co = wo * deltaLambda
-          self.position[0] += nx * cs
-          self.position[1] += ny * cs
-          self.position[2] += nz * cs
-          other[0] -= nx * co
-          other[1] -= ny * co
-          other[2] -= nz * co
+          if (distance < 0.000001) continue
+          const pull = seam.stiffness * 0.5
+          const selfMass = inverseMass[seam.index]
+          const otherMass = seam.solver.getInverseMass ? seam.solver.getInverseMass(seam.otherIndex) : 1
+          const share = selfMass + otherMass > 0 ? selfMass / (selfMass + otherMass) : 0.5
+          if (!self.pinned) {
+            self.position[0] += dx * pull * 2 * share
+            self.position[1] += dy * pull * 2 * share
+            self.position[2] += dz * pull * 2 * share
+          }
+          if (!seam.solver.isPinned(seam.otherIndex)) {
+            other[0] -= dx * pull * 2 * (1 - share)
+            other[1] -= dy * pull * 2 * (1 - share)
+            other[2] -= dz * pull * 2 * (1 - share)
+          }
         }
         for (const node of nodes) if (!node.pinned) collideWithBody(node)
       }
@@ -347,6 +333,12 @@ export function createClothSolver(geometry, kind = 'bodice', measurements = {}, 
       node.rest[0] = target[0]; node.rest[1] = target[1]; node.rest[2] = target[2]
       node.position[0] = target[0]; node.position[1] = target[1]; node.position[2] = target[2]
       node.previous[0] = target[0]; node.previous[1] = target[1]; node.previous[2] = target[2]
+      return true
+    },
+    pinNode(index) {
+      const node = nodes[index]
+      if (!node) return false
+      node.pinned = true
       return true
     },
     getInverseMass(index) { return inverseMass[index] ?? 1 },
@@ -374,8 +366,7 @@ export function createClothSolver(geometry, kind = 'bodice', measurements = {}, 
     addSeam(index, otherSolver, otherIndex, stiffness = 0.7) {
       if (!otherSolver || index == null || otherIndex == null) return
       if (seams.some(seam => seam.index === index && seam.solver === otherSolver && seam.otherIndex === otherIndex)) return
-      const clamped = clamp(stiffness, 0.2, 1)
-      seams.push({ index, solver: otherSolver, otherIndex, stiffness: clamped, compliance: 1e-9 / clamped })
+      seams.push({ index, solver: otherSolver, otherIndex, stiffness })
     },
     clearSeams() { seams.length = 0 },
     get seamCount() { return seams.length },
