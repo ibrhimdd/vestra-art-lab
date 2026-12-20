@@ -109,6 +109,35 @@ export function registerSeams(pairs, stiffness = 0.95) {
     const { solver: solverA, index: indexA } = pair.a
     const { solver: solverB, index: indexB } = pair.b
     if (!solverA || !solverB) continue
+    // One waist ring, not two. When a seam has a pinned end and a free end, the
+    // pinned end takes the free end's rest point as its pin target. Otherwise
+    // the two panels hold their own waist landmarks and the gap between them is
+    // permanent no matter what the solver does.
+    const pinnedA = typeof solverA.isPinned === 'function' && solverA.isPinned(indexA)
+    const pinnedB = typeof solverB.isPinned === 'function' && solverB.isPinned(indexB)
+    if (pinnedA !== pinnedB) {
+      const pinnedSolver = pinnedA ? solverA : solverB
+      const pinnedIndex = pinnedA ? indexA : indexB
+      const freeSolver = pinnedA ? solverB : solverA
+      const freeIndex = pinnedA ? indexB : indexA
+      const freeRest = typeof freeSolver.getRestPosition === 'function' ? freeSolver.getRestPosition(freeIndex) : null
+      if (freeRest && typeof pinnedSolver.adoptPinTarget === 'function') {
+        pinnedSolver.adoptPinTarget(pinnedIndex, freeRest)
+      }
+    } else if (pinnedA && pinnedB) {
+      // Two pinned edges that must weld need one landmark, not two. Both ends
+      // adopt the midpoint of their rest points, so the ring is shared.
+      const restA = typeof solverA.getRestPosition === 'function' ? solverA.getRestPosition(indexA) : null
+      const restB = typeof solverB.getRestPosition === 'function' ? solverB.getRestPosition(indexB) : null
+      if (restA && restB) {
+        const gap = Math.hypot(restA[0] - restB[0], restA[1] - restB[1], restA[2] - restB[2])
+        if (gap > 0.002) {
+          const mid = [(restA[0] + restB[0]) / 2, (restA[1] + restB[1]) / 2, (restA[2] + restB[2]) / 2]
+          if (typeof solverA.adoptPinTarget === 'function') solverA.adoptPinTarget(indexA, mid)
+          if (typeof solverB.adoptPinTarget === 'function') solverB.adoptPinTarget(indexB, mid)
+        }
+      }
+    }
     if (typeof solverA.addSeam === 'function') solverA.addSeam(indexA, solverB, indexB, stiffness)
     if (typeof solverB.addSeam === 'function') solverB.addSeam(indexB, solverA, indexA, stiffness)
   }
