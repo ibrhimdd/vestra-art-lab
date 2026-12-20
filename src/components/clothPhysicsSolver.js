@@ -66,7 +66,11 @@ export function createClothSolver(geometry, kind = 'bodice', measurements = {}, 
   const inverseMass = new Float64Array(nodes.length)
   for (let i = 0; i < nodes.length; i += 1) {
     const area = nodeArea[i] > 1e-9 ? nodeArea[i] : meanArea * 0.05
-    inverseMass[i] = meanArea / area
+    // A real pattern outline triangulates into slivers along its edge, so a
+    // boundary node can own a thousandth of the mean area. Without a floor on
+    // the mass that node answers every correction with a hundred times the
+    // motion of its neighbours and the panel tears itself apart on frame one.
+    inverseMass[i] = clamp(meanArea / area, 0.2, 4)
   }
 
   const adjacency = nodes.map(() => new Set())
