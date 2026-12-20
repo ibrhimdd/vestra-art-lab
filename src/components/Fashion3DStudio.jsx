@@ -6,7 +6,7 @@ import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js'
 import { createClothSolver } from './clothPhysicsSolver'
 import { buildSeamPairs, registerSeams } from '../fashion/garmentStitching.js'
 import { createFabricTextureData, fabricPresets } from '../fashion/fabricSimulation'
-import { getFashionPatternPieces } from '../fashion/fashionPatternSchema'
+import { getFashionPatternPieces, getGarmentSeams } from '../fashion/fashionPatternSchema'
 import { buildGarmentAssembly, getAssemblySummary } from '../fashion/garmentAssembly.js'
 import './Fashion3DStudio.css'
 
@@ -270,10 +270,12 @@ function PatternPanel({ piece, side, color, roughness, fitScale, drape, showDart
     return texture
   },[fabricPreset.id,fabricPreset.textureRepeat])
   const seamRatio=clamp((Number(piece.measurements?.seam)||1.5)/Math.max(20,Math.min(piece.width,piece.height)),0.015,0.075)
-  const shellGeometry=useMemo(()=>createPatternGeometry(piece,side,fitScale),[piece.path,piece.cutPath,piece.width,piece.height,piece.kind,piece.pieceId,fitScale,side])
+  // One clean sheet surface for both modes. The extruded shell used to shade
+  // dark faces over the skirt, which read as holes in the garment.
+  const shellGeometry=useMemo(()=>createPatternGeometry(piece,side,fitScale,{sheet:true}),[piece.path,piece.cutPath,piece.width,piece.height,piece.kind,piece.pieceId,fitScale,side])
   const sheetGeometry=useMemo(()=>createPatternGeometry(piece,side,fitScale,{sheet:true}),[piece.path,piece.cutPath,piece.width,piece.height,piece.kind,piece.pieceId,fitScale,side])
   const solver=useMemo(()=>createClothSolver(sheetGeometry,piece.kind,piece.measurements,fitScale,side),[sheetGeometry,piece.kind,piece.measurements,fitScale])
-  useEffect(()=>{if(solver&&reportedSolverRef.current!==solver){reportedSolverRef.current=solver;onSolver?.({pieceId:piece.pieceId||piece.id,kind:piece.kind,solver})}},[solver,onSolver,piece.pieceId,piece.id,piece.kind])
+  useEffect(()=>{if(solver&&reportedSolverRef.current!==solver){reportedSolverRef.current=solver;onSolver?.({pieceId:piece.pieceId||piece.id,kind:piece.kind,side,solver})}},[solver,onSolver,piece.pieceId,piece.id,piece.kind,side])
   const geometry=drape?sheetGeometry:shellGeometry
   const cutPath=piece.cutPath||piece.path
   const cutLine=useMemo(()=>createPathLine(cutPath,piece,side,fitScale,1,cutPath),[cutPath,piece.width,piece.height,piece.kind,piece.pieceId,fitScale,side])
@@ -299,41 +301,55 @@ function PatternPanel({ piece, side, color, roughness, fitScale, drape, showDart
   </group>
 }
 
-function SeamStitcher({ registry, joins, enabled, panelCount }) {
-  const registered=useRef(false)
+function SeamStitcher({ registry, seams, panelVersion }) {
+  const registeredFor=useRef(null)
   useEffect(()=>{
-    if(registered.current||!panelCount)return
-    const pairs=buildSeamPairs(registry.current,joins)
-    if(!pairs.length)return
+    if(!panelVersion)return
+    const key=`${panelVersion}:${seams.length}`
+    if(registeredFor.current===key)return
+    // Every rebuild of the solvers throws the old node references away, so the
+    // seams are cleared and re-registered against the live solvers each time.
+    for(const panel of registry.current){panel.solver?.clearSeams?.()}
+    const stats=[]
+    const pairs=buildSeamPairs(registry.current,seams,stats)
     registerSeams(pairs)
-    registered.current=true
-  },[joins,panelCount])
-  useEffect(()=>{registered.current=false},[panelCount,joins])
+    registeredFor.current=key
+    if(typeof window!=='undefined'){window.__seamPairs=pairs.length;window.__seamPanels=registry.current.length}
+  },[seams,panelVersion])
   return null
 }
 
 function PatternGarment({ pieces, assembly, color, roughness, fitScale, drape, showDarts, showStitches, showAllowance, fabricPreset, windStrength }) {
   const registry=useRef([])
-  const [panelCount,setPanelCount]=useState(0)
-  const joins=assembly?.groups?.flatMap(g=>g.joins)||[]
+  const [panelVersion,setPanelVersion]=useState(0)
+  const groupIds=assembly?.groups?.map(group=>group.id)||[]
+  const garmentKind=groupIds.includes('trousers')?'trousers':groupIds.includes('skirt')?'skirt':groupIds.includes('dress')?'dress':groupIds.includes('upper')?'top':'dress'
+  const seams=useMemo(()=>getGarmentSeams(pieces,garmentKind),[pieces,garmentKind])
   if(!pieces?.length)return null
+  // One live solver per drawn panel. A rebuilt panel replaces its own entry so
+  // the seam pairs never point at a solver that has already been disposed.
   const onSolver=entry=>{
-    if(!registry.current.some(p=>p.pieceId===entry.pieceId&&p.solver===entry.solver)){
-      registry.current.push(entry)
-      setPanelCount(registry.current.length)
-    }
+    const key=`${entry.pieceId}:${entry.side}`
+    const existing=registry.current.find(p=>p.key===key)
+    if(existing&&existing.solver===entry.solver)return
+    registry.current=existing
+      ? registry.current.map(p=>(p.key===key?{...entry,key}:p))
+      : [...registry.current,{...entry,key}]
+    setPanelVersion(value=>value+1)
   }
   const groups=assembly?.groups?.length
     ? assembly.groups.map(group=>({id:group.id,pieces:group.pieceIds.map(id=>pieces.find(piece=>(piece.pieceId||piece.id)===id)).filter(Boolean)}))
     : [{id:'legacy-panels',pieces}]
   const renderPiece=piece=>{
     const id=piece.pieceId||piece.id||''
-    const sides=piece.kind==='sleeve'?[-1,1]:[1]
+    // A drafted piece is half the garment: centre line on one side, side seam on
+    // the other. Drawing it once per side closes the tube at the centre fold.
+    const sides=[-1,1]
     return sides.map(side=><PatternPanel key={id+'-'+side} piece={piece} side={side} color={color} roughness={roughness} fitScale={fitScale} drape={drape} showDarts={showDarts} showStitches={showStitches} showAllowance={showAllowance} fabricPreset={fabricPreset} windStrength={windStrength} onSolver={onSolver}/>)
   }
   return <group>{groups.map(group=><group key={group.id}>{group.pieces.map(renderPiece)}</group>)}
     {assembly?.ungroupedPieceIds?.length>0&&<group>{assembly.ungroupedPieceIds.map(id=>pieces.find(piece=>(piece.pieceId||piece.id)===id)).filter(Boolean).map(renderPiece)}</group>}
-    <SeamStitcher registry={registry} joins={joins} enabled={drape} panelCount={panelCount}/>
+    <SeamStitcher registry={registry} seams={seams} panelVersion={panelVersion}/>
   </group>
 }
 

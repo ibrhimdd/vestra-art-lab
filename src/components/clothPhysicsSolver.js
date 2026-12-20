@@ -1,4 +1,10 @@
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
+// Body landmarks in metres, shared with the studio so the cloth collides with
+// the figure that is actually drawn.
+const ARM_X = 0.2
+const LEG_X = 0.085
+const SLEEVE_MIN_RADIUS = 0.088
+const TROUSER_MIN_RADIUS = 0.1
 const distance3 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])
 
 /**
@@ -101,27 +107,32 @@ export function createClothSolver(geometry, kind = 'bodice', measurements = {}, 
           ? bustRadius * (0.88 + 0.12 * (v / 0.45))
           : bustRadius + (waistRadius - bustRadius) * ((v - 0.45) / 0.55))
         : waistRadius + (hipRadius - waistRadius) * Math.min(1, v * 1.5) + v * 0.13 * fitScale
-      const radial = Math.hypot(x, z)
-      const minimum = bodyRadius + 0.018
-      if (radial > 0.0001 && radial < minimum) {
-        const scale = minimum / radial
+      // The body is an ellipse (wider across than deep), so the collision test
+      // is the same ellipse the panel was projected onto. A circular test here
+      // pushed the centre line of every panel outward and crumpled the sheet.
+      const acrossRadius = bodyRadius * 1.24 + 0.018
+      const depthRadius = bodyRadius * 0.94 + 0.018
+      const ellipse = (x / acrossRadius) ** 2 + (z / depthRadius) ** 2
+      if (ellipse > 0.000001 && ellipse < 1) {
+        const scale = 1 / Math.sqrt(ellipse)
         node.position[0] *= scale
         node.position[2] *= scale
       }
     } else if (kind === 'sleeve') {
-      const armX = side * 0.49 * fitScale
-      const armY = (1.9 - v * 0.86) * fitScale + (1 - fitScale) * 1.2
-      const radial = Math.hypot(y - armY, z)
-      const minimum = 0.125
+      // The sleeve hangs on the arm the studio actually draws: a vertical tube
+      // centred on x = ±ARM_X, so the collision is a cylinder around that axis.
+      const armX = side * ARM_X * fitScale
+      const radial = Math.hypot(x - armX, z)
+      const minimum = SLEEVE_MIN_RADIUS * fitScale
       if (radial > 0.0001 && radial < minimum) {
         const scale = minimum / radial
-        node.position[1] = armY + (y - armY) * scale
+        node.position[0] = armX + (x - armX) * scale
         node.position[2] = z * scale
       }
     } else if (kind === 'trouser' || kind === 'trousers') {
-      const legX = side * 0.16 * fitScale
+      const legX = side * LEG_X * fitScale
       const radial = Math.hypot(x - legX, z)
-      const minimum = 0.125
+      const minimum = TROUSER_MIN_RADIUS * fitScale
       if (radial > 0.0001 && radial < minimum) {
         const scale = minimum / radial
         node.position[0] = legX + (x - legX) * scale
