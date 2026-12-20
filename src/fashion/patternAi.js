@@ -57,12 +57,18 @@ export function validateAiPatternProposal(proposal = {}) {
   const allowedIds = new Set(Object.keys(AI_PATTERN_PIECES))
   const pieces = Array.isArray(proposal.pieces) ? proposal.pieces : []
   if (!pieces.length && proposal.requirePieces !== false) errors.push('لم يقترح المساعد أي قطع باترون.')
+  const seenPieceIds = new Set()
   const normalizedPieces = pieces.flatMap(piece => {
     const id = String(piece?.id || '')
     if (!allowedIds.has(id)) {
       errors.push(`معرّف قطعة غير مدعوم: ${id || 'فارغ'}`)
       return []
     }
+    if (seenPieceIds.has(id)) {
+      errors.push(`تم تكرار قطعة الباترون ${id}. اجمع كمية القص في سجل واحد.`)
+      return []
+    }
+    seenPieceIds.add(id)
     const quantity = Number(piece.quantity ?? 1)
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > 20) {
       errors.push(`كمية القص غير صالحة للقطعة ${id}.`)
