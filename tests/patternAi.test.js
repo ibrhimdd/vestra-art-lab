@@ -1,0 +1,43 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { buildSewingGuide, detectMeasurementConflicts, validateAiPatternProposal } from '../src/fashion/patternAi.js'
+
+test('detects suspicious circumference relationships without modifying measurements', () => {
+  const measurements = { bust: 70, waist: 92, hip: 88 }
+  const warnings = detectMeasurementConflicts(measurements)
+  assert.ok(warnings.some(item => item.code === 'bust-below-waist'))
+  assert.ok(warnings.some(item => item.code === 'hip-below-waist'))
+  assert.equal(measurements.bust, 70)
+})
+
+test('does not warn on ordinary measurement relationships', () => {
+  assert.deepEqual(detectMeasurementConflicts({ bust: 92, waist: 74, hip: 98 }), [])
+})
+
+test('validates AI pattern piece IDs, quantities, and measurement ranges', () => {
+  const valid = validateAiPatternProposal({
+    garmentType: 'قميص',
+    pieces: [{ id: 'front', quantity: 1 }, { id: 'back', quantity: 1 }, { id: 'sleeve', quantity: 2 }],
+    measurements: { bust: 92, waist: 74 },
+    requiredMeasurements: ['bust', 'waist'],
+    explanation: 'قميص أساسي',
+    sewingSteps: ['جهّز الأمام والخلف'],
+  })
+  assert.equal(valid.valid, true)
+  assert.equal(valid.pieces.length, 3)
+  assert.deepEqual(valid.missingMeasurements, [])
+
+  const invalid = validateAiPatternProposal({
+    pieces: [{ id: 'unknown-piece', quantity: 1 }, { id: 'front', quantity: 30 }],
+    measurements: { bust: 250 },
+  })
+  assert.equal(invalid.valid, false)
+  assert.ok(invalid.errors.length >= 3)
+})
+
+test('builds sewing steps only for pattern pieces present in the lab', () => {
+  const guide = buildSewingGuide([{ id: 'front' }, { id: 'back' }, { id: 'sleeve' }])
+  assert.ok(guide.some(step => step.includes('الأمام والخلف')))
+  assert.ok(guide.some(step => step.includes('الكم')))
+  assert.equal(guide.some(step => step.includes('البنطلون')), false)
+})
