@@ -94,9 +94,9 @@ function createProjection(piece, side, fitScale) {
   const face = isBack ? -1 : 1
   const m = piece.measurements || {}
   const bust = Number(m.bust) || 92, waist = Number(m.waist) || 74, hip = Number(m.hip) || 98
-  const bustR = clamp(bust / (Math.PI * 100), 0.25, 0.36) * fitScale
-  const waistR = clamp(waist / (Math.PI * 100), 0.20, 0.31) * fitScale
-  const hipR = clamp(hip / (Math.PI * 100), 0.26, 0.38) * fitScale
+  const bustR = clamp(bust / (2 * Math.PI * 100), 0.105, 0.19) * fitScale
+  const waistR = clamp(waist / (2 * Math.PI * 100), 0.085, 0.16) * fitScale
+  const hipR = clamp(hip / (2 * Math.PI * 100), 0.11, 0.20) * fitScale
   return (nx, ny, lift = 0) => {
     let x=0,y=0,z=0
     if (kind === 'bodice') {
@@ -112,10 +112,11 @@ function createProjection(piece, side, fitScale) {
       z = face * (Math.cos(angle) * radius + 0.012 + lift)
       y = (1.12 - ny * 0.88) * fitScale + (1-fitScale)*0.8
     } else if (kind === 'sleeve') {
-      const angle = (nx - 0.5) * Math.PI
-      x = side * (0.31 + ny * 0.38) * fitScale
+      const wrap = (nx - 0.5) * Math.PI * 1.7
+      const tubeR = (0.115 + ny * 0.02) * fitScale
+      x = side * (0.49 * fitScale) + Math.sin(wrap) * tubeR
       y = (1.9 - ny * 0.86) * fitScale + (1-fitScale)*1.2
-      z = Math.sin(angle) * (0.115 + ny*0.025) + face*(0.09 + lift)
+      z = Math.cos(wrap) * tubeR + face * lift
     } else {
       x = side * (0.16 + (nx-0.5)*0.12) * fitScale
       y = (1.0 - ny * 1.26) * fitScale + (1-fitScale)*0.6
@@ -256,10 +257,10 @@ function PatternPanel({ piece, side, color, roughness, fitScale, drape, showDart
     <mesh ref={meshRef} geometry={geometry} castShadow receiveShadow renderOrder={4}>
       <meshPhysicalMaterial color={color} map={fabricTexture} roughness={clamp(fabricPreset.roughness+(roughness-0.78)*0.35,0.12,1)} metalness={0.01} sheen={fabricPreset.sheen} sheenRoughness={fabricPreset.sheenRoughness} sheenColor={fabricPreset.sheenColor} side={DoubleSide} />
     </mesh>
-    {showAllowance&&<PatternLine geometry={allowanceLine} color="#6d9276" dashed />}
-    <PatternLine geometry={cutLine} color="#273b32" width={1.5} />
-    {showStitches&&<PatternLine geometry={stitchLine} color="#f3c88b" dashed />}
-    {showDarts&&dartLines.map((line,index)=><PatternLine key={index} geometry={line} color="#c27655" dashed />)}
+    {!drape&&showAllowance&&<PatternLine geometry={allowanceLine} color="#6d9276" dashed />}
+    {!drape&&<PatternLine geometry={cutLine} color="#273b32" width={1.5} />}
+    {!drape&&showStitches&&<PatternLine geometry={stitchLine} color="#f3c88b" dashed />}
+    {!drape&&showDarts&&dartLines.map((line,index)=><PatternLine key={index} geometry={line} color="#c27655" dashed />)}
   </group>
 }
 
