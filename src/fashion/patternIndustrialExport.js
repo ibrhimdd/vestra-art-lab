@@ -96,6 +96,47 @@ export function buildSewingPreparation(pieces, options = {}) {
   }
 }
 
+
+async function drawBrowserText(pdf, page, text, options = {}) {
+  const { x = 36, y = page.getHeight() - 42, width = page.getWidth() - 72, fontSize = 9, color = '#1f332e', align = 'right' } = options
+  if (typeof document === 'undefined') throw new Error('PDF text rendering requires a browser canvas with Arabic font support.')
+  const ratio = 3
+  const fontPx = fontSize * ratio
+  const padding = Math.ceil(fontPx * 0.35)
+  const canvas = document.createElement('canvas')
+  const context = canvas.getContext('2d')
+  if (!context) throw new Error('Unable to initialize canvas for PDF text rendering.')
+  const hasArabic = /[\\u0600-\\u06FF]/.test(String(text))
+  context.font = `${fontPx}px "Noto Sans Arabic", Tahoma, Arial, sans-serif`
+  context.direction = hasArabic ? 'rtl' : 'ltr'
+  context.textAlign = align
+  const maxWidth = Math.max(100, width * ratio - padding * 2)
+  const words = String(text ?? '').split(/\\s+/)
+  const lines = []
+  let line = ''
+  for (const word of words) {
+    const candidate = line ? `${line} ${word}` : word
+    if (line && context.measureText(candidate).width > maxWidth) { lines.push(line); line = word }
+    else line = candidate
+  }
+  if (line) lines.push(line)
+  const lineHeight = Math.ceil(fontPx * 1.55)
+  canvas.width = Math.ceil(width * ratio)
+  canvas.height = Math.max(lineHeight, lines.length * lineHeight) + padding * 2
+  const ctx = canvas.getContext('2d')
+  ctx.font = `${fontPx}px "Noto Sans Arabic", Tahoma, Arial, sans-serif`
+  ctx.direction = hasArabic ? 'rtl' : 'ltr'
+  ctx.textAlign = align
+  ctx.textBaseline = 'top'
+  ctx.fillStyle = color
+  const textX = align === 'right' ? canvas.width - padding : padding
+  lines.forEach((value, index) => ctx.fillText(value, textX, padding + index * lineHeight, maxWidth))
+  const image = await pdf.embedPng(canvas.toDataURL('image/png'))
+  const height = canvas.height / ratio
+  page.drawImage(image, { x, y: y - height, width, height })
+  return height
+}
+
 function drawDashedLine(page, x1, y1, x2, y2, color = rgb(0.2, 0.35, 0.3)) {
   const dx = x2 - x1, dy = y2 - y1
   const length = Math.hypot(dx, dy)
@@ -133,7 +174,7 @@ export async function buildPatternPdf(pieces, options = {}) {
       const x = margin - originX * scale
       const y = pageHeight - margin + originY * scale
       const clipX = margin, clipY = margin
-      page.drawText(`VESTRA · ${piece.name || piece.id} · SIZE ${options.size ?? ''}`, { x: margin, y: pageHeight - margin + 8, size: 7, font, color: rgb(0.12, 0.2, 0.16) })
+      await drawBrowserText(pdf, page, `VESTRA · ${piece.name || piece.id} · SIZE ${options.size ?? ''}`, { x: margin, y: pageHeight - margin + 14, width: usableW, fontSize: 7, color: '#1f332e', align: 'right' })
       // SVG coordinates are centimeters. pdf-lib maps each SVG unit at the exact cm-to-point scale.
       page.drawSvgPath(cutPath, { x, y, scale, borderColor: rgb(0.82, 0.35, 0.18), borderWidth: 0.8, color: rgb(1, 1, 1), opacity: 0 })
       page.drawSvgPath(sewPath, { x, y, scale, borderColor: rgb(0.12, 0.38, 0.32), borderWidth: 0.55, color: rgb(1, 1, 1), opacity: 0 })
@@ -155,22 +196,30 @@ export async function buildPatternPdf(pieces, options = {}) {
 export async function buildSewingPreparationPdf(pieces, options = {}) {
   const report = buildSewingPreparation(pieces, options)
   const pdf = await PDFDocument.create()
-  const font = await pdf.embedFont(StandardFonts.Helvetica)
-  const page = pdf.addPage([A4.width * CM_TO_PT, A4.height * CM_TO_PT])
-  const left = 36
-  let y = page.getHeight() - 42
-  const write = (value, size = 9, color = rgb(0.12, 0.2, 0.16)) => {
-    if (y < 42) { y = page.getHeight() - 42; pdf.addPage([A4.width * CM_TO_PT, A4.height * CM_TO_PT]) }
-    page.drawText(clean(value), { x: left, y, size, font, color })
-    y -= size + 7
+  const pageSize = [A4.width * CM_TO_PT, A4.height * CM_TO_PT]
+  const left = 36, right = 36, top = 42, bottom = 42
+  let page = pdf.addPage(pageSize)
+  let y = page.getHeight() - top
+  const write = async (value, size = 9, color = '#1f332e', gap = 7) => {
+    let height = await drawBrowserText(pdf, page, clean(value), {
+      x: left, y, width: page.getWidth() - left - right, fontSize: size, color, align: 'right',
+    })
+    if (y - height < bottom && y < page.getHeight() - top) {
+      page = pdf.addPage(pageSize)
+      y = page.getHeight() - top
+      height = await drawBrowserText(pdf, page, clean(value), {
+        x: left, y, width: page.getWidth() - left - right, fontSize: size, color, align: 'right',
+      })
+    }
+    y -= height + gap
   }
-  write(report.title, 15)
-  write(`Size ${report.size} · units: cm · Total measured edges: ${report.edgeTotal} cm`, 9)
-  write('PIECE LIST', 11)
-  report.pieces.forEach(piece => write(`${piece.number}. ${piece.name} | cut ${piece.quantity} | ${piece.width} × ${piece.height} cm | edges: ${piece.edges.join(' / ') || '—'}`))
-  write('ASSEMBLY ORDER', 11)
-  report.steps.forEach((step, index) => write(`${index + 1}. ${step}`, 8))
-  write('Check the 10 cm calibration mark before cutting. Print pattern sheets at Actual Size / 100%.', 8, rgb(0.75, 0.18, 0.12))
+  await write(report.title, 15, '#14564f', 10)
+  await write(`المقاس: ${report.size} · الوحدة: سم · إجمالي أطوال الحواف: ${report.edgeTotal} سم`, 9)
+  await write('قائمة القطع', 11, '#14564f', 8)
+  for (const piece of report.pieces) await write(`${piece.number}. ${piece.name} | العدد: ${piece.quantity} | ${piece.width} × ${piece.height} سم | الحواف: ${piece.edges.join(' / ') || '—'}`, 8, '#1f332e', 6)
+  await write('ترتيب التجميع والخياطة', 11, '#14564f', 8)
+  for (const [index, step] of report.steps.entries()) await write(`${index + 1}. ${step}`, 8, '#1f332e', 7)
+  await write('تحقق من علامة المعايرة 10 سم قبل القص، واطبع صفحات الباترون بمقياس Actual Size / 100%.', 8, '#bf2e1f', 4)
   return pdf.save()
 }
 
