@@ -191,7 +191,7 @@ export function buildSeamPairs(panels, seams, stats) {
       const bNodes = b.solver.findBoundaryNodes(row.to.edge)
       if (!aNodes.length || !bNodes.length) continue
       const limit = Number(row.to.limit ?? row.from.limit) || 0.18
-      const matched = row.run === 'ring' ? pairRing(aNodes, bNodes, limit) : pairEdges(aNodes, bNodes, row.run, a.solver, b.solver)
+      const matched = row.run === 'ring' ? pairRing(aNodes, bNodes, limit) : pairEdges(aNodes, bNodes, row.run, a.solver, b.solver, limit)
       if (stats) stats.push({ label: row.label, from: row.from.piece, to: row.to.piece, edge: row.from.edge, count: matched.length })
       for (const [nodeA, nodeB] of matched) {
         pairs.push({ label: row.label, spec: `${row.from.piece}.${row.from.edge}->${row.to.piece}.${row.to.edge}`, tA: nodeA.t, tB: nodeB.t, a: { solver: a.solver, index: nodeA.index }, b: { solver: b.solver, index: nodeB.index } })

@@ -118,9 +118,9 @@ export function getFashionPatternPieces(layers = []) {
 export const DEFAULT_GARMENT_SEAMS = Object.freeze({
   dress: Object.freeze([
     { from: { piece: 'front', edge: 'all' }, to: { piece: 'back', edge: 'all' }, run: 'stitch', limit: 0.03, label: 'الخط الجانبي' },
-    { from: { piece: 'front', edge: 'all' }, to: { piece: 'skirt-front', edge: 'all' }, run: 'stitch', limit: 0.03, label: 'خط الوسط الأمامي' },
-    { from: { piece: 'back', edge: 'all' }, to: { piece: 'skirt-back', edge: 'all' }, run: 'stitch', limit: 0.055, label: 'خط الوسط الخلفي' },
-    { from: { piece: 'skirt-front', edge: 'all' }, to: { piece: 'skirt-back', edge: 'all' }, run: 'stitch', limit: 0.055, label: 'جانب التنورة' },
+    { from: { piece: 'front', edge: 'all' }, to: { piece: 'skirt-front', edge: 'all' }, run: 'stitch', limit: 0.05, label: 'خط الوسط الأمامي' },
+    { from: { piece: 'back', edge: 'all' }, to: { piece: 'skirt-back', edge: 'all' }, run: 'stitch', limit: 0.05, label: 'خط الوسط الخلفي' },
+    { from: { piece: 'skirt-front', edge: 'all' }, to: { piece: 'skirt-back', edge: 'all' }, run: 'stitch', limit: 0.05, label: 'جانب التنورة' },
     { from: { piece: 'sleeve', edge: 'left' }, to: { piece: 'sleeve', edge: 'right' }, run: 'same', self: true, label: 'خط الكم' },
     { from: { piece: 'sleeve', edge: 'top' }, to: { piece: 'front', edge: 'right' }, run: 'ring', limit: 0.22, label: 'حردة الكم' },
   ]),
@@ -138,9 +138,9 @@ export const DEFAULT_GARMENT_SEAMS = Object.freeze({
     // A skirt sent with its bodice is one garment, so the waist rows belong
     // here too. Rows whose pieces are absent are skipped, so a skirt on its own
     // still builds from this same list.
-    { from: { piece: 'front', edge: 'all' }, to: { piece: 'skirt-front', edge: 'all' }, run: 'stitch', limit: 0.03, label: 'خط الوسط الأمامي' },
-    { from: { piece: 'back', edge: 'all' }, to: { piece: 'skirt-back', edge: 'all' }, run: 'stitch', limit: 0.055, label: 'خط الوسط الخلفي' },
-    { from: { piece: 'skirt-front', edge: 'all' }, to: { piece: 'skirt-back', edge: 'all' }, run: 'stitch', limit: 0.055, label: 'جانب التنورة' },
+    { from: { piece: 'front', edge: 'all' }, to: { piece: 'skirt-front', edge: 'all' }, run: 'stitch', limit: 0.05, label: 'خط الوسط الأمامي' },
+    { from: { piece: 'back', edge: 'all' }, to: { piece: 'skirt-back', edge: 'all' }, run: 'stitch', limit: 0.05, label: 'خط الوسط الخلفي' },
+    { from: { piece: 'skirt-front', edge: 'all' }, to: { piece: 'skirt-back', edge: 'all' }, run: 'stitch', limit: 0.05, label: 'جانب التنورة' },
   ]),
   trousers: Object.freeze([
     { from: { piece: 'trouser-front', edge: 'right' }, to: { piece: 'trouser-back', edge: 'right' }, run: 'same', label: 'حبة البنطلون' },
