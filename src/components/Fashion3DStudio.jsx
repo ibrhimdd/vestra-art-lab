@@ -588,7 +588,11 @@ export default function Fashion3DStudio({layers=[],designName='',showroomGarment
   const hasSkirtPieces=patternPieces.some(piece=>piece.kind==='skirt')
   const hasBodicePieces=patternPieces.some(piece=>piece.kind==='bodice')
   const inferredType=hasTrouserPieces&&!hasSkirtPieces?'trousers':hasSkirtPieces&&hasBodicePieces?'dress':hasSkirtPieces?'skirt':'top'
-  const initialType=bodyLayer?(bodyLayer.catalogId==='trousers'?'trousers':bodyLayer.catalogId==='skirt'?'skirt':bodyLayer.catalogId==='dress'?'dress':bodyLayer.catalogId==='jacket'||bodyLayer.catalogId==='coat'?'jacket':'top'):inferredType
+  const bodyLayerType=bodyLayer?(bodyLayer.catalogId==='trousers'?'trousers':bodyLayer.catalogId==='skirt'?'skirt':bodyLayer.catalogId==='dress'?'dress':bodyLayer.catalogId==='jacket'||bodyLayer.catalogId==='coat'?'jacket':'top'):inferredType
+  // Pattern pieces sent from the pattern lab win over any body layer in the
+  // workspace: opening the room on a type that has no pieces shows an empty
+  // mannequin and looks broken.
+  const initialType=patternPieces.length?inferredType:bodyLayerType
   const [garment,setGarment]=useState(initialType)
   const [color,setColor]=useState('#a6b88a')
   const [roughness,setRoughness]=useState(0.78)
@@ -606,6 +610,12 @@ export default function Fashion3DStudio({layers=[],designName='',showroomGarment
   const [rotationDegrees,setRotationDegrees]=useState(0)
   const [cameraZoom,setCameraZoom]=useState(1)
   useEffect(()=>{if(showroomGarment)setGarment(showroomGarment)},[showroomGarment])
+  useEffect(()=>{
+    if(!patternPieces.length)return
+    const allowed=garment==='dress'?['bodice','skirt','sleeve']:garment==='top'||garment==='jacket'?['bodice','sleeve']:garment==='skirt'?['skirt']:['trouser','trousers']
+    if(patternPieces.some(piece=>allowed.includes(piece.kind)))return
+    setGarment(inferredType)
+  },[patternPieces,garment,inferredType])
   useEffect(()=>{if(showroomColor)setColor(showroomColor)},[showroomColor])
   const activePatternPieces=useMemo(()=>{
     const allowed=garment==='dress'?['bodice','skirt','sleeve']:garment==='top'||garment==='jacket'?['bodice','sleeve']:garment==='skirt'?['skirt']:['trouser','trousers']
