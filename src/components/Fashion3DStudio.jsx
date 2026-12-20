@@ -152,6 +152,7 @@ function createPatternGeometry(piece, side, fitScale) {
     }
     positions.needsUpdate=true
     dense.setAttribute('aPatternUv',new Float32BufferAttribute(uvs,2))
+    dense.setAttribute('uv',new Float32BufferAttribute(uvs,2))
     dense.computeVertexNormals()
     dense.computeBoundingSphere()
     dense.userData.basePositions=new Float32Array(positions.array)
