@@ -125,7 +125,7 @@ function createProjection(piece, side, fitScale) {
   }
 }
 
-function createPatternGeometry(piece, side, fitScale) {
+function createPatternGeometry(piece, side, fitScale, options = {}) {
   if (!piece?.path || typeof document === 'undefined') return null
   try {
     const width = Math.max(1, Number(piece.width) || 1), height = Math.max(1, Number(piece.height) || 1)
@@ -135,9 +135,10 @@ function createPatternGeometry(piece, side, fitScale) {
     const parsed = new SVGLoader().parse(svg)
     const shapes = parsed.paths.flatMap(path => path.toShapes(true))
     if (!shapes.length) return null
-    // Extrude the real cut outline into a thin, closed fabric panel. The
-    // original sewing outline remains available for stitch and dart overlays.
-    const raw = new ExtrudeGeometry(shapes, { depth: thickness, bevelEnabled: false, curveSegments: 24, steps: 1 })
+    // Keep the closed extruded shell for the static preview; drape uses one sheet surface.
+    const raw = options.sheet === true
+      ? new ShapeGeometry(shapes, 24)
+      : new ExtrudeGeometry(shapes, { depth: thickness, bevelEnabled: false, curveSegments: 24, steps: 1 })
     raw.computeBoundingBox()
     const bounds = raw.boundingBox
     const minX=bounds.min.x,maxX=bounds.max.x,minY=bounds.min.y,maxY=bounds.max.y
@@ -145,21 +146,21 @@ function createPatternGeometry(piece, side, fitScale) {
     const dense = subdivideGeometry(raw, 2)
     raw.dispose()
     const positions=dense.attributes.position
-    const uvs=[]
+    const patternUvs=[],textureUvs=[]
     const projection=createProjection(piece,side,fitScale)
     for(let i=0;i<positions.count;i+=1){
       const sourceX=positions.getX(i),sourceY=positions.getY(i)
       const nx=clamp((sourceX-minX)/spanX,0,1)
       const ny=clamp(maxY<=0?(maxY-sourceY)/spanY:(sourceY-minY)/spanY,0,1)
       const sourceZ=positions.getZ(i)
-      const point=projection(nx,ny,sourceZ-thickness/2)
+      const point=projection(nx,ny,options.sheet === true ? 0 : sourceZ-thickness/2)
       positions.setXYZ(i,point[0],point[1],point[2])
-      // Keep the two extruded faces distinct in the cloth solver's UV weld map.
-      uvs.push(nx,ny+(sourceZ/thickness)*0.002)
+      patternUvs.push(nx,options.sheet === true ? ny : ny+(sourceZ/thickness)*0.002)
+      textureUvs.push(nx,ny)
     }
     positions.needsUpdate=true
-    dense.setAttribute('aPatternUv',new Float32BufferAttribute(uvs,2))
-    dense.setAttribute('uv',new Float32BufferAttribute(uvs,2))
+    dense.setAttribute('aPatternUv',new Float32BufferAttribute(patternUvs,2))
+    dense.setAttribute('uv',new Float32BufferAttribute(textureUvs,2))
     dense.computeVertexNormals()
     dense.computeBoundingSphere()
     dense.userData.basePositions=new Float32Array(positions.array)
@@ -235,15 +236,17 @@ function PatternPanel({ piece, side, color, roughness, fitScale, drape, showDart
     return texture
   },[fabricPreset.id,fabricPreset.textureRepeat])
   const seamRatio=clamp((Number(piece.measurements?.seam)||1.5)/Math.max(20,Math.min(piece.width,piece.height)),0.015,0.075)
-  const geometry=useMemo(()=>createPatternGeometry(piece,side,fitScale),[piece.path,piece.cutPath,piece.width,piece.height,piece.kind,piece.pieceId,fitScale,side])
-  const solver=useMemo(()=>createClothSolver(geometry,piece.kind,piece.measurements,fitScale,side),[geometry,piece.kind,piece.measurements,fitScale])
+  const shellGeometry=useMemo(()=>createPatternGeometry(piece,side,fitScale),[piece.path,piece.cutPath,piece.width,piece.height,piece.kind,piece.pieceId,fitScale,side])
+  const sheetGeometry=useMemo(()=>createPatternGeometry(piece,side,fitScale,{sheet:true}),[piece.path,piece.cutPath,piece.width,piece.height,piece.kind,piece.pieceId,fitScale,side])
+  const solver=useMemo(()=>createClothSolver(sheetGeometry,piece.kind,piece.measurements,fitScale,side),[sheetGeometry,piece.kind,piece.measurements,fitScale])
+  const geometry=drape?sheetGeometry:shellGeometry
   const cutPath=piece.cutPath||piece.path
   const cutLine=useMemo(()=>createPathLine(cutPath,piece,side,fitScale,1,cutPath),[cutPath,piece.width,piece.height,piece.kind,piece.pieceId,fitScale,side])
   const stitchLine=useMemo(()=>createPathLine(piece.path,piece,side,fitScale,1-seamRatio),[piece.path,piece.width,piece.height,piece.kind,piece.pieceId,piece.measurements?.seam,fitScale,side,seamRatio])
   const allowanceLine=useMemo(()=>createPathLine(piece.path,piece,side,fitScale,1+seamRatio),[piece.path,piece.width,piece.height,piece.kind,piece.pieceId,piece.measurements?.seam,fitScale,side,seamRatio])
   const dartLines=useMemo(()=>showDarts?(piece.darts||[]).map(dart=>createPathLine(dart.d,piece,side,fitScale,1)):[],[piece.darts,piece.kind,piece.width,piece.height,piece.pieceId,fitScale,side,showDarts])
   useEffect(()=>()=>fabricTexture.dispose(),[fabricTexture])
-  useEffect(()=>()=>{solver?.dispose();geometry?.dispose();cutLine?.dispose();stitchLine?.dispose();allowanceLine?.dispose();dartLines.forEach(line=>line?.dispose())},[solver,geometry,cutLine,stitchLine,allowanceLine,dartLines])
+  useEffect(()=>()=>{solver?.dispose();shellGeometry?.dispose();sheetGeometry?.dispose();cutLine?.dispose();stitchLine?.dispose();allowanceLine?.dispose();dartLines.forEach(line=>line?.dispose())},[solver,shellGeometry,sheetGeometry,cutLine,stitchLine,allowanceLine,dartLines])
   useEffect(()=>{if(!drape)solver?.reset()},[drape,solver])
   useFrame(({clock},delta)=>{
     if(!meshRef.current||!solver||!drape)return
