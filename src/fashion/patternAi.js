@@ -96,6 +96,11 @@ export function validateAiPatternProposal(proposal = {}) {
     measurements[field] = numeric
   }
 
+  const fabric = proposal.fabric && typeof proposal.fabric === 'object' ? proposal.fabric : null
+  if (proposal.requireFabric === true && (!fabric || !String(fabric.type || '').trim() || !String(fabric.grainDirection || '').trim())) {
+    errors.push('توصية القماش واتجاه خيط النسيج مطلوبة لهذه المهمة.')
+  }
+
   const required = Array.isArray(proposal.requiredMeasurements)
     ? proposal.requiredMeasurements.filter(field => field in PATTERN_MEASUREMENT_RANGES)
     : []
@@ -110,7 +115,7 @@ export function validateAiPatternProposal(proposal = {}) {
     garmentType: String(proposal.garmentType || '').slice(0, 80),
     explanation: String(proposal.explanation || '').slice(0, 1800),
     warnings: Array.isArray(proposal.warnings) ? proposal.warnings.slice(0, 8).map(value => String(value).slice(0, 400)) : [],
-    fabric: proposal.fabric && typeof proposal.fabric === 'object' ? {
+    fabric: fabric ? {
       type: String(proposal.fabric.type || '').slice(0, 120),
       weight: String(proposal.fabric.weight || '').slice(0, 80),
       drape: String(proposal.fabric.drape || '').slice(0, 100),
