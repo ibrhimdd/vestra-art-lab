@@ -1,3 +1,5 @@
+import { validateAiPatternProposal } from '../src/fashion/patternAi.js'
+
 const MAX_TEXT = 6000
 
 function clean(value, max = 1200) {
@@ -77,6 +79,42 @@ function buildPrompt(payload) {
 - 3 أسئلة تساعد الطالب على تطوير رؤيته
 
 نبّه إلى أن القياسات وحدها لا تكفي للحكم على جودة العمل الفني.`,
+    }
+  }
+
+
+  if (payload.mode === 'pattern') {
+    const action = ['design', 'measurements', 'analyze', 'sewing'].includes(payload.action) ? payload.action : 'analyze'
+    const brief = clean(payload.brief, 1800)
+    const bodyDescription = clean(payload.bodyDescription, 500)
+    const sizeLabel = clean(payload.sizeLabel, 40)
+    const currentMeasurements = payload.measurements && typeof payload.measurements === 'object' ? payload.measurements : {}
+    const currentPieces = Array.isArray(payload.currentPieces)
+      ? payload.currentPieces.slice(0, 20).map(piece => ({
+        id: clean(piece?.id, 60),
+        name: clean(piece?.name, 80),
+        kind: clean(piece?.kind, 40),
+      }))
+      : []
+    const safeMeasurements = Object.fromEntries(Object.entries(currentMeasurements)
+      .filter(([key, value]) => /^[a-zA-Z]+$/.test(key) && (typeof value === 'number' || typeof value === 'string'))
+      .slice(0, 24)
+      .map(([key, value]) => [key, clean(String(value), 20)]))
+    const task = {
+      design: 'استخرج نوع قطعة الملابس والقطع الأساسية المطلوبة لبناء باترون أولي.',
+      measurements: 'اقترح قياسات جسم أولية من الوصف والطول والمقاس الجاهز. لا تخترع قياسات دقيقة كأنها قياس فعلي؛ وضّح أنها تقديرات تحتاج تأكيد الطالب.',
+      analyze: 'حلل التصميم من الوصف أو الصورة، وحدد نوع القطعة والقطع المطلوبة والباترون الأقرب، مع تفسير بصري/بنائي واضح.',
+      sewing: 'اكتب خطوات القص والخياطة اعتماداً فقط على القطع الحالية المعروضة، ولا تضف خطوات تخص قطعاً غير موجودة.',
+    }[action]
+    return {
+      system: 'أنت مهندس باترون ومعلّم ملابس ونسيج داخل VESTRA. أجب بالعربية. لا تدّعِ دقة صناعية. أخرج JSON صالحاً فقط دون Markdown أو نص خارجه، بالشكل: {"garmentType":"...","pieces":[{"id":"front|back|skirt-front|skirt-back|sleeve|trouser-front|trouser-back","quantity":1,"cutOnFold":false}],"measurements":{"bust":92},"requiredMeasurements":["bust"],"explanation":"...","warnings":["..."],"sewingSteps":["..."]}. استخدم فقط معرّفات القطع المحددة. كل القياسات بالسنتيمتر وداخل الحدود العملية: bust 50-180, waist 40-160, hip 55-190, shoulder 25-60, backLength 25-60, skirtLength 20-120, sleeveLength 20-80, bicep 15-60, trouserLength 50-130, rise 15-45, armholeDepth 10-35, neckWidth 5-20, frontNeckDepth 3-30, backNeckDepth 1-20, bustPoint 15-40, ease 0-20, seam 0-5, dartWidth/waistDart/skirtDart 0-10, dartLength 0-40. لا تُرجع قياساً خارج هذه الحدود. إذا نقصت البيانات، اترك القياس غير موجود في measurements واذكره في requiredMeasurements أو warnings. لا تعدّل المقاسات الحالية بصمت.',
+      user: `المهمة: ${task}
+الوصف: ${brief || 'لا يوجد وصف نصي.'}
+وصف الجسم: ${bodyDescription || 'غير متاح'}
+المقاس الجاهز: ${sizeLabel || 'غير محدد'}
+المقاسات الحالية: ${JSON.stringify(safeMeasurements)}
+القطع الموجودة حالياً: ${JSON.stringify(currentPieces)}
+أعد JSON وفق المخطط، وفسّر الاختيارات والقيود بوضوح.`,
     }
   }
 
@@ -180,6 +218,23 @@ export default async function handler(req, res) {
 
       if (response.ok) {
         const answer = result.choices?.[0]?.message?.content
+        if (payload.mode === 'pattern') {
+          const rawJson = typeof answer === 'string' ? answer.trim().replace(/^\`\`\`(?:json)?\\s*/i, '').replace(/\\s*\`\`\`$/, '') : ''
+          let proposal
+          try { proposal = rawJson ? JSON.parse(rawJson) : null } catch { proposal = null }
+          if (!proposal || typeof proposal !== 'object') {
+            lastStatus = 502
+            lastError = 'Provider returned invalid pattern JSON'
+            continue
+          }
+          const validated = validateAiPatternProposal(proposal)
+          if (!validated.valid) {
+            lastStatus = 502
+            lastError = validated.errors.join('; ')
+            continue
+          }
+          return res.status(200).json({ text: validated.explanation, result: validated, model: selectedModel })
+        }
         if (typeof answer === 'string' && answer.trim()) {
           return res.status(200).json({ text: answer.trim(), model: selectedModel })
         }
