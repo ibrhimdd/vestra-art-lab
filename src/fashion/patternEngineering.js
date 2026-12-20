@@ -54,6 +54,107 @@ export function estimateMarkerLayoutByOutline(pieces = [], options = {}) {
   }
 }
 
+
+
+const polygonBounds = points => ({
+  minX: Math.min(...points.map(p => p.x)), maxX: Math.max(...points.map(p => p.x)),
+  minY: Math.min(...points.map(p => p.y)), maxY: Math.max(...points.map(p => p.y)),
+})
+const polygonArea = points => Math.abs(points.reduce((sum,p,i)=>{const n=points[(i+1)%points.length];return sum+p.x*n.y-n.x*p.y},0)/2)
+const cross2 = (a,b,c) => (b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x)
+const onSegment = (a,b,p,t=1e-7) => Math.abs(cross2(a,b,p))<=t&&p.x>=Math.min(a.x,b.x)-t&&p.x<=Math.max(a.x,b.x)+t&&p.y>=Math.min(a.y,b.y)-t&&p.y<=Math.max(a.y,b.y)+t
+const segmentsCross = (a,b,c,d) => {
+  const ab1=cross2(a,b,c),ab2=cross2(a,b,d),cd1=cross2(c,d,a),cd2=cross2(c,d,b)
+  return (ab1>1e-7&&ab2< -1e-7||ab1< -1e-7&&ab2>1e-7)&&(cd1>1e-7&&cd2< -1e-7||cd1< -1e-7&&cd2>1e-7)||
+    onSegment(a,b,c)||onSegment(a,b,d)||onSegment(c,d,a)||onSegment(c,d,b)
+}
+const pointInPolygon = (point, polygon) => {
+  let inside=false
+  for(let i=0,j=polygon.length-1;i<polygon.length;j=i++){
+    const a=polygon[i],b=polygon[j]
+    if(onSegment(a,b,point))return true
+    if((a.y>point.y)!==(b.y>point.y)&&point.x<(b.x-a.x)*(point.y-a.y)/(b.y-a.y)+a.x)inside=!inside
+  }
+  return inside
+}
+const polygonsOverlap = (a,b) => {
+  const ba=polygonBounds(a),bb=polygonBounds(b)
+  if(ba.maxX<bb.minX-1e-7||bb.maxX<ba.minX-1e-7||ba.maxY<bb.minY-1e-7||bb.maxY<ba.minY-1e-7)return false
+  for(let i=0;i<a.length;i++)for(let j=0;j<b.length;j++)if(segmentsCross(a[i],a[(i+1)%a.length],b[j],b[(j+1)%b.length]))return true
+  return pointInPolygon(a[0],b)||pointInPolygon(b[0],a)
+}
+const pointSegmentDistance = (p,a,b) => {
+  const dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy||1
+  const t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/l))
+  return Math.hypot(p.x-a.x-t*dx,p.y-a.y-t*dy)
+}
+const polygonDistance = (a,b) => {
+  let min=Infinity
+  for(const p of a)for(let j=0;j<b.length;j++)min=Math.min(min,pointSegmentDistance(p,b[j],b[(j+1)%b.length]))
+  for(const p of b)for(let j=0;j<a.length;j++)min=Math.min(min,pointSegmentDistance(p,a[j],a[(j+1)%a.length]))
+  return min
+}
+
+/**
+ * Deterministic bottom-left polygon nesting. Coordinates are centimeters.
+ * Rotation is restricted to 180 degrees; directional prints lock orientation.
+ * This is an educational heuristic, not a production CAD/CAM marker.
+ */
+export function nestPatternPolygons(pieces = [], options = {}) {
+  const fabricWidth=Number(options.fabricWidth),margin=Number(options.margin??0),gap=Number(options.gap??0)
+  const allowHalfTurn=options.allowHalfTurn===true
+  const printDirection=options.printDirection??'none'
+  const grainPolicy=options.grainPolicy??'allow-180'
+  const step=Math.max(0.25,Number(options.searchStep??1))
+  if(!positive(fabricWidth)||!finite(margin)||!finite(gap)||!positive(step))throw new RangeError('Fabric width, margin, gap, or search step is invalid.')
+  if(!['none','vertical','horizontal'].includes(printDirection))throw new TypeError('Unsupported print direction.')
+  if(!['fixed','allow-180'].includes(grainPolicy))throw new TypeError('Unsupported grain policy.')
+  const expanded=[]
+  for(const piece of pieces){
+    const points=piece.cutOutlinePoints
+    const quantity=Number(piece.cutQuantity??1)
+    if(!Array.isArray(points)||points.length<3||points.some(p=>!Number.isFinite(p.x)||!Number.isFinite(p.y))||polygonArea(points)<=1e-7)throw new TypeError('Every piece needs a valid cut polygon.')
+    if(!Number.isInteger(quantity)||quantity<1)throw new TypeError('Cut quantity must be a positive integer.')
+    for(let copy=1;copy<=quantity;copy++)expanded.push({id:String(piece.id??piece.pieceId??'piece'),copy,points:points.map(p=>({...p}))})
+  }
+  expanded.sort((a,b)=>polygonArea(b.points)-polygonArea(a.points))
+  const usableWidth=fabricWidth-2*margin
+  if(usableWidth<=0)throw new RangeError('Margins leave no usable fabric width.')
+  const placed=[],unplaced=[]
+  for(const item of expanded){
+    const orientations=[false]
+    if(allowHalfTurn&&grainPolicy==='allow-180'&&printDirection==='none')orientations.push(true)
+    let best=null
+    for(const rotated of orientations){
+      const raw=rotated?item.points.map(p=>({x:-p.x,y:-p.y})):item.points
+      const bounds=polygonBounds(raw)
+      const local=raw.map(p=>({x:p.x-bounds.minX,y:p.y-bounds.minY}))
+      const w=bounds.maxX-bounds.minX,h=bounds.maxY-bounds.minY
+      if(w>usableWidth+1e-7)continue
+      const maxY=placed.length?Math.max(...placed.map(p=>p.y+p.height))+h+gap+step:margin
+      for(let y=margin;y<=maxY+1e-7;y+=step){
+        for(let x=margin;x+w<=fabricWidth-margin+1e-7;x+=step){
+          const candidate=local.map(p=>({x:p.x+x,y:p.y+y}))
+          let collision=false
+          for(const other of placed){
+            const bb=other.bounds,cb={minX:x,maxX:x+w,minY:y,maxY:y+h}
+            if(cb.maxX<bb.minX-gap-1e-7||bb.maxX<cb.minX-gap-1e-7||cb.maxY<bb.minY-gap-1e-7||bb.maxY<cb.minY-gap-1e-7)continue
+            if(polygonsOverlap(candidate,other.points)||polygonDistance(candidate,other.points)<gap-1e-7){collision=true;break}
+          }
+          if(!collision){best={id:item.id,copy:item.copy,x,y,width:w,height:h,rotated,points:candidate,bounds:{minX:x,maxX:x+w,minY:y,maxY:y+h}};break}
+        }
+        if(best)break
+      }
+      if(best)break
+    }
+    if(best)placed.push(best);else unplaced.push({id:item.id,copy:item.copy})
+  }
+  const usedLength=placed.length?Math.max(...placed.map(p=>p.bounds.maxY))+margin:margin*2
+  const outlineArea=expanded.reduce((sum,p)=>sum+polygonArea(p.points),0)
+  const fabricArea=fabricWidth*usedLength
+  return {method:'bottom-left-polygon-nesting-heuristic',placements:placed,unplaced,allPlaced:unplaced.length===0,fabricWidth,usedLength:Number(usedLength.toFixed(3)),outlineArea:Number(outlineArea.toFixed(4)),fabricArea:Number(fabricArea.toFixed(4)),utilization:fabricArea>0?Number((outlineArea/fabricArea).toFixed(4)):0,isPolygonNested:true,isProductionMarker:false,grainPolicy,printDirection,allowHalfTurn}
+}
+
 export function findInvalidRequiredMeasurements(measurements = {}, requiredFields = [], ranges = PATTERN_MEASUREMENT_RANGES) {
   return requiredFields.filter(field => {
     const value = measurements[field]
