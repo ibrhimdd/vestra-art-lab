@@ -156,7 +156,7 @@ function createPatternGeometry(piece, side, fitScale, options = {}) {
       const point=projection(nx,ny,options.sheet === true ? 0 : sourceZ-thickness/2)
       positions.setXYZ(i,point[0],point[1],point[2])
       patternUvs.push(nx,options.sheet === true ? ny : ny+(sourceZ/thickness)*0.002)
-      textureUvs.push(nx,ny)
+      textureUvs.push(nx,options.sheet === true ? ny : ny+(sourceZ/thickness)*0.002)
     }
     positions.needsUpdate=true
     dense.setAttribute('aPatternUv',new Float32BufferAttribute(patternUvs,2))
