@@ -337,7 +337,12 @@ function Scene({garment,color,roughness,showBody,patternPieces,assembly,showPatt
 
 export default function Fashion3DStudio({layers=[],designName='',showroomGarment=null,showroomColor=null}){
   const bodyLayer=layers.find(layer=>layer.category==='bodies'||['tee','shirt','jacket','dress','hoodie','trousers','skirt','coat'].includes(layer.catalogId))
-  const initialType=bodyLayer?.catalogId==='trousers'?'trousers':bodyLayer?.catalogId==='skirt'?'skirt':bodyLayer?.catalogId==='dress'?'dress':bodyLayer?.catalogId==='jacket'||bodyLayer?.catalogId==='coat'?'jacket':'top'
+  const patternPieces=useMemo(()=>getFashionPatternPieces(layers).map(piece=>({...piece,id:piece.pieceId,name:piece.pieceName})),[layers])
+  const hasTrouserPieces=patternPieces.some(piece=>piece.kind==='trouser'||piece.kind==='trousers')
+  const hasSkirtPieces=patternPieces.some(piece=>piece.kind==='skirt')
+  const hasBodicePieces=patternPieces.some(piece=>piece.kind==='bodice')
+  const inferredType=hasTrouserPieces&&!hasSkirtPieces?'trousers':hasSkirtPieces&&hasBodicePieces?'dress':hasSkirtPieces?'skirt':'top'
+  const initialType=bodyLayer?(bodyLayer.catalogId==='trousers'?'trousers':bodyLayer.catalogId==='skirt'?'skirt':bodyLayer.catalogId==='dress'?'dress':bodyLayer.catalogId==='jacket'||bodyLayer.catalogId==='coat'?'jacket':'top'):inferredType
   const [garment,setGarment]=useState(initialType)
   const [color,setColor]=useState('#a6b88a')
   const [roughness,setRoughness]=useState(0.78)
@@ -356,7 +361,6 @@ export default function Fashion3DStudio({layers=[],designName='',showroomGarment
   const [cameraZoom,setCameraZoom]=useState(1)
   useEffect(()=>{if(showroomGarment)setGarment(showroomGarment)},[showroomGarment])
   useEffect(()=>{if(showroomColor)setColor(showroomColor)},[showroomColor])
-  const patternPieces=useMemo(()=>getFashionPatternPieces(layers).map(piece=>({...piece,id:piece.pieceId,name:piece.pieceName})),[layers])
   const activePatternPieces=useMemo(()=>{
     const allowed=garment==='dress'?['bodice','skirt','sleeve']:garment==='top'||garment==='jacket'?['bodice','sleeve']:garment==='skirt'?['skirt']:['trouser','trousers']
     return patternPieces.filter(piece=>allowed.includes(piece.kind))
@@ -375,7 +379,7 @@ export default function Fashion3DStudio({layers=[],designName='',showroomGarment
         {drape&&<div className="fashion-3d-drape-badge">سقوط مبسط · {fabricPreset.label}</div>}
       </div>
       <aside className="fashion-3d-controls">
-        {patternPieces.length>0&&<div className="fashion-3d-pattern-control"><strong>قطع الباترون المرسلة</strong><span>{activePatternPieces.length?activePatternPieces.map(piece=>piece.name).join(' · '):'لا توجد قطع متوافقة مع نوع القطعة المختار'}</span><label className="fashion-3d-toggle"><input type="checkbox" checked={showPatternPieces} onChange={event=>setShowPatternPieces(event.target.checked)}/> عرض الباترون على المانيكان</label><label className="fashion-3d-toggle"><input type="checkbox" checked={showAssembly} onChange={event=>setShowAssembly(event.target.checked)}/> تجميع القطع وإظهار خطوط الالتقاء</label><small className="fashion-3d-assembly-summary">{assemblySummary}</small></div>}
+        {patternPieces.length>0&&<div className="fashion-3d-pattern-control"><strong>قطع الباترون المرسلة</strong><span>{activePatternPieces.length?activePatternPieces.map(piece=>piece.name).join(' · '):'لا توجد قطع متوافقة مع نوع القطعة المختار'}</span>{patternPieces.length>activePatternPieces.length&&<small>{patternPieces.length-activePatternPieces.length} قطعة مش داخلة في النوع المختار — غيّر نوع القطعة لعرضها</small>}<label className="fashion-3d-toggle"><input type="checkbox" checked={showPatternPieces} onChange={event=>setShowPatternPieces(event.target.checked)}/> عرض الباترون على المانيكان</label><label className="fashion-3d-toggle"><input type="checkbox" checked={showAssembly} onChange={event=>setShowAssembly(event.target.checked)}/> تجميع القطع وإظهار خطوط الالتقاء</label><small className="fashion-3d-assembly-summary">{assemblySummary}</small></div>}
         <div><strong>نوع القطعة التجريبية</strong><div className="fashion-3d-options">{garmentOptions.map(option=><button key={option.id} type="button" className={garment===option.id?'active':''} onClick={()=>setGarment(option.id)}>{option.label}</button>)}</div></div>
         <label className="fashion-3d-color">لون القماش <input type="color" value={color} onChange={event=>setColor(event.target.value)}/></label>
         <label className="fashion-3d-range">ملمس القماش <span>{roughness<0.35?'ناعم ولامع':roughness>0.78?'مطفي وخشن':'متوازن'}</span><input type="range" min="0.12" max="1" step="0.04" value={roughness} onChange={event=>setRoughness(Number(event.target.value))}/></label>
