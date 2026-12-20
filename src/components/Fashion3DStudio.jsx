@@ -231,7 +231,10 @@ function createPatternGeometry(piece, side, fitScale, options = {}) {
     const thickness = 0.012
     const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'"><path d="'+cutPath.replace(/"/g,'&quot;')+'" fill="#fff"/></svg>'
     const parsed = new SVGLoader().parse(svg)
-    const shapes = parsed.paths.flatMap(path => path.toShapes(true))
+    // A drafted outline can carry a second subpath (a notch or a marker). Read as
+    // a hole it punches a teardrop through the panel, so every subpath is kept as
+    // its own solid shape instead.
+    const shapes = parsed.paths.flatMap(path => path.toShapes(false))
     if (!shapes.length) return null
     // Keep the closed extruded shell for the static preview; drape uses one sheet surface.
     const raw = options.sheet === true ? new ShapeGeometry(shapes, 24) : new ExtrudeGeometry(shapes, { depth: thickness, bevelEnabled: false, curveSegments: 24, steps: 1 })
