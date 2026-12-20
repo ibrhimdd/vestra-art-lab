@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { ContactShadows, OrbitControls } from '@react-three/drei'
-import { BufferGeometry, DoubleSide, Float32BufferAttribute, ShapeGeometry, Vector2 } from 'three'
+import { BufferGeometry, DataTexture, DoubleSide, Float32BufferAttribute, RGBFormat, RepeatWrapping, SRGBColorSpace, ShapeGeometry, Vector2 } from 'three'
 import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js'
 import { createClothSolver } from './clothPhysicsSolver'
+import { createFabricTextureData, fabricPresets } from '../fashion/fabricSimulation'
 import { getFashionPatternPieces } from '../fashion/fashionPatternSchema'
 import './Fashion3DStudio.css'
 
@@ -14,14 +15,6 @@ const garmentOptions = [
 ]
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
 const lerp = (a, b, t) => a + (b - a) * t
-
-const fabricPresets = [
-  { id: 'cotton', label: 'قطن', gravity: 1, damping: 0.988, stiffness: 0.86 },
-  { id: 'silk', label: 'حرير', gravity: 0.72, damping: 0.982, stiffness: 0.66 },
-  { id: 'denim', label: 'جينز', gravity: 1.22, damping: 0.994, stiffness: 0.97 },
-  { id: 'satin', label: 'ساتان', gravity: 0.84, damping: 0.985, stiffness: 0.76 },
-  { id: 'chiffon', label: 'شيفون', gravity: 0.56, damping: 0.976, stiffness: 0.48 }
-]
 
 function Mannequin({ garment, color, roughness, showBody, showBaseGarment, measurements }) {
   const fabric = useMemo(() => ({ color, roughness, metalness: 0.02 }), [color, roughness])
@@ -159,6 +152,7 @@ function createPatternGeometry(piece, side, fitScale) {
     }
     positions.needsUpdate=true
     dense.setAttribute('aPatternUv',new Float32BufferAttribute(uvs,2))
+    dense.setAttribute('uv',new Float32BufferAttribute(uvs,2))
     dense.computeVertexNormals()
     dense.computeBoundingSphere()
     dense.userData.basePositions=new Float32Array(positions.array)
@@ -224,6 +218,15 @@ function PatternLine({ geometry, color, dashed = false, width = 1 }) {
 
 function PatternPanel({ piece, side, color, roughness, fitScale, drape, showDarts, showStitches, showAllowance, fabricPreset, windStrength }) {
   const meshRef=useRef(null)
+  const fabricTexture=useMemo(()=>{
+    const texture=new DataTexture(createFabricTextureData(fabricPreset.id),64,64,RGBFormat)
+    texture.wrapS=RepeatWrapping
+    texture.wrapT=RepeatWrapping
+    texture.repeat.set(fabricPreset.textureRepeat,fabricPreset.textureRepeat)
+    texture.colorSpace=SRGBColorSpace
+    texture.needsUpdate=true
+    return texture
+  },[fabricPreset.id,fabricPreset.textureRepeat])
   const seamRatio=clamp((Number(piece.measurements?.seam)||1.5)/Math.max(20,Math.min(piece.width,piece.height)),0.015,0.075)
   const geometry=useMemo(()=>createPatternGeometry(piece,side,fitScale),[piece.path,piece.width,piece.height,piece.kind,piece.pieceId,fitScale,side])
   const solver=useMemo(()=>createClothSolver(geometry,piece.kind,piece.measurements,fitScale,side),[geometry,piece.kind,piece.measurements,fitScale])
@@ -231,16 +234,17 @@ function PatternPanel({ piece, side, color, roughness, fitScale, drape, showDart
   const stitchLine=useMemo(()=>createPathLine(piece.path,piece,side,fitScale,1-seamRatio),[piece.path,piece.width,piece.height,piece.kind,piece.pieceId,piece.measurements?.seam,fitScale,side,seamRatio])
   const allowanceLine=useMemo(()=>createPathLine(piece.path,piece,side,fitScale,1+seamRatio),[piece.path,piece.width,piece.height,piece.kind,piece.pieceId,piece.measurements?.seam,fitScale,side,seamRatio])
   const dartLines=useMemo(()=>showDarts?(piece.darts||[]).map(dart=>createPathLine(dart.d,piece,side,fitScale,1)):[],[piece.darts,piece.kind,piece.width,piece.height,piece.pieceId,fitScale,side,showDarts])
+  useEffect(()=>()=>fabricTexture.dispose(),[fabricTexture])
   useEffect(()=>()=>{solver?.dispose();geometry?.dispose();cutLine?.dispose();stitchLine?.dispose();allowanceLine?.dispose();dartLines.forEach(line=>line?.dispose())},[solver,geometry,cutLine,stitchLine,allowanceLine,dartLines])
   useEffect(()=>{if(!drape)solver?.reset()},[drape,solver])
   useFrame(({clock},delta)=>{
     if(!meshRef.current||!solver||!drape)return
-    solver.step(delta,clock.elapsedTime,{gravity:fabricPreset.gravity,damping:fabricPreset.damping,stiffness:fabricPreset.stiffness,wind:windStrength})
+    solver.step(delta,clock.elapsedTime,{gravity:fabricPreset.gravity,damping:fabricPreset.damping,stiffness:fabricPreset.stiffness,wind:windStrength*fabricPreset.windResponse})
   })
   if(!geometry)return null
   return <group>
     <mesh ref={meshRef} geometry={geometry} castShadow receiveShadow renderOrder={4}>
-      <meshStandardMaterial color={color} roughness={roughness} metalness={0.01} side={DoubleSide} />
+      <meshPhysicalMaterial color={color} map={fabricTexture} roughness={clamp(fabricPreset.roughness+(roughness-0.78)*0.35,0.12,1)} metalness={0.01} sheen={fabricPreset.sheen} sheenRoughness={fabricPreset.sheenRoughness} sheenColor={fabricPreset.sheenColor} side={DoubleSide} />
     </mesh>
     {showAllowance&&<PatternLine geometry={allowanceLine} color="#6d9276" dashed />}
     <PatternLine geometry={cutLine} color="#273b32" width={1.5} />
@@ -306,7 +310,7 @@ export default function Fashion3DStudio({layers=[],designName='',showroomGarment
         <Scene garment={garment} color={color} roughness={roughness} showBody={showBody} patternPieces={activePatternPieces} showPatternPieces={showPatternPieces} fitScale={fitScale} drape={drape} showDarts={showDarts} showStitches={showStitches} showAllowance={showAllowance} fabricPreset={fabricPreset} windStrength={windStrength}/>
         <div className="fashion-3d-hint">اسحب للتدوير · استخدم إصبعين أو عجلة الفأرة للتقريب</div>
         {activePatternPieces.length>0&&showPatternPieces&&<div className="fashion-3d-pattern-badge">مقاس {selectedSize} · {activePatternPieces.length} قطع مناسبة</div>}
-        {drape&&<div className="fashion-3d-drape-badge">محاكاة فيزيائية نشطة · {fabricPreset.label}</div>}
+        {drape&&<div className="fashion-3d-drape-badge">سقوط مبسط · {fabricPreset.label}</div>}
       </div>
       <aside className="fashion-3d-controls">
         {patternPieces.length>0&&<div className="fashion-3d-pattern-control"><strong>قطع الباترون المرسلة</strong><span>{activePatternPieces.length?activePatternPieces.map(piece=>piece.name).join(' · '):'لا توجد قطع متوافقة مع نوع القطعة المختار'}</span><label className="fashion-3d-toggle"><input type="checkbox" checked={showPatternPieces} onChange={event=>setShowPatternPieces(event.target.checked)}/> عرض الباترون على المانيكان</label></div>}
@@ -320,10 +324,10 @@ export default function Fashion3DStudio({layers=[],designName='',showroomGarment
             <label className="fashion-3d-toggle"><input type="checkbox" checked={showAllowance} onChange={event=>setShowAllowance(event.target.checked)}/> بدل الخياطة</label>
           </div>
           <label className="fashion-3d-range">معايرة المقاس <span>{Math.round(fitScale*100)}%</span><input type="range" min="0.88" max="1.12" step="0.01" value={fitScale} onChange={event=>setFitScale(Number(event.target.value))}/></label>
-          <div className="fashion-3d-drape-control"><strong>محاكاة القماش الفيزيائية</strong><label className="fashion-3d-toggle"><input type="checkbox" checked={drape} onChange={event=>setDrape(event.target.checked)}/> تشغيل المحاكاة</label><div className="fashion-3d-fabric-presets"><span>نوع النسيج</span><div>{fabricPresets.map(preset=><button key={preset.id} type="button" className={fabricType===preset.id?'active':''} onClick={()=>setFabricType(preset.id)}>{preset.label}</button>)}</div></div><label className="fashion-3d-range">قوة الهواء <span>{Math.round(windStrength*100)}%</span><input type="range" min="0" max="0.65" step="0.01" value={windStrength} onChange={event=>setWindStrength(Number(event.target.value))}/></label><small>تحسب النسخة الأولى الجاذبية ومقاومة التمدد والانحناء والتصادم التقريبي مع جسم المانيكان. الخياطة بين القطع المتجاورة ومحاكاة النسيج الصناعية الدقيقة مراحل لاحقة.</small></div>
+          <div className="fashion-3d-drape-control"><strong>ملمس وسقوط القماش</strong><label className="fashion-3d-toggle"><input type="checkbox" checked={drape} onChange={event=>setDrape(event.target.checked)}/> تشغيل المحاكاة</label><div className="fashion-3d-fabric-presets"><span>نوع النسيج</span><div>{fabricPresets.map(preset=><button key={preset.id} type="button" className={fabricType===preset.id?'active':''} onClick={()=>setFabricType(preset.id)}>{preset.label}</button>)}</div></div><label className="fashion-3d-range">قوة الهواء <span>{Math.round(windStrength*100)}%</span><input type="range" min="0" max="0.65" step="0.01" value={windStrength} onChange={event=>setWindStrength(Number(event.target.value))}/></label><small>تغيّر الخامة شكل النسيج ودرجة اللمعان والوزن ومقاومة الانثناء والهواء. هذا سقوط مبسط لأغراض تعليمية مرتبط بقطع الباترون الحالية، وليس محاكاة نسيج فيزيائية أو اعتمادًا صناعيًا دقيقًا.</small></div>
         </>}
         <label className="fashion-3d-toggle"><input type="checkbox" checked={showBody} onChange={event=>setShowBody(event.target.checked)}/> إظهار جسم المانيكان</label>
-        <p className="fashion-3d-note">{patternPieces.length>0?'تُستخدم قياسات الصدر والوسط والأرداف لتقريب سطح المانيكان، مع إمكانية معايرة الحجم يدويًا. راجع تطابق الحواف والبنسات قبل اعتماد الباترون؛ المعاينة ليست قياسًا صناعيًا معتمدًا.':'أرسل قطعًا من معمل الباترونات إلى لوحة التصميم لتظهر هنا على المانيكان.'}</p>
+        <p className="fashion-3d-note">{patternPieces.length>0?'تُستخدم قياسات الصدر والوسط والأرداف لتقريب سطح المانيكان، وتُعرض قطع الباترون الحالية بالخامة المختارة. اختلاف الملمس والسقوط تعليمي وتقريبي فقط، ولا يمثل اختبارًا معمليًا أو قياسًا صناعيًا معتمدًا.':'أرسل قطعًا من معمل الباترونات إلى لوحة التصميم لتظهر هنا على المانيكان.'}</p>
       </aside>
     </div>
   </section>
