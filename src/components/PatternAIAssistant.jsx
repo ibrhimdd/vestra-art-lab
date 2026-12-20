@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { BrainCircuit, ImagePlus, LoaderCircle, Sparkles, WandSparkles, CheckCircle2, AlertTriangle, Scissors } from 'lucide-react'
-import { buildSewingGuide, validateAiPatternProposal } from '../fashion/patternAi.js'
+import { buildSewingGuide, detectMeasurementConflicts, validateAiPatternProposal } from '../fashion/patternAi.js'
 import './PatternAIAssistant.css'
 
 const ACTIONS = [
@@ -22,7 +22,7 @@ export default function PatternAIAssistant({ user, measurements, pieces, onApply
   const [busy, setBusy] = useState(false)
   const inputRef = useRef(null)
 
-  const currentWarnings = useMemo(() => [], [])
+  const currentWarnings = useMemo(() => detectMeasurementConflicts(measurements), [measurements])
 
   const chooseImage = file => {
     if (!file) return
@@ -86,8 +86,8 @@ export default function PatternAIAssistant({ user, measurements, pieces, onApply
   }
 
   const apply = () => {
-    if (!result || !['design', 'analyze'].includes(action)) return
-    onApplyProposal?.(result)
+    if (!result) return
+    onApplyProposal?.(result, action)
   }
 
   const sewingSteps = result?.sewingSteps?.length ? result.sewingSteps : action === 'sewing' ? buildSewingGuide(pieces) : []
@@ -113,6 +113,7 @@ export default function PatternAIAssistant({ user, measurements, pieces, onApply
         {busy ? <LoaderCircle size={16} className="spin"/> : <WandSparkles size={16}/>}
         {busy ? 'جارٍ التحليل...' : 'تشغيل مساعد الباترون'}
       </button>
+      {currentWarnings.map(warning => <p className="vestra-ai-pattern-warning" key={warning.code}><AlertTriangle size={15}/>{warning.message} {warning.suggestion}</p>)}
       {error && <p className="vestra-ai-pattern-error" role="alert">{error}</p>}
     </div>
     {result && <div className="vestra-ai-pattern-result">
@@ -124,6 +125,7 @@ export default function PatternAIAssistant({ user, measurements, pieces, onApply
       {result.warnings.map((warning, index) => <p className="vestra-ai-pattern-warning" key={index}><AlertTriangle size={15}/>{warning}</p>)}
       {sewingSteps.length > 0 && <div className="vestra-ai-pattern-sewing"><strong><Scissors size={15}/> خطوات القص والخياطة</strong><ol>{sewingSteps.map((step, index) => <li key={index}>{step}</li>)}</ol></div>}
       {['design', 'analyze'].includes(action) && <button type="button" className="vestra-ai-pattern-apply" onClick={apply}>تطبيق القطع المقترحة في المعمل</button>}
+      {action === 'measurements' && Object.keys(result.measurements).length > 0 && <button type="button" className="vestra-ai-pattern-apply" onClick={apply}>مراجعة المقاسات المقترحة وتطبيقها</button>}
       <small>المقترح إرشادي وتعليمي. راجع القياسات، تطابق الحواف، والعينة قبل قص القماش.</small>
     </div>}
     {action === 'sewing' && !result && pieces.length > 0 && <div className="vestra-ai-pattern-current"><strong>القطع الموجودة حالياً</strong><span>{pieces.map(piece => piece.name).join(' · ')}</span><small>سيعتمد الشرح على هذه القطع فقط.</small></div>}
