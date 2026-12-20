@@ -70,22 +70,42 @@ export function createClothSolver(geometry, kind = 'bodice', measurements = {}, 
     addConstraint(c, a, 0.92, 'structural')
   }
 
-  // Two-hop constraints resist unrealistic sharp folding without making the cloth rigid.
-  // Iterate over a frozen structural graph so added bend links cannot expand this traversal.
-  const structuralAdjacency = adjacency.map(neighbors => [...neighbors])
-  const bendPairs = new Set()
-  for (let a = 0; a < structuralAdjacency.length; a += 1) {
-    for (const middle of structuralAdjacency[a]) {
-      for (const b of structuralAdjacency[middle]) {
-        if (a === b || structuralAdjacency[a].includes(b)) continue
-        const low = Math.min(a, b)
-        const high = Math.max(a, b)
-        const key = `${low}:${high}`
-        if (bendPairs.has(key)) continue
-        bendPairs.add(key)
-        const uvDistance = Math.hypot(nodes[a].uv[0] - nodes[b].uv[0], nodes[a].uv[1] - nodes[b].uv[1])
-        if (uvDistance <= 0.22) addConstraint(a, b, 0.16, 'bend')
-      }
+  // A triangle mesh resists stretch through its edges but it shears and folds
+  // freely without the other two spring families. Build them on the pattern's
+  // own UV lattice so they follow the cloth, not the world-space shape.
+  let cellU = Infinity, cellV = Infinity
+  for (const constraint of constraints) {
+    const du = Math.abs(nodes[constraint.a].uv[0] - nodes[constraint.b].uv[0])
+    const dv = Math.abs(nodes[constraint.a].uv[1] - nodes[constraint.b].uv[1])
+    if (du > 1e-6) cellU = Math.min(cellU, du)
+    if (dv > 1e-6) cellV = Math.min(cellV, dv)
+  }
+  if (!Number.isFinite(cellU) || cellU <= 0) cellU = 1
+  if (!Number.isFinite(cellV) || cellV <= 0) cellV = 1
+
+  const lattice = new Map()
+  const cellKey = (iu, iv) => `${iu}:${iv}`
+  for (let index = 0; index < nodes.length; index += 1) {
+    const key = cellKey(Math.round(nodes[index].uv[0] / cellU), Math.round(nodes[index].uv[1] / cellV))
+    if (!lattice.has(key)) lattice.set(key, index)
+  }
+  const neighbour = (index, du, dv) => {
+    const iu = Math.round(nodes[index].uv[0] / cellU) + du
+    const iv = Math.round(nodes[index].uv[1] / cellV) + dv
+    return lattice.get(cellKey(iu, iv))
+  }
+
+  for (let index = 0; index < nodes.length; index += 1) {
+    // Shear springs across each cell diagonal: this is what stops the grid
+    // collapsing into parallelograms and ribbons.
+    for (const [du, dv] of [[1, 1], [1, -1]]) {
+      const other = neighbour(index, du, dv)
+      if (other !== undefined) addConstraint(index, other, 0.7, 'shear')
+    }
+    // Bend springs across two cells: resistance to folding without rigidity.
+    for (const [du, dv] of [[2, 0], [0, 2]]) {
+      const other = neighbour(index, du, dv)
+      if (other !== undefined) addConstraint(index, other, 0.08, 'bend')
     }
   }
 
