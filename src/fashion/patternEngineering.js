@@ -65,14 +65,12 @@ const cross2 = (a,b,c) => (b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x)
 const onSegment = (a,b,p,t=1e-7) => Math.abs(cross2(a,b,p))<=t&&p.x>=Math.min(a.x,b.x)-t&&p.x<=Math.max(a.x,b.x)+t&&p.y>=Math.min(a.y,b.y)-t&&p.y<=Math.max(a.y,b.y)+t
 const segmentsCross = (a,b,c,d) => {
   const ab1=cross2(a,b,c),ab2=cross2(a,b,d),cd1=cross2(c,d,a),cd2=cross2(c,d,b)
-  return (ab1>1e-7&&ab2< -1e-7||ab1< -1e-7&&ab2>1e-7)&&(cd1>1e-7&&cd2< -1e-7||cd1< -1e-7&&cd2>1e-7)||
-    onSegment(a,b,c)||onSegment(a,b,d)||onSegment(c,d,a)||onSegment(c,d,b)
+  return (ab1>1e-7&&ab2< -1e-7||ab1< -1e-7&&ab2>1e-7)&&(cd1>1e-7&&cd2< -1e-7||cd1< -1e-7&&cd2>1e-7)
 }
 const pointInPolygon = (point, polygon) => {
   let inside=false
   for(let i=0,j=polygon.length-1;i<polygon.length;j=i++){
     const a=polygon[i],b=polygon[j]
-    if(onSegment(a,b,point))return true
     if((a.y>point.y)!==(b.y>point.y)&&point.x<(b.x-a.x)*(point.y-a.y)/(b.y-a.y)+a.x)inside=!inside
   }
   return inside
