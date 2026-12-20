@@ -98,30 +98,34 @@ function createProjection(piece, side, fitScale) {
   const bustR = clamp(bust / (2 * Math.PI * 100), 0.105, 0.19) * fitScale
   const waistR = clamp(waist / (2 * Math.PI * 100), 0.085, 0.16) * fitScale
   const hipR = clamp(hip / (2 * Math.PI * 100), 0.11, 0.20) * fitScale
+  const pieceWidthMeters = Math.max(1, Number(piece.width) || 1) / 100
   return (nx, ny, lift = 0) => {
     let x=0,y=0,z=0
     if (kind === 'bodice') {
       const radius = ny < 0.45 ? lerp(bustR*0.88,bustR,ny/0.45) : lerp(bustR,waistR,(ny-0.45)/0.55)
-      const angle = nx * Math.PI * 0.49
+      const theta = Math.min(Math.PI, pieceWidthMeters / radius)
+      const angle = nx * theta
       x = side * Math.sin(angle) * radius
       z = face * (Math.cos(angle) * radius + 0.012 + lift)
       y = (1.98 - ny * 0.91) * fitScale + (1-fitScale)*1.2
     } else if (kind === 'skirt') {
       const radius = lerp(waistR,hipR,Math.min(1,ny*1.5)) + ny*0.13*fitScale
-      const angle = nx * Math.PI * 0.49
+      const theta = Math.min(Math.PI, pieceWidthMeters / radius)
+      const angle = nx * theta
       x = side * Math.sin(angle) * radius
       z = face * (Math.cos(angle) * radius + 0.012 + lift)
       y = (1.12 - ny * 0.88) * fitScale + (1-fitScale)*0.8
     } else if (kind === 'sleeve') {
-      const wrap = (nx - 0.5) * Math.PI * 1.7
+      const wrap = nx * Math.PI * 2
       const tubeR = (0.115 + ny * 0.02) * fitScale
-      x = side * (0.49 * fitScale) + Math.sin(wrap) * tubeR
+      x = side * 0.49 * fitScale + Math.sin(wrap) * tubeR
       y = (1.9 - ny * 0.86) * fitScale + (1-fitScale)*1.2
       z = Math.cos(wrap) * tubeR + face * lift
     } else {
-      x = side * (0.16 + (nx-0.5)*0.12) * fitScale
+      const wrap = (nx - 0.5) * Math.PI
+      x = side * 0.16 * fitScale + Math.sin(wrap) * 0.115
       y = (1.0 - ny * 1.26) * fitScale + (1-fitScale)*0.6
-      z = face * (0.12 + Math.sin(nx*Math.PI)*0.035 + lift)
+      z = face * (Math.cos(wrap) * 0.115 + lift)
     }
     return [x,y,z]
   }
@@ -350,8 +354,10 @@ function Scene({garment,color,roughness,showBody,patternPieces,assembly,showPatt
     <directionalLight position={[4,7,6]} intensity={2.4} castShadow shadow-mapSize={[1024,1024]}/><directionalLight position={[-4,3,-3]} intensity={0.8}/>
     <group rotation={[0,rotation,0]}>
       <Mannequin garment={garment} color={color} roughness={roughness} showBody={showBody} showBaseGarment={!usePattern} measurements={measurements}/>
-      {usePattern&&<PatternGarment pieces={patternPieces} assembly={assembly} color={color} roughness={roughness} fitScale={fitScale} drape={drape} showDarts={showDarts} showStitches={showStitches} showAllowance={showAllowance} fabricPreset={fabricPreset} windStrength={windStrength}/>}
-      {usePattern&&joins.length>0&&<AssemblySeamGuides joins={joins} measurements={measurements||{}} fitScale={fitScale}/>}
+      <group position={[0,-0.15,0]}>
+        {usePattern&&<PatternGarment pieces={patternPieces} assembly={assembly} color={color} roughness={roughness} fitScale={fitScale} drape={drape} showDarts={showDarts} showStitches={showStitches} showAllowance={showAllowance} fabricPreset={fabricPreset} windStrength={windStrength}/>}
+        {usePattern&&joins.length>0&&<AssemblySeamGuides joins={joins} measurements={measurements||{}} fitScale={fitScale}/>}
+      </group>
     </group>
     <mesh rotation={[-Math.PI/2,0,0]} position={[0,-0.535,0]} receiveShadow><planeGeometry args={[20,20]}/><meshStandardMaterial color="#e8e2d8" roughness={0.95}/></mesh>
     <ContactShadows position={[0,-0.52,0]} opacity={0.28} scale={5} blur={2.5} far={2}/>
