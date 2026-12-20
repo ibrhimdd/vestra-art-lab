@@ -25,6 +25,7 @@ const BODY_HEIGHT = 1.72
 
 const SHOULDER_Y = 1.44
 const WAIST_Y = 1.03
+const HIP_Y = 0.92
 const ARM_X = 0.2
 const ARM_DROP = 0.055
 const LEG_X = 0.085
@@ -305,21 +306,22 @@ function createAssemblyGuideGeometry(joins=[],measurements={},fitScale=1){
   const bust=clamp((Number(measurements.bust)||92)/(2*Math.PI*100),.105,.19)*fitScale
   const waist=clamp((Number(measurements.waist)||74)/(2*Math.PI*100),.085,.16)*fitScale
   const hip=clamp((Number(measurements.hip)||98)/(2*Math.PI*100),.11,.2)*fitScale
+  const bustTop=SHOULDER_Y-0.06, waistY=WAIST_Y, hipY=HIP_Y
   if(joins.includes('bodice-side-seams')){
-    for(const side of [-1,1])addLine(Array.from({length:18},(_,i)=>{const t=i/17,r=lerp(bust*.98,waist, t);return [side*r,1.53-t*.45,.018]}))
+    for(const side of [-1,1])addLine(Array.from({length:18},(_,i)=>{const t=i/17,r=lerp(bust*1.24,waist*1.24,t);return [side*r,bustTop-t*(bustTop-waistY),0.02]}))
   }
   if(joins.includes('sleeve-armholes')){
-    for(const side of [-1,1])addLine(Array.from({length:49},(_,i)=>{const a=i/48*Math.PI*2;return [side*(.34+Math.cos(a)*.035),1.88+Math.sin(a)*.105,.012+Math.cos(a)*.012]}))
+    for(const side of [-1,1])addLine(Array.from({length:49},(_,i)=>{const a=i/48*Math.PI*2;const r=0.075*fitScale;return [side*(ARM_X*fitScale+0.02+Math.cos(a)*0.02),SHOULDER_Y-0.06+Math.sin(a)*r,0.02+Math.cos(a)*0.02]}))
   }
-  if(joins.includes('bodice-skirt-waist'))addRing(waist*1.02,1.075,.012)
+  if(joins.includes('bodice-skirt-waist'))addRing(waist*1.26,waistY+0.005,0.014)
   if(joins.includes('skirt-side-seams')){
-    for(const side of [-1,1])addLine(Array.from({length:24},(_,i)=>{const t=i/23;return [side*lerp(waist,hip,t),1.07-t*.79,.018]}))
+    for(const side of [-1,1])addLine(Array.from({length:24},(_,i)=>{const t=i/23;return [side*lerp(waist*1.24,hip*1.3,t),waistY-t*(waistY-hipY-0.35),0.02]}))
   }
   if(joins.includes('trouser-side-seams')){
-    for(const side of [-1,1])addLine([[side*.245,1,.15],[side*.245,.7,.15],[side*.235,.3,.15],[side*.22,-.42,.15]])
+    for(const side of [-1,1])addLine([[side*.19,waistY,.14],[side*.18,.7,.14],[side*.17,.4,.14],[side*.15,.06,.14]])
   }
   if(joins.includes('trouser-inseams')){
-    for(const side of [-1,1])addLine([[side*.02,.32,.15],[side*.08,.05,.15],[side*.14,-.22,.15],[side*.22,-.42,.15]])
+    for(const side of [-1,1])addLine([[side*.02,.82,.12],[side*.05,.55,.12],[side*.08,.28,.12],[side*.11,.06,.12]])
   }
   if(!vertices.length)return null
   const geometry=new BufferGeometry()
