@@ -56,7 +56,7 @@ export function validateAiPatternProposal(proposal = {}) {
   const errors = []
   const allowedIds = new Set(Object.keys(AI_PATTERN_PIECES))
   const pieces = Array.isArray(proposal.pieces) ? proposal.pieces : []
-  if (!pieces.length) errors.push('لم يقترح المساعد أي قطع باترون.')
+  if (!pieces.length && proposal.requirePieces !== false) errors.push('لم يقترح المساعد أي قطع باترون.')
   const normalizedPieces = pieces.flatMap(piece => {
     const id = String(piece?.id || '')
     if (!allowedIds.has(id)) {
