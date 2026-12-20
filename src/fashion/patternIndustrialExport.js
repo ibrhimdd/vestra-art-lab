@@ -106,12 +106,12 @@ async function drawBrowserText(pdf, page, text, options = {}) {
   const canvas = document.createElement('canvas')
   const context = canvas.getContext('2d')
   if (!context) throw new Error('Unable to initialize canvas for PDF text rendering.')
-  const hasArabic = /[\\u0600-\\u06FF]/.test(String(text))
+  const hasArabic = /[\u0600-\u06FF]/.test(String(text))
   context.font = `${fontPx}px "Noto Sans Arabic", Tahoma, Arial, sans-serif`
   context.direction = hasArabic ? 'rtl' : 'ltr'
   context.textAlign = align
   const maxWidth = Math.max(100, width * ratio - padding * 2)
-  const words = String(text ?? '').split(/\\s+/)
+  const words = String(text ?? '').split(/\s+/)
   const lines = []
   let line = ''
   for (const word of words) {
