@@ -92,6 +92,16 @@ export function buildSeamPairs(panels, joins) {
   return pairs
 }
 
+export function registerSeams(pairs, stiffness = 0.7) {
+  for (const pair of pairs || []) {
+    const { solver: solverA, index: indexA } = pair.a
+    const { solver: solverB, index: indexB } = pair.b
+    if (!solverA || !solverB) continue
+    if (typeof solverA.addSeam === 'function') solverA.addSeam(indexA, solverB, indexB, stiffness)
+    if (typeof solverB.addSeam === 'function') solverB.addSeam(indexB, solverA, indexA, stiffness)
+  }
+}
+
 export function applyStitching(pairs, stiffness = 0.35) {
   const touched = new Set()
   for (const pair of pairs || []) {
