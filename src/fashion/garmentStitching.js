@@ -111,6 +111,23 @@ export function buildSeamPairs(panels, seams, stats) {
     // A mirrored piece is drawn twice, once per side. Each instance only ever
     // joins the instance on its own side, so the left sleeve never grabs the
     // right armhole.
+    // A self seam closes one panel onto itself: a sleeve is a tube, so its two
+    // vertical edges are sewn together at the underarm. Without it the panel
+    // stays an open sheet and reads as a flat strip beside the arm.
+    if (row.self === true) {
+      for (const a of fromPanels) {
+        const aNodes = a.solver.findBoundaryNodes(row.from.edge)
+        const bNodes = a.solver.findBoundaryNodes(row.to.edge)
+        if (!aNodes.length || !bNodes.length) continue
+        const matched = pairEdges(aNodes, bNodes, row.run, a.solver, a.solver)
+        if (stats) stats.push({ label: row.label, from: row.from.piece, to: row.to.piece, edge: row.from.edge, count: matched.length })
+        for (const [nodeA, nodeB] of matched) {
+          if (nodeA.index === nodeB.index) continue
+          pairs.push({ label: row.label, spec: `${row.from.piece}.${row.from.edge}->${row.to.piece}.${row.to.edge}`, tA: nodeA.t, tB: nodeB.t, a: { solver: a.solver, index: nodeA.index }, b: { solver: a.solver, index: nodeB.index } })
+        }
+      }
+      continue
+    }
     for (const a of fromPanels) {
       // A fold joins a piece to its own mirror copy across the centre line, so
       // it looks for the other side; every other seam looks for its own side.

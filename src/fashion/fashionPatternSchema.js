@@ -121,12 +121,18 @@ export const DEFAULT_GARMENT_SEAMS = Object.freeze({
     { from: { piece: 'front', edge: 'bottom' }, to: { piece: 'skirt-front', edge: 'top' }, run: 'same', label: 'خط الوسط الأمامي' },
     { from: { piece: 'back', edge: 'bottom' }, to: { piece: 'skirt-back', edge: 'top' }, run: 'same', label: 'خط الوسط الخلفي' },
     { from: { piece: 'skirt-front', edge: 'right' }, to: { piece: 'skirt-back', edge: 'right' }, run: 'same', label: 'جانب التنورة' },
+    { from: { piece: 'sleeve', edge: 'left' }, to: { piece: 'sleeve', edge: 'right' }, run: 'same', self: true, label: 'خط الكم' },
+    { from: { piece: 'sleeve', edge: 'top' }, to: { piece: 'front', edge: 'right' }, run: 'ring', limit: 0.22, label: 'حردة الكم' },
   ]),
   top: Object.freeze([
     { from: { piece: 'front', edge: 'right' }, to: { piece: 'back', edge: 'right' }, run: 'same', label: 'الخط الجانبي' },
+    { from: { piece: 'sleeve', edge: 'left' }, to: { piece: 'sleeve', edge: 'right' }, run: 'same', self: true, label: 'خط الكم' },
+    { from: { piece: 'sleeve', edge: 'top' }, to: { piece: 'front', edge: 'right' }, run: 'ring', limit: 0.22, label: 'حردة الكم' },
   ]),
   jacket: Object.freeze([
     { from: { piece: 'front', edge: 'right' }, to: { piece: 'back', edge: 'right' }, run: 'same', label: 'الخط الجانبي' },
+    { from: { piece: 'sleeve', edge: 'left' }, to: { piece: 'sleeve', edge: 'right' }, run: 'same', self: true, label: 'خط الكم' },
+    { from: { piece: 'sleeve', edge: 'top' }, to: { piece: 'front', edge: 'right' }, run: 'ring', limit: 0.22, label: 'حردة الكم' },
   ]),
   skirt: Object.freeze([
     { from: { piece: 'skirt-front', edge: 'right' }, to: { piece: 'skirt-back', edge: 'right' }, run: 'same', label: 'جانب التنورة' },
