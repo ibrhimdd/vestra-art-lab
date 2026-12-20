@@ -27,7 +27,7 @@ const SHOULDER_Y = 1.44
 const WAIST_Y = 1.03
 const HIP_Y = 0.92
 const ARM_X = 0.2
-const ARM_DROP = 0.055
+const ARM_DROP = 0.015
 const LEG_X = 0.085
 
 function Mannequin({ showBody }) {
@@ -158,9 +158,15 @@ function createProjection(piece, side, fitScale) {
       y = WAIST_Y + 0.03 - ny * heightM
     } else if (kind === 'sleeve') {
       const wrap = nx * Math.PI * 2
-      const taper = 1 - ny * 0.28
-      const cap = ny < 0.02 ? 0.55 : 1
-      const tubeR = 0.072 * taper * cap * fitScale
+      // A sleeve panel wraps the arm once, so its own width sets the tube it
+      // closes: a 23 cm panel makes a 3.7 cm radius, not a fixed 7 cm one. The
+      // fixed radius left the panel covering barely half the tube, which read as
+      // a flat board standing beside the shoulder instead of a sleeve.
+      const cap = ny < 0.02 ? 0.72 : 1
+      // The panel has to sit outside the arm, not inside it: a 23 cm sleeve on a
+      // 92 cm bust wraps a radius smaller than the arm itself, so the arm poked
+      // straight through the sleeve and only a flat flap showed.
+      const tubeR = clamp(Math.max(0.056, widthM / (Math.PI * 2)), 0.045, 0.11) * cap * fitScale
       x = side * (ARM_X + ny * ARM_DROP) * fitScale + Math.sin(wrap) * tubeR
       y = SHOULDER_Y - 0.03 - ny * heightM
       z = Math.cos(wrap) * tubeR + face * lift
