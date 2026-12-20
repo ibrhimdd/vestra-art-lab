@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { buildPatternDxf, buildSewingPreparation, CM_TO_PT, A4 } from '../src/fashion/patternIndustrialExport.js'
+import { buildPatternDxf, buildSewingPreparation, CM_TO_PT, A4, PDF_CUT_LINE_WIDTH_PT, PDF_SEW_LINE_WIDTH_PT, PDF_PAGE_MARGIN_CM, getPatternPdfTileLayout } from '../src/fashion/patternIndustrialExport.js'
 
 test('DXF exports separate industrial layers and centimeter drawing units', () => {
   const dxf = buildPatternDxf([{ id: 'front', name: 'Front', w: 20, h: 30, path: 'M0 0 L20 0 L20 30 L0 30 Z', sewingPath: 'M0 0 L20 0 L20 30 L0 30 Z', cutPath: 'M-1 -1 L21 -1 L21 31 L-1 31 Z', cutQuantity: 2 }], { size: 38 })
@@ -37,4 +37,21 @@ test('Arabic piece names remain intact for PDF report rendering', () => {
   assert.equal(report.pieces[0].name, 'صدر أمامي')
   assert.ok(report.title.includes('ورقة تجهيز الخياطة'))
   assert.ok(report.steps.at(-1).includes('التشطيب'))
+})
+
+
+test('PDF stroke widths remain physical point values at 1:1 scale', () => {
+  assert.equal(PDF_CUT_LINE_WIDTH_PT, 0.8)
+  assert.equal(PDF_SEW_LINE_WIDTH_PT, 0.55)
+  assert.ok(PDF_CUT_LINE_WIDTH_PT < 1)
+  assert.ok(PDF_SEW_LINE_WIDTH_PT < PDF_CUT_LINE_WIDTH_PT)
+})
+
+test('A4 tiling uses a compact safe margin and avoids an unnecessary fifth row for a 107 cm piece', () => {
+  assert.equal(PDF_PAGE_MARGIN_CM, 0.8)
+  const layout = getPatternPdfTileLayout(18, 107, { overlapCm: 1 })
+  assert.equal(layout.columns, 1)
+  assert.equal(layout.rows, 4)
+  assert.equal(layout.pages, 4)
+  assert.equal(getPatternPdfTileLayout(0, 107).pages, 0)
 })

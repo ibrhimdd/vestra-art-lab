@@ -3,6 +3,9 @@ import { PDFDocument, StandardFonts, rgb } from 'pdf-lib'
 export const CM_TO_PT = 72 / 2.54
 export const A4 = Object.freeze({ width: 21, height: 29.7 })
 export const PRINT_OVERLAP_CM = 1
+export const PDF_CUT_LINE_WIDTH_PT = 0.8 // 0.28 mm on paper
+export const PDF_SEW_LINE_WIDTH_PT = 0.55 // 0.19 mm on paper
+export const PDF_PAGE_MARGIN_CM = 0.8
 
 const clean = value => String(value ?? '').replace(/[\r\n]+/g, ' ').trim()
 const safeName = value => clean(value).replace(/[^\p{L}\p{N}_-]+/gu, '_') || 'piece'
@@ -137,6 +140,34 @@ async function drawBrowserText(pdf, page, text, options = {}) {
   return height
 }
 
+export function getPatternPdfTileLayout(widthCm, heightCm, options = {}) {
+  const overlapCm = Math.max(0, Number(options.overlapCm ?? PRINT_OVERLAP_CM))
+  const marginCm = Math.max(0, Number(options.marginCm ?? PDF_PAGE_MARGIN_CM))
+  const usableWidthCm = A4.width - marginCm * 2
+  const usableHeightCm = A4.height - marginCm * 2
+  const stepWidthCm = usableWidthCm - overlapCm
+  const stepHeightCm = usableHeightCm - overlapCm
+  const width = Math.max(0, Number(widthCm) || 0)
+  const height = Math.max(0, Number(heightCm) || 0)
+  if (!width || !height || stepWidthCm <= 0 || stepHeightCm <= 0) return { columns: 0, rows: 0, pages: 0, tileWidthCm: stepWidthCm, tileHeightCm: stepHeightCm }
+  const columns = Math.max(1, Math.ceil(Math.max(0, width - overlapCm) / stepWidthCm))
+  const rows = Math.max(1, Math.ceil(Math.max(0, height - overlapCm) / stepHeightCm))
+  return { columns, rows, pages: columns * rows, tileWidthCm: stepWidthCm, tileHeightCm: stepHeightCm }
+}
+
+function drawCalibrationLine(page, x, y, font) {
+  const length = 10 * CM_TO_PT
+  const color = rgb(0.2, 0.35, 0.3)
+  drawDashedLine(page, x, y, x + length, y, color)
+  const tick = 3
+  for (const endX of [x, x + length]) {
+    page.drawLine({ start: { x: endX, y: y - tick }, end: { x: endX, y: y + tick }, thickness: 0.7, color })
+  }
+  const label = '10 cm TEST'
+  const labelWidth = font.widthOfTextAtSize(label, 6)
+  page.drawText(label, { x: x + (length - labelWidth) / 2, y: y + 0.8 * CM_TO_PT, size: 6, font })
+}
+
 function drawDashedLine(page, x1, y1, x2, y2, color = rgb(0.2, 0.35, 0.3)) {
   const dx = x2 - x1, dy = y2 - y1
   const length = Math.hypot(dx, dy)
@@ -152,7 +183,7 @@ export async function buildPatternPdf(pieces, options = {}) {
   const font = await pdf.embedFont(StandardFonts.Helvetica)
   const pageWidth = A4.width * CM_TO_PT, pageHeight = A4.height * CM_TO_PT
   const overlap = (options.overlapCm ?? PRINT_OVERLAP_CM) * CM_TO_PT
-  const margin = 1.2 * CM_TO_PT
+  const margin = PDF_PAGE_MARGIN_CM * CM_TO_PT
   const usableW = pageWidth - margin * 2
   const usableH = pageHeight - margin * 2
   const scale = CM_TO_PT
@@ -160,10 +191,11 @@ export async function buildPatternPdf(pieces, options = {}) {
   for (const piece of pieces) {
     const width = Math.max(1, Number(piece.w) || 1)
     const height = Math.max(1, Number(piece.h) || 1)
-    const tileW = usableW / scale - (options.overlapCm ?? PRINT_OVERLAP_CM)
-    const tileH = usableH / scale - (options.overlapCm ?? PRINT_OVERLAP_CM)
-    const columns = Math.max(1, Math.ceil((width - (options.overlapCm ?? PRINT_OVERLAP_CM)) / tileW))
-    const rows = Math.max(1, Math.ceil((height - (options.overlapCm ?? PRINT_OVERLAP_CM)) / tileH))
+    const layout = getPatternPdfTileLayout(width, height, { overlapCm: options.overlapCm ?? PRINT_OVERLAP_CM })
+    const { columns, rows } = layout
+    if (!layout.pages) continue
+    const tileW = layout.tileWidthCm
+    const tileH = layout.tileHeightCm
     const cutPath = piece.cutPath || piece.path
     const sewPath = piece.sewingPath || piece.path
     for (let row = 0; row < rows; row++) for (let column = 0; column < columns; column++) {
@@ -176,16 +208,16 @@ export async function buildPatternPdf(pieces, options = {}) {
       const clipX = margin, clipY = margin
       await drawBrowserText(pdf, page, `VESTRA · ${piece.name || piece.id} · SIZE ${options.size ?? ''}`, { x: margin, y: pageHeight - margin + 14, width: usableW, fontSize: 7, color: '#1f332e', align: 'right' })
       // SVG coordinates are centimeters. pdf-lib maps each SVG unit at the exact cm-to-point scale.
-      page.drawSvgPath(cutPath, { x, y, scale, borderColor: rgb(0.82, 0.35, 0.18), borderWidth: 0.8, color: rgb(1, 1, 1), opacity: 0 })
-      page.drawSvgPath(sewPath, { x, y, scale, borderColor: rgb(0.12, 0.38, 0.32), borderWidth: 0.55, color: rgb(1, 1, 1), opacity: 0 })
+      // Keep stroke widths in physical PDF points; SVG geometry alone receives the cm-to-point scale.
+      page.drawSvgPath(cutPath, { x, y, scale, borderColor: rgb(0.82, 0.35, 0.18), borderWidth: PDF_CUT_LINE_WIDTH_PT / scale, color: rgb(1, 1, 1), opacity: 0 })
+      page.drawSvgPath(sewPath, { x, y, scale, borderColor: rgb(0.12, 0.38, 0.32), borderWidth: PDF_SEW_LINE_WIDTH_PT / scale, color: rgb(1, 1, 1), opacity: 0 })
       // Tile registration marks and a 10 cm calibration square.
       const mark = 5
       ;[[clipX, clipY], [pageWidth - margin, clipY], [clipX, pageHeight - margin], [pageWidth - margin, pageHeight - margin]].forEach(([mx, my]) => {
         page.drawLine({ start: { x: mx - mark, y: my }, end: { x: mx + mark, y: my }, thickness: 0.7, color: rgb(0.1, 0.1, 0.1) })
         page.drawLine({ start: { x: mx, y: my - mark }, end: { x: mx, y: my + mark }, thickness: 0.7, color: rgb(0.1, 0.1, 0.1) })
       })
-      drawDashedLine(page, margin, margin + 0.5 * scale, margin + 10 * scale, margin + 0.5 * scale)
-      page.drawText('10 cm TEST', { x: margin, y: margin + 0.8 * scale, size: 6, font })
+      drawCalibrationLine(page, margin, margin + 0.5 * scale, font)
       page.drawText(`PAGE ${pageNumber} · ${row + 1}/${rows} · ${column + 1}/${columns} · OVERLAP ${options.overlapCm ?? PRINT_OVERLAP_CM} cm · ACTUAL SIZE 100%`, { x: margin, y: 12, size: 6, font })
       page.drawText('PRINT: ACTUAL SIZE / 100% · DO NOT FIT TO PAGE', { x: margin, y: 4, size: 6, font, color: rgb(0.75, 0.18, 0.12) })
     }
