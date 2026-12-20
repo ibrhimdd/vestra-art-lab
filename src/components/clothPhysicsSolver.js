@@ -42,6 +42,33 @@ export function createClothSolver(geometry, kind = 'bodice', measurements = {}, 
     vertexNodeIndices[i] = nodeIndex
   }
 
+  // Mass comes from the area each particle represents, not from a count. A
+  // coarse panel and a fine panel then weigh the same per square metre, and the
+  // coarse one no longer drags the fine one around at every seam.
+  const nodeArea = new Float64Array(nodes.length)
+  let totalArea = 0
+  for (let i = 0; i + 2 < vertexCount; i += 3) {
+    const ia = vertexNodeIndices[i], ib = vertexNodeIndices[i + 1], ic = vertexNodeIndices[i + 2]
+    const pa = nodes[ia].rest, pb = nodes[ib].rest, pc = nodes[ic].rest
+    const abx = pb[0] - pa[0], aby = pb[1] - pa[1], abz = pb[2] - pa[2]
+    const acx = pc[0] - pa[0], acy = pc[1] - pa[1], acz = pc[2] - pa[2]
+    const cx = aby * acz - abz * acy
+    const cy = abz * acx - abx * acz
+    const cz = abx * acy - aby * acx
+    const area = Math.hypot(cx, cy, cz) * 0.5
+    if (!Number.isFinite(area) || area <= 0) continue
+    totalArea += area
+    nodeArea[ia] += area / 3
+    nodeArea[ib] += area / 3
+    nodeArea[ic] += area / 3
+  }
+  const meanArea = totalArea > 0 ? totalArea / nodes.length : 1
+  const inverseMass = new Float64Array(nodes.length)
+  for (let i = 0; i < nodes.length; i += 1) {
+    const area = nodeArea[i] > 1e-9 ? nodeArea[i] : meanArea * 0.05
+    inverseMass[i] = meanArea / area
+  }
+
   const adjacency = nodes.map(() => new Set())
   const constraints = []
   const edgeSet = new Set()
@@ -241,12 +268,15 @@ export function createClothSolver(geometry, kind = 'bodice', measurements = {}, 
           const cy = dy * correction
           const cz = dz * correction
           if (!a.pinned && !b.pinned) {
-            a.position[0] += cx * 0.5
-            a.position[1] += cy * 0.5
-            a.position[2] += cz * 0.5
-            b.position[0] -= cx * 0.5
-            b.position[1] -= cy * 0.5
-            b.position[2] -= cz * 0.5
+            const wa = inverseMass[constraint.a]
+            const wb = inverseMass[constraint.b]
+            const share = wa + wb > 0 ? wa / (wa + wb) : 0.5
+            a.position[0] += cx * share
+            a.position[1] += cy * share
+            a.position[2] += cz * share
+            b.position[0] -= cx * (1 - share)
+            b.position[1] -= cy * (1 - share)
+            b.position[2] -= cz * (1 - share)
           } else if (!a.pinned) {
             a.position[0] += cx
             a.position[1] += cy
@@ -268,15 +298,18 @@ export function createClothSolver(geometry, kind = 'bodice', measurements = {}, 
           const distance = Math.hypot(dx, dy, dz)
           if (distance < 0.000001) continue
           const pull = seam.stiffness * 0.5
+          const selfMass = inverseMass[seam.index]
+          const otherMass = seam.solver.getInverseMass ? seam.solver.getInverseMass(seam.otherIndex) : 1
+          const share = selfMass + otherMass > 0 ? selfMass / (selfMass + otherMass) : 0.5
           if (!self.pinned) {
-            self.position[0] += dx * pull
-            self.position[1] += dy * pull
-            self.position[2] += dz * pull
+            self.position[0] += dx * pull * 2 * share
+            self.position[1] += dy * pull * 2 * share
+            self.position[2] += dz * pull * 2 * share
           }
           if (!seam.solver.isPinned(seam.otherIndex)) {
-            other[0] -= dx * pull
-            other[1] -= dy * pull
-            other[2] -= dz * pull
+            other[0] -= dx * pull * 2 * (1 - share)
+            other[1] -= dy * pull * 2 * (1 - share)
+            other[2] -= dz * pull * 2 * (1 - share)
           }
         }
         for (const node of nodes) if (!node.pinned) collideWithBody(node)
@@ -293,6 +326,7 @@ export function createClothSolver(geometry, kind = 'bodice', measurements = {}, 
     reset,
     writeToGeometry,
     getNodePosition(index) { return nodes[index]?.position },
+    getInverseMass(index) { return inverseMass[index] ?? 1 },
     isPinned(index) { return Boolean(nodes[index]?.pinned) },
     getNodeCount() { return nodes.length },
     findBoundaryNodes(edge, tolerance = 0.03) {
