@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { Download, Ruler, Printer, RotateCcw, Info, SlidersHorizontal, Layers3, Undo2, Redo2, Move } from 'lucide-react'
 import { validatePatternPiece, estimateMarkerLayout, estimateMarkerLayoutByOutline, nestPatternPolygons, findInvalidRequiredMeasurements, buildMeasurementErrors, PATTERN_MEASUREMENT_RANGES, getPatternPieceStatusLabel, offsetClosedPolygon, createEditablePatternPath, insertEditablePatternNode, moveEditablePatternNode, moveEditablePatternHandle, removeEditablePatternNode, linkEditablePatternNode, resolveEditablePatternNodes, splitPolygonAtLine, mergeAdjacentPolygons } from '../fashion/patternEngineering'
 import './PatternDraftingStudio.css'
+import { buildPatternDxf, buildPatternPdf, buildSewingPreparationPdf, downloadBlob } from '../fashion/patternIndustrialExport'
 
 const DEFAULTS = {
   bust:92, waist:74, hip:98, shoulder:38, backLength:40,
@@ -458,6 +459,24 @@ export default function PatternDraftingStudio({onSendToCanvas}) {
     }));
     onSendToCanvas?.({pieces:transferable,selectedSize,measurements:sizedMeasurements,showAllowance});
   }
+  const getIndustrialExportPieces=()=>pieces.map(piece=>{
+    const allowance=Number(pieceSeamAllowances[piece.id]??numericMeasurements.seam)
+    const cutPath=createOffsetPath(piece.path,allowance)
+    const edgeMeasurements=measureSvgPathSegments(piece.path).map(edge=>({length:edge.length}))
+    return {...piece,sewingPath:piece.path,cutPath:cutPath||piece.path,cutQuantity:Number(cutQuantities[piece.id]??piece.cutQuantity??1),seamAllowanceCm:allowance,edgeMeasurements}
+  })
+  const exportDxf=()=>{
+    const data=buildPatternDxf(getIndustrialExportPieces(),{size:selectedSize})
+    downloadBlob(data,'application/dxf',`vestra-pattern-size-${selectedSize}.dxf`)
+  }
+  const exportIndustrialPdf=async()=>{
+    const bytes=await buildPatternPdf(getIndustrialExportPieces(),{size:selectedSize,overlapCm:1})
+    downloadBlob(bytes,'application/pdf',`vestra-pattern-1to1-a4-size-${selectedSize}.pdf`)
+  }
+  const exportSewingSheet=async()=>{
+    const bytes=await buildSewingPreparationPdf(getIndustrialExportPieces(),{size:selectedSize})
+    downloadBlob(bytes,'application/pdf',`vestra-sewing-preparation-size-${selectedSize}.pdf`)
+  }
   const exportSvg=()=>{
     const all=buildPieces(sizedMeasurements,curveControls),margin=5,gap=8
     let x=margin,y=margin,rowH=0,maxX=0
@@ -472,7 +491,7 @@ export default function PatternDraftingStudio({onSendToCanvas}) {
     const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'})),a=document.createElement('a');a.href=url;a.download=`vestra-pattern-size-${selectedSize}.svg`;a.click();URL.revokeObjectURL(url)
   }
   return <section className="vestra-pattern-studio" dir="rtl">
-    <header className="vestra-pattern-heading"><div><span>VESTRA · PATTERN LAB</span><h3>معمل الباترونات الاحترافية</h3><p>تشكيل منحنيات وبنسات مع تدريج المقاسات مباشرة.</p></div><div className="vestra-pattern-heading-actions"><button type="button" onClick={undo} disabled={!undoStack.length} title="تراجع"><Undo2 size={15}/> تراجع</button><button type="button" onClick={redo} disabled={!redoStack.length} title="إعادة"><Redo2 size={15}/> إعادة</button><button type="button" className="vestra-pattern-send" onClick={sendToCanvas} disabled={!selectedPieceIds.length}><Layers3 size={16}/> إرسال المحدد ({selectedPieceIds.length})</button><button type="button" onClick={exportSvg}><Download size={16}/> تصدير SVG · مقاس {selectedSize}</button><button type="button" className="vestra-pattern-review-toggle" onClick={()=>{if(isPreviewing){leavePatternPreview()}else{setApprovedPattern(null);setIsPreviewing(true)}}}>{isPreviewing?'العودة للمحرر':'معاينة قبل الاعتماد'}</button></div></header>
+    <header className="vestra-pattern-heading"><div><span>VESTRA · PATTERN LAB</span><h3>معمل الباترونات الاحترافية</h3><p>تشكيل منحنيات وبنسات مع تدريج المقاسات مباشرة.</p></div><div className="vestra-pattern-heading-actions"><button type="button" onClick={undo} disabled={!undoStack.length} title="تراجع"><Undo2 size={15}/> تراجع</button><button type="button" onClick={redo} disabled={!redoStack.length} title="إعادة"><Redo2 size={15}/> إعادة</button><button type="button" className="vestra-pattern-send" onClick={sendToCanvas} disabled={!selectedPieceIds.length}><Layers3 size={16}/> إرسال المحدد ({selectedPieceIds.length})</button><button type="button" onClick={exportSvg}><Download size={16}/> SVG</button><button type="button" onClick={exportIndustrialPdf}><Printer size={16}/> PDF صناعي 1:1 · A4</button><button type="button" onClick={exportDxf}><Download size={16}/> DXF · Layers</button><button type="button" onClick={exportSewingSheet}><Download size={16}/> ورقة تجهيز الخياطة</button><button type="button" className="vestra-pattern-review-toggle" onClick={()=>{if(isPreviewing){leavePatternPreview()}else{setApprovedPattern(null);setIsPreviewing(true)}}}>{isPreviewing?'العودة للمحرر':'معاينة قبل الاعتماد'}</button></div></header>
     <div className="vestra-pattern-transfer" aria-label="اختيار قطع الباترون للإرسال"><div className="vestra-pattern-transfer-head"><div><strong>اختار القطع اللي هتنتقل للوحة التصميم</strong><small>حدد قطعة واحدة أو أكثر؛ القطع غير المحددة مش هتتبعت.</small></div><span>{selectedPieceIds.length} من {pieces.length} محدد</span></div><div className="vestra-pattern-transfer-actions"><button type="button" onClick={selectAllTransferPieces}>تحديد الكل</button><button type="button" onClick={clearTransferSelection} disabled={!selectedPieceIds.length}>إلغاء التحديد</button></div><div className="vestra-pattern-transfer-list">{pieces.map(piece=><label key={piece.id} className={selectedPieceIds.includes(piece.id)?'selected':''}><input type="checkbox" checked={selectedPieceIds.includes(piece.id)} onChange={()=>toggleTransferPiece(piece.id)}/><span>{piece.name}</span><small>{piece.w.toFixed(1)} × {piece.h.toFixed(1)} سم</small></label>)}</div></div>
     <div className="vestra-pattern-layout" hidden={isPreviewing}>
       <aside className="vestra-pattern-controls">
