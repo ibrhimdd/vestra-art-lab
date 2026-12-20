@@ -52,3 +52,23 @@ test('accepts measurement-only and sewing-only AI responses without generating p
   assert.equal(measurementOnly.valid, true)
   assert.deepEqual(measurementOnly.missingMeasurements, [])
 })
+
+test('normalizes AI fabric recommendations and keeps grain and print directions separate', () => {
+  const result = validateAiPatternProposal({
+    requirePieces: false,
+    pieces: [],
+    fabric: {
+      type: 'قطن بوبلين',
+      weight: 'متوسط',
+      drape: 'متماسك',
+      grainDirection: 'موازٍ لطول السدى',
+      printDirection: 'اتجاه النقشة للأعلى',
+      rationale: 'مناسب لقميص يومي',
+      cautions: ['اختبر الانكماش قبل القص'],
+    },
+  })
+  assert.equal(result.valid, true)
+  assert.equal(result.fabric.type, 'قطن بوبلين')
+  assert.notEqual(result.fabric.grainDirection, result.fabric.printDirection)
+  assert.equal(result.fabric.cautions.length, 1)
+})
