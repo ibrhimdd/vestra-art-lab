@@ -40,6 +40,9 @@ export function createFashionPatternMetadata(piece, options = {}) {
     pieceName: String(piece.name || pieceId),
     kind: String(piece.kind || 'unknown'),
     path: piece.path,
+    cutPath: typeof (options.cutPath || piece.cutPath) === 'string' && (options.cutPath || piece.cutPath).trim()
+      ? (options.cutPath || piece.cutPath).trim()
+      : piece.path,
     darts: Array.isArray(piece.darts) ? piece.darts : [],
     width,
     height,
@@ -80,6 +83,7 @@ export function normalizeFashionPatternMetadata(metadata, fallback = {}) {
     pieceName: String(metadata.pieceName || metadata.name || fallback.name || pieceId),
     kind: String(metadata.kind || 'unknown'),
     path: metadata.path,
+    cutPath: typeof metadata.cutPath === 'string' && metadata.cutPath.trim() ? metadata.cutPath : metadata.path,
     darts: Array.isArray(metadata.darts) ? metadata.darts : [],
     width,
     height,
