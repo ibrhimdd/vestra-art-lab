@@ -151,7 +151,11 @@ function createProjection(piece, side, fitScale) {
       // The thickness offset that keeps the front and back sheets apart has to
       // fade to zero at the side seam, or the two sheets can never meet there.
       z = face * (Math.cos(angle) * (depth(radius) + 0.014 + lift))
-      y = WAIST_Y - ny * heightM
+      // The bodice's waist edge is drafted as a curve, so butting the skirt's top
+      // edge against the waist landmark leaves a crescent gap where the curve
+      // dips. Start the skirt slightly above the landmark so it tucks under the
+      // bodice and the two pieces overlap instead of meeting edge to edge.
+      y = WAIST_Y + 0.03 - ny * heightM
     } else if (kind === 'sleeve') {
       const wrap = nx * Math.PI * 2
       const taper = 1 - ny * 0.28
