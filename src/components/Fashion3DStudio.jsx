@@ -1,4 +1,3 @@
-// 3D fitting room: pattern pieces projected onto the body and stitched by the seam table.
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { ContactShadows, OrbitControls, useGLTF } from '@react-three/drei'
@@ -143,7 +142,7 @@ function createProjection(piece, side, fitScale) {
       // pattern itself created.
       y = SHOULDER_Y - ny * (SHOULDER_Y - WAIST_Y)
     } else if (kind === 'skirt') {
-      const radius = lerp(waistR, hipR, Math.min(1, ny * 1.5)) + ny * 0.09 * fitScale
+      const radius = lerp(waistR, hipR, Math.min(1, ny * 1.5)) + ny * 0.035 * fitScale
       // A full front (or back) panel runs from the centre line to the side seam,
       // so its outer edge must land exactly on the side of the body. Letting the
       // drafted width shrink the wrap left a gap at every side seam.
