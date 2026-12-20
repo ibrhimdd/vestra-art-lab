@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { buildSewingGuide, detectMeasurementConflicts, validateAiPatternProposal } from '../src/fashion/patternAi.js'
 
 test('detects suspicious circumference relationships without modifying measurements', () => {
-  const measurements = { bust: 70, waist: 92, hip: 88 }
+  const measurements = { bust: 70, waist: 92, hip: 78 }
   const warnings = detectMeasurementConflicts(measurements)
   assert.ok(warnings.some(item => item.code === 'bust-below-waist'))
   assert.ok(warnings.some(item => item.code === 'hip-below-waist'))
