@@ -361,6 +361,15 @@ export function createClothSolver(geometry, kind = 'bodice', measurements = {}, 
         const [u, v] = nodes[index].uv
         if (edge === 'left' && u <= minU + tolerance) matches.push({ index, t: v })
         else if (edge === 'right' && u >= maxU - tolerance) matches.push({ index, t: v })
+        // A fold-cut piece is mirrored inside its own geometry: its u range runs
+        // from -1 to 1 and BOTH ends are the side seam, one per half. Reading
+        // only the positive end leaves the other half of the garment unsewn.
+        else if (edge === 'sides' && (u >= maxU - tolerance || u <= minU + tolerance)) matches.push({ index, t: v })
+        // A drafted edge is rarely straight: a skirt side seam runs from the
+        // waist to a wider hem, so only its corner reaches the u extreme and an
+        // extreme test sews the corner and leaves the rest of the seam open.
+        // 'all' hands every node to the proximity matcher instead.
+        else if (edge === 'all') matches.push({ index, t: v })
         else if (edge === 'top' && v <= tolerance) matches.push({ index, t: u })
         else if (edge === 'bottom' && v >= 1 - tolerance) matches.push({ index, t: u })
       }
@@ -379,6 +388,7 @@ export function createClothSolver(geometry, kind = 'bodice', measurements = {}, 
     },
     dispose() { disposed = true },
     get nodeCount() { return nodes.length },
+    getNodeUv(index) { return nodes[index] ? nodes[index].uv : null },
     get constraintCount() { return constraints.length }
   }
 }
