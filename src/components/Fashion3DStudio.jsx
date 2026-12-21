@@ -145,7 +145,14 @@ function createProjection(piece, side, fitScale) {
       // to the deltoid, not the 6 cm the old mesh needed. A steeper slope left a
       // wedge of bare shoulder between the neckline and the sleeve.
       const shoulderSlope = 0.012 * Math.pow(Math.abs(nx), 1.6)
-      y = SHOULDER_Y - shoulderSlope * (1 - ny) - ny * (SHOULDER_Y - WAIST_Y)
+      // The sleeve's top ring sits above the shoulder line, so the bodice's
+      // top edge has to reach past it or a sliver of shoulder shows between the
+      // two panels at the armhole.
+      const shoulderLift = ny > 0.9 ? (ny - 0.9) * 0.05 : 0
+      // The bodice runs a little past the waist line so its bottom edge lies
+      // over the skirt's top edge at the side seam, where the two panels used to
+      // leave a sliver of the body showing.
+      y = SHOULDER_Y + shoulderLift - shoulderSlope * (1 - ny) - ny * (SHOULDER_Y - WAIST_Y + 0.05)
       // The sheet follows the measured cross-section of the body rather than a
       // ring centred on z = 0: the body's back sits further from the origin than
       // its chest, so a symmetric ring put the back sheet inside the body and
@@ -168,14 +175,14 @@ function createProjection(piece, side, fitScale) {
       // edge against the waist landmark leaves a crescent gap where the curve
       // dips. Start the skirt slightly above the landmark so it tucks under the
       // bodice and the two pieces overlap instead of meeting edge to edge.
-      y = WAIST_Y + 0.03 - ny * heightM
+      y = WAIST_Y + 0.075 - ny * heightM
       // A skirt hangs from the hip, so below the hip it keeps the hip's depth
       // instead of collapsing onto the legs, and it widens slightly towards the
       // hem. Like the bodice it is centred on the body's own centre line.
       const section = bodySectionAt(Math.max(y, HIP_Y + 0.10))
       // The skirt keeps the hip's half width below the hip and flares to the
       // hem, so it reads as a skirt on a waist rather than a straight tube.
-      x = side * Math.sin(angle) * (section.halfWidth + 0.014 + ny * 0.045)
+      x = side * Math.sin(angle) * (section.halfWidth + 0.05 + ny * 0.045)
       z = section.centerZ + face * (Math.sqrt(Math.cos(angle)) * (section.halfDepth * 1.12 + ny * 0.03 + 0.012 + lift))
     } else if (kind === 'sleeve') {
       const wrap = nx * Math.PI * 2
@@ -208,10 +215,16 @@ function createProjection(piece, side, fitScale) {
       // the wrist, so the old 2 cm bottom made a spike.
       const armX = 0.155 + (SHOULDER_Y - armY) * 0.72
       const armR = lerp(0.065, 0.05, ny)
-      const tubeR = clamp(armR + 0.008, 0.028, 0.11) * cap * fitScale
+      // At the shoulder the sleeve has to reach as far back as the bodice's
+      // back sheet, or a sliver of shoulder shows between the two panels along
+      // the armhole: the tube carries a small flare and sits further back over
+      // its first 15% of length.
+      const shoulderFlare = ny < 0.15 ? (0.15 - ny) * 0.16 : 0
+      const tubeR = clamp(armR + 0.008 + shoulderFlare, 0.028, 0.13) * cap * fitScale
+      const armZ = -0.085 - (ny < 0.15 ? (0.15 - ny) * 0.09 : 0)
       x = side * (armX * fitScale + Math.cos(wrap) * tubeR * cosT)
       y = armY + Math.cos(wrap) * tubeR * sinT
-      z = -0.085 + Math.sin(wrap) * tubeR + face * lift
+      z = armZ + Math.sin(wrap) * tubeR + face * lift
     } else {
       const wrap = (nx - 0.5) * Math.PI
       const tubeR = (0.085 + ny * 0.02) * fitScale
