@@ -103,7 +103,9 @@ export function buildSewingPreparation(pieces, options = {}) {
 async function drawBrowserText(pdf, page, text, options = {}) {
   const { x = 36, y = page.getHeight() - 42, width = page.getWidth() - 72, fontSize = 9, color = '#1f332e', align = 'right' } = options
   if (typeof document === 'undefined') throw new Error('PDF text rendering requires a browser canvas with Arabic font support.')
-  const ratio = 3
+  // 300 DPI at 100% print size: one PDF point is 1/72 inch, so the label canvas
+  // has to hold at least 300/72 pixels per point to stay crisp on paper.
+  const ratio = 300 / 72
   const fontPx = fontSize * ratio
   const padding = Math.ceil(fontPx * 0.35)
   const canvas = document.createElement('canvas')
