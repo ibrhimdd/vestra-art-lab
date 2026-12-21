@@ -214,6 +214,21 @@ export function validatePatternPiece(piece = {}) {
   return { valid: errors.length === 0, errors }
 }
 
+export function getPieceEngineeringFieldErrors({ cutQuantity, seamAllowanceCm, maxCutQuantity = 20, maxSeamAllowanceCm = 10 } = {}) {
+  const errors = { cutQuantity: null, seamAllowanceCm: null }
+  const quantityText = String(cutQuantity ?? '').trim()
+  const quantity = Number(quantityText)
+  if (!quantityText) errors.cutQuantity = 'اكتب عدد القص'
+  else if (!Number.isFinite(quantity) || !Number.isInteger(quantity)) errors.cutQuantity = 'عدد القص لازم يكون رقم صحيح'
+  else if (quantity < 1 || quantity > maxCutQuantity) errors.cutQuantity = `عدد القص من 1 لـ ${maxCutQuantity}`
+  const allowanceText = String(seamAllowanceCm ?? '').trim()
+  const allowance = Number(allowanceText)
+  if (!allowanceText) errors.seamAllowanceCm = 'اكتب بدل الخياطة'
+  else if (!Number.isFinite(allowance)) errors.seamAllowanceCm = 'بدل الخياطة لازم يكون رقم'
+  else if (allowance < 0 || allowance > maxSeamAllowanceCm) errors.seamAllowanceCm = `بدل الخياطة من 0 لـ ${maxSeamAllowanceCm} سم`
+  return { ...errors, valid: !errors.cutQuantity && !errors.seamAllowanceCm }
+}
+
 export function getPatternConformanceReport(pieces = [], options = {}) {
   const list = Array.isArray(pieces) ? pieces : []
   const invalidMeasurements = Array.isArray(options.invalidMeasurements) ? options.invalidMeasurements : []
