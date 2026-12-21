@@ -219,3 +219,6 @@
 .vestra-pattern-conformance li.fail>span{color:#e2a05c}
 .vestra-pattern-conformance li b{display:block;color:#dbe6d2;font-weight:700}
 .vestra-pattern-conformance li small{color:#9fb096}
+.vestra-measurement-error{display:block;margin-top:2px;color:#ffb3a7;font-size:9px;line-height:1.5}
+.vestra-piece-engineering-row label.has-error{color:#ffd1c8}
+.vestra-piece-engineering-row label.has-error input{border:1px solid #e35d52!important;box-shadow:0 0 0 1px #e35d5240;background:#241715!important;color:#fff!important}
