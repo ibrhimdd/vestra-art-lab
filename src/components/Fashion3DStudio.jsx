@@ -200,12 +200,18 @@ function createProjection(piece, side, fitScale) {
       const sinT = ARM_X_SLOPE / Math.hypot(1, ARM_X_SLOPE)
       const cosT = 1 / Math.hypot(1, ARM_X_SLOPE)
       const armY = SHOULDER_Y + 0.025 - ny * armLen
-      const armX = ARM_X_SHOULDER + (SHOULDER_Y - armY) * ARM_X_SLOPE
-      const armR = lerp(ARM_RADIUS_TOP, ARM_RADIUS_BOTTOM, ny)
+      // Read from the mesh: the arm centre runs from x = 0.155 at the shoulder
+      // to 0.46 at the wrist (slope 0.72 per metre) and sits at z = -0.085, not
+      // z = 0. A tube centred on z = 0 passed in front of the arm, so only a
+      // sliver of it lay on the arm and the sleeve read as a flat flap hanging
+      // beside the shoulder. Its radius is 6.5 cm at the upper arm and 5 cm at
+      // the wrist, so the old 2 cm bottom made a spike.
+      const armX = 0.155 + (SHOULDER_Y - armY) * 0.72
+      const armR = lerp(0.065, 0.05, ny)
       const tubeR = clamp(armR + 0.008, 0.028, 0.11) * cap * fitScale
       x = side * (armX * fitScale + Math.cos(wrap) * tubeR * cosT)
       y = armY + Math.cos(wrap) * tubeR * sinT
-      z = Math.sin(wrap) * tubeR + face * lift
+      z = -0.085 + Math.sin(wrap) * tubeR + face * lift
     } else {
       const wrap = (nx - 0.5) * Math.PI
       const tubeR = (0.085 + ny * 0.02) * fitScale
