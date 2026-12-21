@@ -1,0 +1,19 @@
+{
+  "armLength": 0.511,
+  "height": 1.72,
+  "shoulderY": 1.425,
+  "bustY": 1.275,
+  "bustHalfWidth": 0.155,
+  "bustHalfDepth": 0.109,
+  "waistY": 1.115,
+  "waistHalfWidth": 0.125,
+  "waistHalfDepth": 0.089,
+  "hipY": 0.775,
+  "hipHalfWidth": 0.201,
+  "hipHalfDepth": 0.094,
+  "armXShoulder": 0.114,
+  "armSlope": 0.879,
+  "armRadiusTop": 0.053,
+  "armRadiusBottom": 0.02,
+  "legX": 0.158
+}
