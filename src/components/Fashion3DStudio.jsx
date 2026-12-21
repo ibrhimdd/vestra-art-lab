@@ -8,6 +8,11 @@ import { buildSeamPairs, registerSeams } from '../fashion/garmentStitching.js'
 import { createFabricTextureData, fabricPresets } from '../fashion/fabricSimulation'
 import { getFashionPatternPieces, getGarmentSeams } from '../fashion/fashionPatternSchema'
 import { buildGarmentAssembly, getAssemblySummary } from '../fashion/garmentAssembly.js'
+import {
+  BODY_HEIGHT, BODY_ASSET, SHOULDER_Y, WAIST_Y, HIP_Y, ARM_X, ARM_DROP,
+  ARM_X_SHOULDER, ARM_X_SLOPE, ARM_RADIUS_TOP, ARM_RADIUS_BOTTOM, ARM_LENGTH, LEG_X,
+  BODY_DEPTH_RATIO
+} from '../fashion/mannequinLandmarks.js'
 import './Fashion3DStudio.css'
 
 const garmentOptions = [
@@ -18,31 +23,23 @@ const garmentOptions = [
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
 const lerp = (a, b, t) => a + (b - a) * t
 
-// Real anatomical mannequin (CC0 GLB, see public/models). Landmarks are metres
-// from the floor for a 1.72 m figure and drive both the body and the garment.
-const BODY_HEIGHT = 1.72
-const BODY_ASSET = '/models/female-mannequin.glb'
+// Real anatomical mannequin (MakeHuman CC0 GLB, see public/models/README.md).
+// The landmarks are measured from the mesh itself and live in one place so the
+// body and the garment cannot drift apart; see src/fashion/mannequinLandmarks.js.
 
-const SHOULDER_Y = 1.44
-const WAIST_Y = 1.03
-const HIP_Y = 0.92
-const ARM_X = 0.2
-const ARM_DROP = 0.015
-// Measured from the mannequin mesh: the arm's centre drifts outward as it descends.
-const ARM_X_SHOULDER = 0.12
-const ARM_X_SLOPE = 0.3
-const LEG_X = 0.085
-
-function Mannequin({ showBody }) {
+function Mannequin({ showBody, showBaseLayer = true }) {
   const { scene } = useGLTF(BODY_ASSET)
   const body = useMemo(() => {
     const clone = scene.clone(true)
-    const material = new MeshStandardMaterial({ color: '#e3cfbf', roughness: 0.82, metalness: 0 })
+    // The glb carries its own materials (skin, eyes, hair, brows), so the body
+    // is left as authored instead of being painted one flat colour.
     clone.traverse(node => {
       if (node.isMesh) {
         node.castShadow = true
         node.receiveShadow = true
-        node.material = material
+        // The base layer is its own mesh in the glb, so it can be turned off
+        // without touching the body.
+        if (node.name === 'BaseLayer') node.visible = showBaseLayer
       }
     })
     const box = new Box3().setFromObject(clone)
@@ -127,7 +124,9 @@ function createProjection(piece, side, fitScale) {
   const heightM = Math.max(1, Number(piece.height ?? piece.h) || 1) / 100
   // The scanned body is elliptical: wider across the shoulders/hips than it is deep.
   const across = (radius, ease = 1.24) => radius * ease
-  const depth = (radius) => radius * 0.94
+  // Measured from the body: it is much shallower than it is wide, so the cloth
+  // front has to sit at this ratio or it hangs in the air in front of the chest.
+  const depth = (radius) => radius * BODY_DEPTH_RATIO
   return (nx, ny, lift = 0) => {
     let x = 0, y = 0, z = 0
     if (kind === 'bodice') {
@@ -141,7 +140,10 @@ function createProjection(piece, side, fitScale) {
       // with no skeleton, so the arm cannot be posed away from it: keep the
       // bodice close to the body under the arm (about 7% ease) and let the ease
       // return to the old value by the waist, so the skirt seam still matches.
-      const ease = lerp(1.07, 1.24, clamp(ny / 0.45, 0, 1))
+      // The arm now hangs away from the torso, so the bodice can carry a
+      // normal armhole ease: at 7% the side seam sat inside the sleeve and left
+      // a strip of bare shoulder between the two.
+      const ease = lerp(1.2, 1.24, clamp(ny / 0.45, 0, 1))
       const angle = nx * (Math.PI / 2)
       x = side * Math.sin(angle) * across(radius, ease)
       // The thickness offset that keeps the front and back sheets apart has to
@@ -153,7 +155,10 @@ function createProjection(piece, side, fitScale) {
       // The shoulder slopes down from the neck base towards the arm. A top edge
       // held flat at SHOULDER_Y stood above the real shoulder all the way to the
       // armhole and made the bodice read as a carton.
-      const shoulderSlope = 0.062 * Math.pow(Math.abs(nx), 1.6)
+      // Measured from the body: the shoulder drops about 2 cm from the neck base
+      // to the deltoid, not the 6 cm the old mesh needed. A steeper slope left a
+      // wedge of bare shoulder between the neckline and the sleeve.
+      const shoulderSlope = 0.028 * Math.pow(Math.abs(nx), 1.6)
       y = SHOULDER_Y - shoulderSlope * (1 - ny) - ny * (SHOULDER_Y - WAIST_Y)
     } else if (kind === 'skirt') {
       const radius = lerp(waistR, hipR, Math.min(1, ny * 1.5)) + ny * 0.035 * fitScale
@@ -176,19 +181,29 @@ function createProjection(piece, side, fitScale) {
       // closes: a 23 cm panel makes a 3.7 cm radius, not a fixed 7 cm one. The
       // fixed radius left the panel covering barely half the tube, which read as
       // a flat board standing beside the shoulder instead of a sleeve.
-      const cap = ny < 0.02 ? 0.86 : 1
+      // A flare at the top read as a horizontal collar around the shoulder, so
+      // the sleeve now hugs the arm for its whole length and starts just below
+      // the shoulder line, where its opening is covered by the bodice.
+      const cap = 1
       // The arm on this mannequin is not a vertical column at a fixed offset: read
       // from the mesh, its centre runs from about x = 0.12 at the shoulder to 0.28
       // by the hip, and its radius is about 6-7 cm at the upper arm. A tube built
       // around a fixed 0.2 offset sat inside the body at the top and outside the arm
       // at the bottom, so only a sliver of it showed and it read as a ribbon.
-      const armY = SHOULDER_Y - 0.03 - ny * heightM
+      // The arm hangs at an angle, so the sleeve has to be a tube around that
+      // axis: a ring built in a horizontal plane shears into a flat ribbon.
+      // A panel taller than the arm stops at the wrist instead of hanging past
+      // the hand.
+      const armLen = Math.min(heightM, ARM_LENGTH)
+      const sinT = ARM_X_SLOPE / Math.hypot(1, ARM_X_SLOPE)
+      const cosT = 1 / Math.hypot(1, ARM_X_SLOPE)
+      const armY = SHOULDER_Y + 0.005 - ny * armLen
       const armX = ARM_X_SHOULDER + (SHOULDER_Y - armY) * ARM_X_SLOPE
-      const armR = lerp(0.068, 0.042, ny)
-      const tubeR = clamp(armR + 0.008, 0.045, 0.11) * cap * fitScale
-      x = side * armX * fitScale + Math.sin(wrap) * tubeR
-      y = armY
-      z = Math.cos(wrap) * tubeR + face * lift
+      const armR = lerp(ARM_RADIUS_TOP, ARM_RADIUS_BOTTOM, ny)
+      const tubeR = clamp(armR + 0.008, 0.028, 0.11) * cap * fitScale
+      x = side * (armX * fitScale + Math.cos(wrap) * tubeR * cosT)
+      y = armY + Math.cos(wrap) * tubeR * sinT
+      z = Math.sin(wrap) * tubeR + face * lift
     } else {
       const wrap = (nx - 0.5) * Math.PI
       const tubeR = (0.085 + ny * 0.02) * fitScale
@@ -614,7 +629,7 @@ function AssemblySeamGuides({joins,measurements,fitScale}){
 
 function CameraAim({zoom=1}){const {camera}=useThree();useEffect(()=>{camera.position.set(2.6/zoom,1.7/zoom,3.4/zoom);camera.lookAt(0,0.95,0);camera.updateProjectionMatrix()},[camera,zoom]);return null}
 
-function Scene({garment,color,roughness,showBody,patternPieces,assembly,showPatternPieces,showAssembly,fitScale,drape,showDarts,showStitches,showAllowance,fabricPreset,windStrength,rotation,zoom}){
+function Scene({garment,color,roughness,showBody,showBaseLayer,patternPieces,assembly,showPatternPieces,showAssembly,fitScale,drape,showDarts,showStitches,showAllowance,fabricPreset,windStrength,rotation,zoom}){
   const usePattern=showPatternPieces&&patternPieces.length>0
   const measurements=patternPieces[0]?.measurements
   const joins=showAssembly&&usePattern?assembly.groups.flatMap(group=>group.joins):[]
@@ -623,7 +638,7 @@ function Scene({garment,color,roughness,showBody,patternPieces,assembly,showPatt
     <ambientLight intensity={1.15}/><hemisphereLight args={['#ffffff','#b9aa98',1.1]}/>
     <directionalLight position={[4,7,6]} intensity={2.4} castShadow shadow-mapSize={[1024,1024]}/><directionalLight position={[-4,3,-3]} intensity={0.8}/>
     <group rotation={[0,rotation,0]}>
-      <Suspense fallback={null}><Mannequin showBody={showBody} /></Suspense>
+      <Suspense fallback={null}><Mannequin showBody={showBody} showBaseLayer={showBaseLayer} /></Suspense>
       <group position={[0,0,0]}>
         {usePattern&&<PatternGarment pieces={patternPieces} assembly={assembly} color={color} roughness={roughness} fitScale={fitScale} drape={drape} showDarts={showDarts} showStitches={showStitches} showAllowance={showAllowance} fabricPreset={fabricPreset} windStrength={windStrength}/>}
         {usePattern&&joins.length>0&&<AssemblySeamGuides joins={joins} measurements={measurements||{}} fitScale={fitScale}/>}
@@ -651,6 +666,7 @@ export default function Fashion3DStudio({layers=[],designName='',showroomGarment
   const [color,setColor]=useState('#a6b88a')
   const [roughness,setRoughness]=useState(0.78)
   const [showBody,setShowBody]=useState(true)
+  const [showBaseLayer,setShowBaseLayer]=useState(true)
   const [showPatternPieces,setShowPatternPieces]=useState(true)
   const [fitScale,setFitScale]=useState(1)
   const [drape,setDrape]=useState(false)
@@ -682,7 +698,7 @@ export default function Fashion3DStudio({layers=[],designName='',showroomGarment
     <div className="fashion-3d-heading"><div><span>VESTRA · 3D FITTING ROOM</span><h3>غرفة القياس ثلاثية الأبعاد</h3><p>{designName?'معاينة ثلاثية الأبعاد لتصميم: '+designName:'عاين قطع الباترون والخامات على المانيكان.'}</p></div><span className="fashion-3d-live">3D PREVIEW</span></div>
     <div className="fashion-3d-layout">
       <div className="fashion-3d-viewer">
-        <Scene garment={garment} color={color} roughness={roughness} showBody={showBody} patternPieces={activePatternPieces} assembly={assembly} showPatternPieces={showPatternPieces} showAssembly={showAssembly} fitScale={fitScale} drape={drape} showDarts={showDarts} showStitches={showStitches} showAllowance={showAllowance} fabricPreset={fabricPreset} windStrength={windStrength} rotation={rotationDegrees*Math.PI/180} zoom={cameraZoom}/>
+        <Scene garment={garment} color={color} roughness={roughness} showBody={showBody} showBaseLayer={showBaseLayer} patternPieces={activePatternPieces} assembly={assembly} showPatternPieces={showPatternPieces} showAssembly={showAssembly} fitScale={fitScale} drape={drape} showDarts={showDarts} showStitches={showStitches} showAllowance={showAllowance} fabricPreset={fabricPreset} windStrength={windStrength} rotation={rotationDegrees*Math.PI/180} zoom={cameraZoom}/>
         <div className="fashion-3d-hint">اسحب للتدوير · استخدم إصبعين أو عجلة الفأرة للتقريب</div>
         {patternPieces.length===0&&<div className="fashion-3d-empty-view"><strong>غرفة القياس فاضية</strong><span>مفيش قطع باترون مبعوتة. ارجع لمعمل الباترونات، اختار قطعة، وابعتها على لوحة التصميم عشان تظهر هنا على المانيكان.</span></div>}
         {activePatternPieces.length>0&&showPatternPieces&&<div className="fashion-3d-pattern-badge">مقاس {selectedSize} · {activePatternPieces.length} قطع مناسبة</div>}
@@ -705,6 +721,7 @@ export default function Fashion3DStudio({layers=[],designName='',showroomGarment
           <div className="fashion-3d-drape-control"><strong>محاكاة القماش والنسيج</strong><label className="fashion-3d-toggle"><input type="checkbox" checked={drape} onChange={event=>setDrape(event.target.checked)}/> تشغيل المحاكاة</label><div className="fashion-3d-fabric-presets"><span>نوع النسيج</span><div>{fabricPresets.map(preset=><button key={preset.id} type="button" className={fabricType===preset.id?'active':''} onClick={()=>setFabricType(preset.id)}>{preset.label}</button>)}</div></div><label className="fashion-3d-range">قوة الهواء <span>{Math.round(windStrength*100)}%</span><input type="range" min="0" max="0.65" step="0.01" value={windStrength} onChange={event=>setWindStrength(Number(event.target.value))}/></label><small>تغيّر الخامة شكل النسيج ودرجة اللمعان والوزن ومقاومة الانثناء والهواء. هذا سقوط مبسط لأغراض تعليمية مرتبط بقطع الباترون الحالية، وليس محاكاة نسيج فيزيائية أو اعتمادًا صناعيًا دقيقًا.</small></div>
         </>}
         <label className="fashion-3d-toggle"><input type="checkbox" checked={showBody} onChange={event=>setShowBody(event.target.checked)}/> إظهار جسم المانيكان</label>
+        <label className="fashion-3d-toggle"><input type="checkbox" checked={showBaseLayer} onChange={event=>setShowBaseLayer(event.target.checked)}/> إظهار الطبقة الأساسية</label>
         <p className="fashion-3d-note">{patternPieces.length>0?'تُستخدم قياسات الصدر والوسط والأرداف لتقريب سطح المانيكان، مع إمكانية معايرة الحجم يدويًا. راجع تطابق الحواف والبنسات قبل اعتماد الباترون؛ المعاينة ليست قياسًا صناعيًا معتمدًا.':'أرسل قطعًا من معمل الباترونات إلى لوحة التصميم لتظهر هنا على المانيكان.'}</p>
       </aside>
     </div>
