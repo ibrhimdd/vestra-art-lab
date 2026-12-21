@@ -193,3 +193,9 @@
 .vestra-measure-help-range{color:#bfe08a!important}
 .vestra-measure-help{background:#111a13;border-color:#40513f;color:#b7c3b0}
 .vestra-measure-help:hover,.vestra-measure-help[aria-expanded="true"]{border-color:#a7c66b;color:#e8f2d8;background:#1b2a1f}
+.vestra-fabric-widths{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0}
+.vestra-fabric-widths>span{font-size:11px;color:#8fa080}
+.vestra-fabric-widths button{border:1px solid #40513f;background:#111a13;color:#cfdcc8;border-radius:8px;padding:5px 10px;font:inherit;font-size:12px;cursor:pointer}
+.vestra-fabric-widths button:hover{border-color:#7d9b62}
+.vestra-fabric-widths button.active{border-color:#a7c66b;background:#1b2a1f;color:#eaf4d9;font-weight:700}
+.vestra-fabric-shrinkage{margin:8px 0;padding:7px 9px;border-radius:8px;border:1px solid rgba(210,140,60,.45);background:rgba(210,140,60,.12);color:#f0cfa0;font-size:11.5px}
