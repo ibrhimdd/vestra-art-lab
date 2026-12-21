@@ -64,6 +64,65 @@ export function buildPatternDxf(pieces, options = {}) {
   return `0\nSECTION\n2\nHEADER\n9\n$INSUNITS\n70\n4\n0\nENDSEC\n0\nSECTION\n2\nTABLES\n0\nTABLE\n2\nLAYER\n70\n4\n${layers}0\nENDTAB\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n${entities.join('')}0\nENDSEC\n0\nEOF\n`
 }
 
+export const PATTERN_SVG_CLASSES = Object.freeze({
+  cut: 'cut-line',
+  sew: 'sew-line',
+  grain: 'grain-line',
+  label: 'piece-label',
+})
+
+const escapeXml = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[char]))
+
+const PATTERN_SVG_STYLE = [
+  '.cut-line{fill:none;stroke:#c2410c;stroke-width:.05;stroke-linejoin:round}',
+  '.sew-line{fill:none;stroke:#0f172a;stroke-width:.035;stroke-linejoin:round}',
+  '.grain-line{fill:none;stroke:#2563eb;stroke-width:.03;stroke-dasharray:2 1}',
+  '.piece-label{fill:#0f172a;font-family:Arial,Helvetica,sans-serif;font-size:.9px;letter-spacing:.02px}',
+].join('')
+
+export function buildPatternSvg(pieces, options = {}) {
+  const margin = Math.max(0, Number(options.marginCm ?? 4))
+  const gap = Math.max(0, Number(options.gapCm ?? 6))
+  const maxRowWidth = Math.max(20, Number(options.maxWidthCm ?? 180))
+  const size = options.size ?? ''
+  const placed = []
+  let cursorX = margin
+  let cursorY = margin
+  let rowHeight = 0
+  let maxRight = margin
+  for (const piece of pieces || []) {
+    const width = Number(piece.w) || 0
+    const height = Number(piece.h) || 0
+    if (cursorX > margin && cursorX + width + margin > maxRowWidth) {
+      cursorX = margin
+      cursorY += rowHeight + gap
+      rowHeight = 0
+    }
+    placed.push({ piece, x: round(cursorX), y: round(cursorY), width, height })
+    cursorX += width + gap
+    rowHeight = Math.max(rowHeight, height)
+    maxRight = Math.max(maxRight, cursorX - gap)
+  }
+  const width = round(Math.max(maxRowWidth, maxRight + margin))
+  const height = round(cursorY + rowHeight + margin)
+  const groups = placed.map(({ piece, x, y, width: pieceWidth, height: pieceHeight }) => {
+    const sewPath = piece.sewingPath || piece.path || ''
+    const cutPath = piece.cutPath || piece.path || ''
+    const quantity = Math.max(1, Number(piece.cutQuantity) || 1)
+    const labelName = String(piece.id || piece.name || 'piece').toUpperCase()
+    const label = [labelName, size ? `SIZE ${size}` : '', `QTY ${quantity}`].filter(Boolean).join(' · ')
+    return [
+      `<g class="pattern-piece" data-piece-id="${escapeXml(piece.id || '')}" data-cut-quantity="${quantity}" data-seam-allowance-cm="${round(Number(piece.seamAllowanceCm) || 0)}" transform="translate(${x} ${y})">`,
+      sewPath ? `<path class="${PATTERN_SVG_CLASSES.sew}" data-layer="SEW" d="${escapeXml(sewPath)}"/>` : '',
+      cutPath ? `<path class="${PATTERN_SVG_CLASSES.cut}" data-layer="CUT" d="${escapeXml(cutPath)}"/>` : '',
+      pieceWidth > 0 && pieceHeight > 0 ? `<line class="${PATTERN_SVG_CLASSES.grain}" data-layer="GRAIN" x1="${round(pieceWidth / 2)}" y1="3" x2="${round(pieceWidth / 2)}" y2="${round(Math.max(4, pieceHeight - 3))}"/>` : '',
+      `<text class="${PATTERN_SVG_CLASSES.label}" data-layer="TEXT" x="1.5" y="3">${escapeXml(label)}</text>`,
+      '</g>',
+    ].filter(Boolean).join('')
+  }).join('')
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}cm" height="${height}cm" viewBox="0 0 ${width} ${height}" data-units="cm" data-pattern-size="${escapeXml(size)}"><title>VESTRA pattern · centimetres · size ${escapeXml(size)}</title><style>${PATTERN_SVG_STYLE}</style><rect width="${width}" height="${height}" fill="#ffffff"/>${groups}</svg>`
+}
+
 function categoryForPiece(piece) {
   const value = `${piece.id || ''} ${piece.name || ''}`.toLowerCase()
   if (/skirt|تنور/.test(value)) return 'skirt'
