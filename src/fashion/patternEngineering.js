@@ -214,6 +214,28 @@ export function validatePatternPiece(piece = {}) {
   return { valid: errors.length === 0, errors }
 }
 
+export function getPatternConformanceReport(pieces = [], options = {}) {
+  const list = Array.isArray(pieces) ? pieces : []
+  const invalidMeasurements = Array.isArray(options.invalidMeasurements) ? options.invalidMeasurements : []
+  const checks = []
+  const add = (id, label, passed, detail) => checks.push({ id, label, passed: Boolean(passed), detail })
+  add('pieces', 'الباترون فيه قطع محسوبة', list.length > 0, list.length ? `${list.length} قطع` : 'مفيش قطع')
+  const invalidPieces = list.filter(piece => {
+    const geometry = validatePatternPiece({ ...piece, cutQuantity: 1, seamAllowanceCm: 1 })
+    return !geometry.valid
+  })
+  add('piece-geometry', 'بيانات كل قطعة سليمة (مسار وأبعاد)', list.length > 0 && invalidPieces.length === 0, invalidPieces.length ? `${invalidPieces.length} قطعة محتاجة مراجعة` : 'كل القطع سليمة')
+  const missingAllowance = list.filter(piece => !(Number(piece.seamAllowanceCm) > 0))
+  add('seam-allowance', 'بدل الخياطة متحدّد لكل قطعة', list.length > 0 && missingAllowance.length === 0, missingAllowance.length ? `${missingAllowance.length} قطعة من غير بدل` : 'البدل متحدّد')
+  const badQuantity = list.filter(piece => !Number.isInteger(Number(piece.cutQuantity)) || Number(piece.cutQuantity) < 1)
+  add('cut-quantity', 'عدد القص لكل قطعة صحيح', list.length > 0 && badQuantity.length === 0, badQuantity.length ? `${badQuantity.length} قطعة بعدد قص غلط` : 'عدد القص سليم')
+  const noEdges = list.filter(piece => !Array.isArray(piece.edgeMeasurements) || piece.edgeMeasurements.length < 2)
+  add('edge-lengths', 'أطوال الحواف مقاسة لمطابقة السرجة', list.length > 0 && noEdges.length === 0, noEdges.length ? `${noEdges.length} قطعة من غير قياس حواف` : 'الحواف مقاسة')
+  add('measurements', 'المقاسات الأساسية في المدى الطبيعي', list.length > 0 && invalidMeasurements.length === 0, invalidMeasurements.length ? invalidMeasurements.join('، ') : 'كل المقاسات في المدى')
+  const failures = checks.filter(check => !check.passed).length
+  return { passed: failures === 0 && list.length > 0, failures, total: checks.length, checks }
+}
+
 /** Compare two already-measured sewing edges in the same unit. */
 export function compareSeamLengths(edgeA, edgeB, tolerance = 0.5) {
   if (!positive(edgeA) || !positive(edgeB) || !finite(tolerance)) {
