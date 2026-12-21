@@ -5,7 +5,7 @@ import './PatternDraftingStudio.css'
 import PatternAIAssistant from './PatternAIAssistant'
 import MeasurementHelp from './MeasurementHelp'
 import { validateAiPatternProposal } from '../fashion/patternAi.js'
-import { buildPatternDxf, buildPatternPdf, buildSewingPreparationPdf, downloadBlob } from '../fashion/patternIndustrialExport'
+import { buildPatternDxf, buildPatternPdf, buildPatternSvg, buildSewingPreparationPdf, downloadBlob } from '../fashion/patternIndustrialExport'
 
 const DEFAULTS = {
   bust:92, waist:74, hip:98, shoulder:38, backLength:40,
@@ -519,17 +519,8 @@ export default function PatternDraftingStudio({onSendToCanvas, user, onNotice}) 
     downloadBlob(bytes,'application/pdf',`vestra-sewing-preparation-size-${selectedSize}.pdf`)
   }
   const exportSvg=()=>{
-    const all=buildPieces(sizedMeasurements,curveControls),margin=5,gap=8
-    let x=margin,y=margin,rowH=0,maxX=0
-    const positioned=all.map(piece=>{if(x+piece.w+margin>190){x=margin;y+=rowH+gap;rowH=0}const pos={...piece,x,y};x+=piece.w+gap;rowH=Math.max(rowH,piece.h);maxX=Math.max(maxX,x);return pos})
-    const width=Math.max(190,maxX+margin),height=y+rowH+margin+5
-    const shapes=positioned.map(piece=>{
-      const allowance=Number(pieceSeamAllowances[piece.id]??numericMeasurements.seam)
-      const cutPath=createOffsetPath(piece.path,allowance)
-      return `<g transform="translate(${piece.x} ${piece.y})"><path d="${piece.path}" fill="#f4f0e5" stroke="#276b60" stroke-width=".35"/><path d="${escapeXml(cutPath)}" fill="none" stroke="#d27a4e" stroke-width=".35" stroke-linejoin="round"/>${showDarts?piece.darts.map(d=>`<path d="${d.d}" fill="none" stroke="#b46c4f" stroke-width=".25" stroke-dasharray="1 0.6"/>`).join(''):''}<path d="M ${piece.w/2} 4 V ${Math.max(8,piece.h-4)}" stroke="#537c76" stroke-width=".22" stroke-dasharray="2 1"/><text x="1" y="-1" font-size="2.8" fill="#263329">${escapeXml(piece.name)} · مقاس ${selectedSize}</text></g>`
-    }).join('')
-    const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${width}cm" height="${height}cm" viewBox="0 0 ${width} ${height}"><rect width="100%" height="100%" fill="white"/>${shapes}<text x="4" y="${height-1}" font-size="2.5" fill="#263329">VESTRA · SIZE ${selectedSize} · CM · PRINT AT 100%</text></svg>`
-    const url=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'})),a=document.createElement('a');a.href=url;a.download=`vestra-pattern-size-${selectedSize}.svg`;a.click();URL.revokeObjectURL(url)
+    const svg=buildPatternSvg(getIndustrialExportPieces(),{size:selectedSize})
+    downloadBlob(svg,'image/svg+xml',`vestra-pattern-cm-size-${selectedSize}.svg`)
   }
   return <section className="vestra-pattern-studio" dir="rtl">
     <header className="vestra-pattern-heading"><div><span>VESTRA · PATTERN LAB</span><h3>معمل الباترونات الاحترافية</h3><p>تشكيل منحنيات وبنسات مع تدريج المقاسات مباشرة.</p></div><div className="vestra-pattern-heading-actions"><button type="button" onClick={undo} disabled={!undoStack.length} title="تراجع"><Undo2 size={15}/> تراجع</button><button type="button" onClick={redo} disabled={!redoStack.length} title="إعادة"><Redo2 size={15}/> إعادة</button><button type="button" className="vestra-pattern-send" onClick={sendToCanvas} disabled={!selectedPieceIds.length}><Layers3 size={16}/> إرسال المحدد ({selectedPieceIds.length})</button><button type="button" onClick={exportSvg}><Download size={16}/> SVG</button><button type="button" onClick={exportIndustrialPdf}><Printer size={16}/> PDF صناعي 1:1 · A4</button><button type="button" onClick={exportDxf}><Download size={16}/> DXF · Layers</button><button type="button" onClick={exportSewingSheet}><Download size={16}/> ورقة تجهيز الخياطة</button><button type="button" className="vestra-pattern-review-toggle" onClick={()=>{if(isPreviewing){leavePatternPreview()}else{setApprovedPattern(null);setIsPreviewing(true)}}}>{isPreviewing?'العودة للمحرر':'معاينة قبل الاعتماد'}</button></div></header>
