@@ -158,7 +158,7 @@ function createProjection(piece, side, fitScale) {
       // Measured from the body: the shoulder drops about 2 cm from the neck base
       // to the deltoid, not the 6 cm the old mesh needed. A steeper slope left a
       // wedge of bare shoulder between the neckline and the sleeve.
-      const shoulderSlope = 0.028 * Math.pow(Math.abs(nx), 1.6)
+      const shoulderSlope = 0.012 * Math.pow(Math.abs(nx), 1.6)
       y = SHOULDER_Y - shoulderSlope * (1 - ny) - ny * (SHOULDER_Y - WAIST_Y)
     } else if (kind === 'skirt') {
       const radius = lerp(waistR, hipR, Math.min(1, ny * 1.5)) + ny * 0.035 * fitScale
@@ -197,7 +197,7 @@ function createProjection(piece, side, fitScale) {
       const armLen = Math.min(heightM, ARM_LENGTH)
       const sinT = ARM_X_SLOPE / Math.hypot(1, ARM_X_SLOPE)
       const cosT = 1 / Math.hypot(1, ARM_X_SLOPE)
-      const armY = SHOULDER_Y + 0.005 - ny * armLen
+      const armY = SHOULDER_Y + 0.025 - ny * armLen
       const armX = ARM_X_SHOULDER + (SHOULDER_Y - armY) * ARM_X_SLOPE
       const armR = lerp(ARM_RADIUS_TOP, ARM_RADIUS_BOTTOM, ny)
       const tubeR = clamp(armR + 0.008, 0.028, 0.11) * cap * fitScale
@@ -601,7 +601,7 @@ function createAssemblyGuideGeometry(joins=[],measurements={},fitScale=1){
     for(const side of [-1,1])addLine(Array.from({length:18},(_,i)=>{const t=i/17,r=lerp(bust*1.24,waist*1.24,t);return [side*r,bustTop-t*(bustTop-waistY),0.02]}))
   }
   if(joins.includes('sleeve-armholes')){
-    for(const side of [-1,1])addLine(Array.from({length:49},(_,i)=>{const a=i/48*Math.PI*2;const r=0.075*fitScale;return [side*(ARM_X*fitScale+0.02+Math.cos(a)*0.02),SHOULDER_Y-0.06+Math.sin(a)*r,0.02+Math.cos(a)*0.02]}))
+    for(const side of [-1,1])addLine(Array.from({length:49},(_,i)=>{const a=i/48*Math.PI*2;const r=0.04*fitScale;return [side*(ARM_X*fitScale+Math.cos(a)*0.014),SHOULDER_Y-0.075+Math.sin(a)*r,Math.cos(a)*0.014]}))
   }
   if(joins.includes('bodice-skirt-waist'))addRing(waist*1.26,waistY+0.005,0.014)
   if(joins.includes('skirt-side-seams')){
