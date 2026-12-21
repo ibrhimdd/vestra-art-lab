@@ -5,7 +5,7 @@ export const A4 = Object.freeze({ width: 21, height: 29.7 })
 export const PRINT_OVERLAP_CM = 1
 export const PDF_CUT_LINE_WIDTH_PT = 0.8 // 0.28 mm on paper
 export const PDF_SEW_LINE_WIDTH_PT = 0.55 // 0.19 mm on paper
-export const PDF_PAGE_MARGIN_CM = 0.8
+export const PDF_PAGE_MARGIN_CM = 1
 
 const clean = value => String(value ?? '').replace(/[\r\n]+/g, ' ').trim()
 const safeName = value => clean(value).replace(/[^\p{L}\p{N}_-]+/gu, '_') || 'piece'
@@ -64,6 +64,65 @@ export function buildPatternDxf(pieces, options = {}) {
   return `0\nSECTION\n2\nHEADER\n9\n$INSUNITS\n70\n4\n0\nENDSEC\n0\nSECTION\n2\nTABLES\n0\nTABLE\n2\nLAYER\n70\n4\n${layers}0\nENDTAB\n0\nENDSEC\n0\nSECTION\n2\nENTITIES\n${entities.join('')}0\nENDSEC\n0\nEOF\n`
 }
 
+export const PATTERN_SVG_CLASSES = Object.freeze({
+  cut: 'cut-line',
+  sew: 'sew-line',
+  grain: 'grain-line',
+  label: 'piece-label',
+})
+
+const escapeXml = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[char]))
+
+const PATTERN_SVG_STYLE = [
+  '.cut-line{fill:none;stroke:#c2410c;stroke-width:.05;stroke-linejoin:round}',
+  '.sew-line{fill:none;stroke:#0f172a;stroke-width:.035;stroke-linejoin:round}',
+  '.grain-line{fill:none;stroke:#2563eb;stroke-width:.03;stroke-dasharray:2 1}',
+  '.piece-label{fill:#0f172a;font-family:Arial,Helvetica,sans-serif;font-size:.9px;letter-spacing:.02px}',
+].join('')
+
+export function buildPatternSvg(pieces, options = {}) {
+  const margin = Math.max(0, Number(options.marginCm ?? 4))
+  const gap = Math.max(0, Number(options.gapCm ?? 6))
+  const maxRowWidth = Math.max(20, Number(options.maxWidthCm ?? 180))
+  const size = options.size ?? ''
+  const placed = []
+  let cursorX = margin
+  let cursorY = margin
+  let rowHeight = 0
+  let maxRight = margin
+  for (const piece of pieces || []) {
+    const width = Number(piece.w) || 0
+    const height = Number(piece.h) || 0
+    if (cursorX > margin && cursorX + width + margin > maxRowWidth) {
+      cursorX = margin
+      cursorY += rowHeight + gap
+      rowHeight = 0
+    }
+    placed.push({ piece, x: round(cursorX), y: round(cursorY), width, height })
+    cursorX += width + gap
+    rowHeight = Math.max(rowHeight, height)
+    maxRight = Math.max(maxRight, cursorX - gap)
+  }
+  const width = round(Math.max(maxRowWidth, maxRight + margin))
+  const height = round(cursorY + rowHeight + margin)
+  const groups = placed.map(({ piece, x, y, width: pieceWidth, height: pieceHeight }) => {
+    const sewPath = piece.sewingPath || piece.path || ''
+    const cutPath = piece.cutPath || piece.path || ''
+    const quantity = Math.max(1, Number(piece.cutQuantity) || 1)
+    const labelName = String(piece.id || piece.name || 'piece').toUpperCase()
+    const label = [labelName, size ? `SIZE ${size}` : '', `QTY ${quantity}`].filter(Boolean).join(' · ')
+    return [
+      `<g class="pattern-piece" data-piece-id="${escapeXml(piece.id || '')}" data-cut-quantity="${quantity}" data-seam-allowance-cm="${round(Number(piece.seamAllowanceCm) || 0)}" transform="translate(${x} ${y})">`,
+      sewPath ? `<path class="${PATTERN_SVG_CLASSES.sew}" data-layer="SEW" d="${escapeXml(sewPath)}"/>` : '',
+      cutPath ? `<path class="${PATTERN_SVG_CLASSES.cut}" data-layer="CUT" d="${escapeXml(cutPath)}"/>` : '',
+      pieceWidth > 0 && pieceHeight > 0 ? `<line class="${PATTERN_SVG_CLASSES.grain}" data-layer="GRAIN" x1="${round(pieceWidth / 2)}" y1="3" x2="${round(pieceWidth / 2)}" y2="${round(Math.max(4, pieceHeight - 3))}"/>` : '',
+      `<text class="${PATTERN_SVG_CLASSES.label}" data-layer="TEXT" x="1.5" y="3">${escapeXml(label)}</text>`,
+      '</g>',
+    ].filter(Boolean).join('')
+  }).join('')
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}cm" height="${height}cm" viewBox="0 0 ${width} ${height}" data-units="cm" data-pattern-size="${escapeXml(size)}"><title>VESTRA pattern · centimetres · size ${escapeXml(size)}</title><style>${PATTERN_SVG_STYLE}</style><rect width="${width}" height="${height}" fill="#ffffff"/>${groups}</svg>`
+}
+
 function categoryForPiece(piece) {
   const value = `${piece.id || ''} ${piece.name || ''}`.toLowerCase()
   if (/skirt|تنور/.test(value)) return 'skirt'
@@ -103,7 +162,9 @@ export function buildSewingPreparation(pieces, options = {}) {
 async function drawBrowserText(pdf, page, text, options = {}) {
   const { x = 36, y = page.getHeight() - 42, width = page.getWidth() - 72, fontSize = 9, color = '#1f332e', align = 'right' } = options
   if (typeof document === 'undefined') throw new Error('PDF text rendering requires a browser canvas with Arabic font support.')
-  const ratio = 3
+  // 300 DPI at 100% print size: one PDF point is 1/72 inch, so the label canvas
+  // has to hold at least 300/72 pixels per point to stay crisp on paper.
+  const ratio = 300 / 72
   const fontPx = fontSize * ratio
   const padding = Math.ceil(fontPx * 0.35)
   const canvas = document.createElement('canvas')
@@ -155,6 +216,23 @@ export function getPatternPdfTileLayout(widthCm, heightCm, options = {}) {
   return { columns, rows, pages: columns * rows, tileWidthCm: stepWidthCm, tileHeightCm: stepHeightCm }
 }
 
+// A printed pattern is only usable if the printer kept the scale, so the first
+// sheet carries a full 10 x 10 cm square to measure with a ruler. The rest of the
+// sheets keep the shorter 10 cm check line so every sheet can be spot-checked.
+function drawCalibrationSquare(page, x, y, font) {
+  const side = 10 * CM_TO_PT
+  const color = rgb(0.2, 0.35, 0.3)
+  page.drawRectangle({ x, y, width: side, height: side, borderColor: color, borderWidth: 0.7, color: rgb(1, 1, 1), opacity: 0 })
+  const tick = 4
+  for (const [cx, cy] of [[x, y], [x + side, y], [x, y + side], [x + side, y + side]]) {
+    page.drawLine({ start: { x: cx - tick, y: cy }, end: { x: cx + tick, y: cy }, thickness: 0.6, color })
+    page.drawLine({ start: { x: cx, y: cy - tick }, end: { x: cx, y: cy + tick }, thickness: 0.6, color })
+  }
+  const label = '10 x 10 CM TEST SQUARE - MEASURE IT WITH A RULER'
+  const labelWidth = font.widthOfTextAtSize(label, 5.5)
+  page.drawText(label, { x: x + (side - labelWidth) / 2, y: y + side + 7, size: 5.5, font })
+}
+
 function drawCalibrationLine(page, x, y, font) {
   const length = 10 * CM_TO_PT
   const color = rgb(0.2, 0.35, 0.3)
@@ -187,6 +265,11 @@ export async function buildPatternPdf(pieces, options = {}) {
   const usableW = pageWidth - margin * 2
   const usableH = pageHeight - margin * 2
   const scale = CM_TO_PT
+  const totalPages = pieces.reduce((sum, piece) => {
+    const width = Math.max(1, Number(piece.w) || 1)
+    const height = Math.max(1, Number(piece.h) || 1)
+    return sum + getPatternPdfTileLayout(width, height, { overlapCm: options.overlapCm ?? PRINT_OVERLAP_CM }).pages
+  }, 0)
   let pageNumber = 0
   for (const piece of pieces) {
     const width = Math.max(1, Number(piece.w) || 1)
@@ -217,8 +300,9 @@ export async function buildPatternPdf(pieces, options = {}) {
         page.drawLine({ start: { x: mx - mark, y: my }, end: { x: mx + mark, y: my }, thickness: 0.7, color: rgb(0.1, 0.1, 0.1) })
         page.drawLine({ start: { x: mx, y: my - mark }, end: { x: mx, y: my + mark }, thickness: 0.7, color: rgb(0.1, 0.1, 0.1) })
       })
-      drawCalibrationLine(page, margin, margin + 0.5 * scale, font)
-      page.drawText(`PAGE ${pageNumber} · ${row + 1}/${rows} · ${column + 1}/${columns} · OVERLAP ${options.overlapCm ?? PRINT_OVERLAP_CM} cm · ACTUAL SIZE 100%`, { x: margin, y: 12, size: 6, font })
+      if (pageNumber === 1) drawCalibrationSquare(page, margin, margin + 0.4 * scale, font)
+      else drawCalibrationLine(page, margin, margin + 0.5 * scale, font)
+      page.drawText(`SHEET R${row + 1}C${column + 1} · PAGE ${pageNumber}/${totalPages} · ${rows} x ${columns} TILES · OVERLAP ${options.overlapCm ?? PRINT_OVERLAP_CM} cm · ACTUAL SIZE 100%`, { x: margin, y: 12, size: 6, font })
       page.drawText('PRINT: ACTUAL SIZE / 100% · DO NOT FIT TO PAGE', { x: margin, y: 4, size: 6, font, color: rgb(0.75, 0.18, 0.12) })
     }
   }

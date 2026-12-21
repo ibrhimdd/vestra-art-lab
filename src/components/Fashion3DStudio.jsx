@@ -1,10 +1,13 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { ContactShadows, OrbitControls } from '@react-three/drei'
-import { BufferGeometry, DoubleSide, Float32BufferAttribute, ShapeGeometry, Vector2 } from 'three'
+import { ContactShadows, OrbitControls, useGLTF } from '@react-three/drei'
+import { Box3, BufferGeometry, DataTexture, DoubleSide, ExtrudeGeometry, Float32BufferAttribute, MeshStandardMaterial, RGBAFormat, RepeatWrapping, SRGBColorSpace, ShapeGeometry, Vector2, Vector3 } from 'three'
 import { SVGLoader } from 'three/examples/jsm/loaders/SVGLoader.js'
 import { createClothSolver } from './clothPhysicsSolver'
-import { getFashionPatternPieces } from '../fashion/fashionPatternSchema'
+import { buildSeamPairs, registerSeams } from '../fashion/garmentStitching.js'
+import { createFabricTextureData, fabricPresets } from '../fashion/fabricSimulation'
+import { getFashionPatternPieces, getGarmentSeams } from '../fashion/fashionPatternSchema'
+import { buildGarmentAssembly, getAssemblySummary } from '../fashion/garmentAssembly.js'
 import './Fashion3DStudio.css'
 
 const garmentOptions = [
@@ -15,64 +18,50 @@ const garmentOptions = [
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
 const lerp = (a, b, t) => a + (b - a) * t
 
-const fabricPresets = [
-  { id: 'cotton', label: 'قطن', gravity: 1, damping: 0.988, stiffness: 0.86 },
-  { id: 'silk', label: 'حرير', gravity: 0.72, damping: 0.982, stiffness: 0.66 },
-  { id: 'denim', label: 'جينز', gravity: 1.22, damping: 0.994, stiffness: 0.97 },
-  { id: 'satin', label: 'ساتان', gravity: 0.84, damping: 0.985, stiffness: 0.76 },
-  { id: 'chiffon', label: 'شيفون', gravity: 0.56, damping: 0.976, stiffness: 0.48 }
-]
+// Real anatomical mannequin (CC0 GLB, see public/models). Landmarks are metres
+// from the floor for a 1.72 m figure and drive both the body and the garment.
+const BODY_HEIGHT = 1.72
+const BODY_ASSET = '/models/female-mannequin.glb'
 
-function Mannequin({ garment, color, roughness, showBody, showBaseGarment, measurements }) {
-  const fabric = useMemo(() => ({ color, roughness, metalness: 0.02 }), [color, roughness])
-  const skin = '#d9b9a0'
-  const dark = '#403a38'
-  const bustRadius = clamp((Number(measurements?.bust) || 92) / (2 * Math.PI * 100), 0.105, 0.19)
-  const waistRadius = clamp((Number(measurements?.waist) || 74) / (2 * Math.PI * 100), 0.085, 0.16)
-  const hipRadius = clamp((Number(measurements?.hip) || 98) / (2 * Math.PI * 100), 0.11, 0.20)
-  const torsoProfile = useMemo(() => [
-    new Vector2(waistRadius * 0.96, 0.88),
-    new Vector2(waistRadius, 1.02),
-    new Vector2(waistRadius * 1.06, 1.2),
-    new Vector2(bustRadius * 0.98, 1.42),
-    new Vector2(bustRadius, 1.56),
-    new Vector2(bustRadius * 0.9, 1.78),
-    new Vector2(0.16, 1.91)
-  ], [bustRadius, waistRadius])
-  return (
-    <group position={[0, -0.15, 0]}>
-      <mesh position={[0, 2.38, 0]} castShadow><sphereGeometry args={[0.25, 32, 32]} /><meshStandardMaterial color={skin} roughness={0.72} /></mesh>
-      <mesh position={[0, 2.08, 0]} castShadow><cylinderGeometry args={[0.105, 0.13, 0.28, 24]} /><meshStandardMaterial color={skin} roughness={0.78} /></mesh>
-      {showBody && <mesh castShadow receiveShadow>
-        <latheGeometry args={[torsoProfile, 48]} />
-        <meshStandardMaterial color={skin} roughness={0.82} />
-      </mesh>}
-      <mesh position={[0, 0.75, 0]} castShadow><cylinderGeometry args={[waistRadius, hipRadius, 0.36, 36]} /><meshStandardMaterial color={skin} roughness={0.82} /></mesh>
-      <mesh position={[-0.16, 0.13, 0]} castShadow><capsuleGeometry args={[0.105, 0.82, 8, 16]} /><meshStandardMaterial color={skin} roughness={0.82} /></mesh>
-      <mesh position={[0.16, 0.13, 0]} castShadow><capsuleGeometry args={[0.105, 0.82, 8, 16]} /><meshStandardMaterial color={skin} roughness={0.82} /></mesh>
-      <mesh position={[-0.49, 1.35, 0]} rotation={[0, 0, -0.12]} castShadow><capsuleGeometry args={[0.09, 0.86, 8, 16]} /><meshStandardMaterial color={skin} roughness={0.82} /></mesh>
-      <mesh position={[0.49, 1.35, 0]} rotation={[0, 0, 0.12]} castShadow><capsuleGeometry args={[0.09, 0.86, 8, 16]} /><meshStandardMaterial color={skin} roughness={0.82} /></mesh>
-      <mesh position={[0, 2.66, 0]} castShadow><sphereGeometry args={[0.255, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.48]} /><meshStandardMaterial color={dark} roughness={0.95} /></mesh>
-      {showBaseGarment && <>
-        {(garment === 'dress' || garment === 'top' || garment === 'jacket') && <>
-          <mesh position={[0, 1.53, 0]} castShadow><cylinderGeometry args={[0.325, 0.39, 0.94, 64, 3, true]} /><meshStandardMaterial {...fabric} side={DoubleSide} /></mesh>
-          <mesh position={[0, 1.98, 0]} castShadow><cylinderGeometry args={[0.29, 0.325, 0.16, 64, 1, true]} /><meshStandardMaterial {...fabric} side={DoubleSide} /></mesh>
-          {garment === 'jacket' && <mesh position={[0, 1.55, 0.012]}><boxGeometry args={[0.018, 0.82, 0.012]} /><meshStandardMaterial color="#eee8dc" roughness={0.65} /></mesh>}
-        </>}
-        {(garment === 'dress' || garment === 'skirt') && <mesh position={[0, 0.78, 0]} castShadow><cylinderGeometry args={[0.29, garment === 'dress' ? 0.72 : 0.78, 1.15, 64, 4, true]} /><meshStandardMaterial {...fabric} side={DoubleSide} /></mesh>}
-        {(garment === 'top' || garment === 'jacket') && <>
-          <mesh position={[-0.43, 1.48, 0]} rotation={[0, 0, -0.18]} castShadow><capsuleGeometry args={[0.105, 0.78, 8, 20]} /><meshStandardMaterial {...fabric} /></mesh>
-          <mesh position={[0.43, 1.48, 0]} rotation={[0, 0, 0.18]} castShadow><capsuleGeometry args={[0.105, 0.78, 8, 20]} /><meshStandardMaterial {...fabric} /></mesh>
-        </>}
-        {garment === 'trousers' && <>
-          <mesh position={[-0.17, 0.1, 0]} castShadow><cylinderGeometry args={[0.16, 0.135, 1.3, 32, 1, true]} /><meshStandardMaterial {...fabric} side={DoubleSide} /></mesh>
-          <mesh position={[0.17, 0.1, 0]} castShadow><cylinderGeometry args={[0.16, 0.135, 1.3, 32, 1, true]} /><meshStandardMaterial {...fabric} side={DoubleSide} /></mesh>
-        </>}
-      </>}
-      <mesh position={[0, -0.47, 0]} receiveShadow><cylinderGeometry args={[0.42, 0.42, 0.07, 48]} /><meshStandardMaterial color="#b8a58b" roughness={0.8} /></mesh>
-    </group>
-  )
+const SHOULDER_Y = 1.44
+const WAIST_Y = 1.03
+const HIP_Y = 0.92
+const ARM_X = 0.2
+const ARM_DROP = 0.015
+// Measured from the mannequin mesh: the arm's centre drifts outward as it descends.
+const ARM_X_SHOULDER = 0.12
+const ARM_X_SLOPE = 0.3
+const LEG_X = 0.085
+
+function Mannequin({ showBody }) {
+  const { scene } = useGLTF(BODY_ASSET)
+  const body = useMemo(() => {
+    const clone = scene.clone(true)
+    const material = new MeshStandardMaterial({ color: '#e3cfbf', roughness: 0.82, metalness: 0 })
+    clone.traverse(node => {
+      if (node.isMesh) {
+        node.castShadow = true
+        node.receiveShadow = true
+        node.material = material
+      }
+    })
+    const box = new Box3().setFromObject(clone)
+    const size = new Vector3()
+    box.getSize(size)
+    const scale = BODY_HEIGHT / Math.max(0.001, size.y)
+    return {
+      object: clone,
+      scale,
+      position: [
+        -((box.min.x + box.max.x) / 2) * scale,
+        -box.min.y * scale,
+        -((box.min.z + box.max.z) / 2) * scale
+      ]
+    }
+  }, [scene])
+  return <primitive object={body.object} scale={body.scale} position={body.position} visible={showBody} />
 }
+useGLTF.preload(BODY_ASSET)
 
 function subdivideGeometry(source, levels = 2) {
   let geometry = source.toNonIndexed()
@@ -93,6 +82,37 @@ function subdivideGeometry(source, levels = 2) {
   return geometry
 }
 
+
+// Non-indexed geometry gives every triangle its own flat normals, which reads as
+// a hard-edged polygon sheet. Average the normals of coincident vertices so the
+// panels shade as continuous cloth while the solver keeps its unindexed layout.
+function smoothNormals(geometry) {
+  const positions = geometry.attributes.position
+  const normals = geometry.attributes.normal
+  if (!positions || !normals) return
+  const buckets = new Map()
+  const key = index => `${Math.round(positions.getX(index) * 5000)}:${Math.round(positions.getY(index) * 5000)}:${Math.round(positions.getZ(index) * 5000)}`
+  for (let index = 0; index < positions.count; index += 1) {
+    const bucketKey = key(index)
+    const bucket = buckets.get(bucketKey)
+    if (bucket) {
+      bucket.x += normals.getX(index)
+      bucket.y += normals.getY(index)
+      bucket.z += normals.getZ(index)
+      bucket.count += 1
+    } else {
+      buckets.set(bucketKey, { x: normals.getX(index), y: normals.getY(index), z: normals.getZ(index), count: 1 })
+    }
+  }
+  for (let index = 0; index < positions.count; index += 1) {
+    const bucket = buckets.get(key(index))
+    if (!bucket) continue
+    const length = Math.hypot(bucket.x, bucket.y, bucket.z) || 1
+    normals.setXYZ(index, bucket.x / length, bucket.y / length, bucket.z / length)
+  }
+  normals.needsUpdate = true
+}
+
 function createProjection(piece, side, fitScale) {
   const kind = piece.kind || 'bodice'
   const id = piece.pieceId || piece.id || ''
@@ -100,66 +120,296 @@ function createProjection(piece, side, fitScale) {
   const face = isBack ? -1 : 1
   const m = piece.measurements || {}
   const bust = Number(m.bust) || 92, waist = Number(m.waist) || 74, hip = Number(m.hip) || 98
-  const bustR = clamp(bust / (Math.PI * 100), 0.25, 0.36) * fitScale
-  const waistR = clamp(waist / (Math.PI * 100), 0.20, 0.31) * fitScale
-  const hipR = clamp(hip / (Math.PI * 100), 0.26, 0.38) * fitScale
+  const bustR = clamp(bust / (2 * Math.PI * 100), 0.105, 0.19) * fitScale
+  const waistR = clamp(waist / (2 * Math.PI * 100), 0.085, 0.16) * fitScale
+  const hipR = clamp(hip / (2 * Math.PI * 100), 0.11, 0.20) * fitScale
+  const widthM = Math.max(1, Number(piece.width ?? piece.w) || 1) / 100
+  const heightM = Math.max(1, Number(piece.height ?? piece.h) || 1) / 100
+  // The scanned body is elliptical: wider across the shoulders/hips than it is deep.
+  const across = (radius, ease = 1.24) => radius * ease
+  const depth = (radius) => radius * 0.94
   return (nx, ny, lift = 0) => {
-    let x=0,y=0,z=0
+    let x = 0, y = 0, z = 0
     if (kind === 'bodice') {
-      const radius = ny < 0.45 ? lerp(bustR*0.88,bustR,ny/0.45) : lerp(bustR,waistR,(ny-0.45)/0.55)
-      const angle = nx * Math.PI * 0.49
-      x = side * Math.sin(angle) * radius
-      z = face * (Math.cos(angle) * radius + 0.012 + lift)
-      y = (1.98 - ny * 0.91) * fitScale + (1-fitScale)*1.2
+      const radius = ny < 0.45 ? lerp(bustR * 0.88, bustR, ny / 0.45) : lerp(bustR, waistR, (ny - 0.45) / 0.55)
+      // A full front (or back) panel runs from the centre line to the side seam,
+      // so its outer edge must land exactly on the side of the body. Letting the
+      // drafted width shrink the wrap left a gap at every side seam.
+      // The arm hangs close to the torso on this mannequin, so a bodice carrying
+      // 24% ease at the armpit had its side seam sitting inside the arm and the
+      // arm cut straight through the dress. The scanned body is a static mesh
+      // with no skeleton, so the arm cannot be posed away from it: keep the
+      // bodice close to the body under the arm (about 7% ease) and let the ease
+      // return to the old value by the waist, so the skirt seam still matches.
+      const ease = lerp(1.07, 1.24, clamp(ny / 0.45, 0, 1))
+      const angle = nx * (Math.PI / 2)
+      x = side * Math.sin(angle) * across(radius, ease)
+      // The thickness offset that keeps the front and back sheets apart has to
+      // fade to zero at the side seam, or the two sheets can never meet there.
+      z = face * (Math.cos(angle) * (depth(radius) + 0.014 + lift))
+      // The bodice bottom edge must land on the waist landmark, the same line the
+      // skirt top edge starts from, or the waist seam is closing a gap the
+      // pattern itself created.
+      // The shoulder slopes down from the neck base towards the arm. A top edge
+      // held flat at SHOULDER_Y stood above the real shoulder all the way to the
+      // armhole and made the bodice read as a carton.
+      const shoulderSlope = 0.062 * Math.pow(Math.abs(nx), 1.6)
+      y = SHOULDER_Y - shoulderSlope * (1 - ny) - ny * (SHOULDER_Y - WAIST_Y)
     } else if (kind === 'skirt') {
-      const radius = lerp(waistR,hipR,Math.min(1,ny*1.5)) + ny*0.13*fitScale
-      const angle = nx * Math.PI * 0.49
-      x = side * Math.sin(angle) * radius
-      z = face * (Math.cos(angle) * radius + 0.012 + lift)
-      y = (1.12 - ny * 0.88) * fitScale + (1-fitScale)*0.8
+      const radius = lerp(waistR, hipR, Math.min(1, ny * 1.5)) + ny * 0.035 * fitScale
+      // A full front (or back) panel runs from the centre line to the side seam,
+      // so its outer edge must land exactly on the side of the body. Letting the
+      // drafted width shrink the wrap left a gap at every side seam.
+      const angle = nx * (Math.PI / 2)
+      x = side * Math.sin(angle) * across(radius)
+      // The thickness offset that keeps the front and back sheets apart has to
+      // fade to zero at the side seam, or the two sheets can never meet there.
+      z = face * (Math.cos(angle) * (depth(radius) + 0.014 + lift))
+      // The bodice's waist edge is drafted as a curve, so butting the skirt's top
+      // edge against the waist landmark leaves a crescent gap where the curve
+      // dips. Start the skirt slightly above the landmark so it tucks under the
+      // bodice and the two pieces overlap instead of meeting edge to edge.
+      y = WAIST_Y + 0.03 - ny * heightM
     } else if (kind === 'sleeve') {
-      const angle = (nx - 0.5) * Math.PI
-      x = side * (0.31 + ny * 0.38) * fitScale
-      y = (1.9 - ny * 0.86) * fitScale + (1-fitScale)*1.2
-      z = Math.sin(angle) * (0.115 + ny*0.025) + face*(0.09 + lift)
+      const wrap = nx * Math.PI * 2
+      // A sleeve panel wraps the arm once, so its own width sets the tube it
+      // closes: a 23 cm panel makes a 3.7 cm radius, not a fixed 7 cm one. The
+      // fixed radius left the panel covering barely half the tube, which read as
+      // a flat board standing beside the shoulder instead of a sleeve.
+      const cap = ny < 0.02 ? 0.86 : 1
+      // The arm on this mannequin is not a vertical column at a fixed offset: read
+      // from the mesh, its centre runs from about x = 0.12 at the shoulder to 0.28
+      // by the hip, and its radius is about 6-7 cm at the upper arm. A tube built
+      // around a fixed 0.2 offset sat inside the body at the top and outside the arm
+      // at the bottom, so only a sliver of it showed and it read as a ribbon.
+      const armY = SHOULDER_Y - 0.03 - ny * heightM
+      const armX = ARM_X_SHOULDER + (SHOULDER_Y - armY) * ARM_X_SLOPE
+      const armR = lerp(0.068, 0.042, ny)
+      const tubeR = clamp(armR + 0.008, 0.045, 0.11) * cap * fitScale
+      x = side * armX * fitScale + Math.sin(wrap) * tubeR
+      y = armY
+      z = Math.cos(wrap) * tubeR + face * lift
     } else {
-      x = side * (0.16 + (nx-0.5)*0.12) * fitScale
-      y = (1.0 - ny * 1.26) * fitScale + (1-fitScale)*0.6
-      z = face * (0.12 + Math.sin(nx*Math.PI)*0.035 + lift)
+      const wrap = (nx - 0.5) * Math.PI
+      const tubeR = (0.085 + ny * 0.02) * fitScale
+      x = side * (LEG_X + ny * 0.012) * fitScale + Math.sin(wrap) * tubeR
+      y = WAIST_Y - ny * heightM
+      z = face * (Math.cos(wrap) * tubeR + lift)
     }
-    return [x,y,z]
+    return [x, y, z]
   }
 }
 
-function createPatternGeometry(piece, side, fitScale) {
+// A drafted outline comes in as a few hundred points of offset polygon, and
+// triangulating it produces slivers: most triangles end up thinner than a
+// millimetre, so a boundary node owns a tiny share of the panel's area and the
+// cloth solver cannot reason about its mass. Simplify the outline to a
+// millimetre or two before triangulation, which is invisible on a garment but
+// turns the mesh into a few hundred clean triangles.
+function simplifyPathData(pathData, tolerance = 0.15) {
+  if (!pathData || typeof document === 'undefined') return pathData
+  try {
+    const probe = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+    probe.setAttribute('d', pathData)
+    const length = probe.getTotalLength()
+    if (!Number.isFinite(length) || length <= 0) return pathData
+    const count = Math.max(12, Math.min(600, Math.ceil(length / 0.4)))
+    const points = []
+    for (let i = 0; i < count; i += 1) {
+      const point = probe.getPointAtLength(length * i / count)
+      points.push([point.x, point.y])
+    }
+    const distanceToSegment = (point, start, end) => {
+      const dx = end[0] - start[0]
+      const dy = end[1] - start[1]
+      const span = dx * dx + dy * dy
+      if (span <= 1e-12) return Math.hypot(point[0] - start[0], point[1] - start[1])
+      const t = Math.max(0, Math.min(1, ((point[0] - start[0]) * dx + (point[1] - start[1]) * dy) / span))
+      return Math.hypot(point[0] - (start[0] + t * dx), point[1] - (start[1] + t * dy))
+    }
+    const simplify = (list, epsilon) => {
+      if (list.length < 3) return list
+      const first = list[0]
+      const last = list[list.length - 1]
+      let index = -1
+      let worst = 0
+      for (let i = 1; i < list.length - 1; i += 1) {
+        const distance = distanceToSegment(list[i], first, last)
+        if (distance > worst) { worst = distance; index = i }
+      }
+      if (worst > epsilon && index > 0) {
+        const left = simplify(list.slice(0, index + 1), epsilon)
+        const right = simplify(list.slice(index), epsilon)
+        return left.slice(0, -1).concat(right)
+      }
+      return [first, last]
+    }
+    const simplified = simplify(points, tolerance)
+    if (simplified.length < 3) return pathData
+    return 'M ' + simplified.map(point => point[0].toFixed(2) + ' ' + point[1].toFixed(2)).join(' L ') + ' Z'
+  } catch (error) {
+    return pathData
+  }
+}
+
+function createPatternGeometry(piece, side, fitScale, options = {}) {
   if (!piece?.path || typeof document === 'undefined') return null
   try {
     const width = Math.max(1, Number(piece.width) || 1), height = Math.max(1, Number(piece.height) || 1)
-    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'"><path d="'+piece.path.replace(/"/g,'&quot;')+'" fill="#fff"/></svg>'
+    const cutPath = simplifyPathData(piece.cutPath || piece.path)
+    const thickness = 0.012
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'"><path d="'+cutPath.replace(/"/g,'&quot;')+'" fill="#fff"/></svg>'
     const parsed = new SVGLoader().parse(svg)
-    const shapes = parsed.paths.flatMap(path => path.toShapes(true))
+    // A drafted outline can carry a second subpath (a notch or a marker). Read as
+    // a hole it punches a teardrop through the panel, so every subpath is kept as
+    // its own solid shape instead.
+    const shapes = parsed.paths.flatMap(path => path.toShapes(false))
     if (!shapes.length) return null
-    const raw = new ShapeGeometry(shapes, 24)
+    // Keep the closed extruded shell for the static preview; drape uses one sheet surface.
+    const raw = options.sheet === true ? new ShapeGeometry(shapes, 24) : new ExtrudeGeometry(shapes, { depth: thickness, bevelEnabled: false, curveSegments: 24, steps: 1 })
     raw.computeBoundingBox()
     const bounds = raw.boundingBox
     const minX=bounds.min.x,maxX=bounds.max.x,minY=bounds.min.y,maxY=bounds.max.y
     const spanX=Math.max(0.001,maxX-minX),spanY=Math.max(0.001,maxY-minY)
-    const dense = subdivideGeometry(raw, 2)
+    // Subdivide to an edge length, not to a fixed level. A drafted panel arrives
+    // at wildly different sizes, so level 3 gave the sleeve twice the node
+    // density of the skirt and cost the phone frames it did not need.
+    const measureArea = geometry => {
+      const index = geometry.index
+      const position = geometry.attributes.position
+      const count = index ? index.count : position.count
+      let total = 0
+      for (let i = 0; i < count; i += 3) {
+        const ia = index ? index.getX(i) : i
+        const ib = index ? index.getX(i + 1) : i + 1
+        const ic = index ? index.getX(i + 2) : i + 2
+        const ax = position.getX(ia), ay = position.getY(ia)
+        const bx = position.getX(ib), by = position.getY(ib)
+        const cx = position.getX(ic), cy = position.getY(ic)
+        total += Math.abs((bx - ax) * (cy - ay) - (cx - ax) * (by - ay)) / 2
+      }
+      return { area: total, triangles: count / 3 }
+    }
+    const base = measureArea(raw)
+    const targetEdge = 2.5 // pattern centimetres between nodes
+    const targetTriangleArea = targetEdge * targetEdge * 0.433
+    const averageTriangleArea = base.triangles > 0 ? base.area / base.triangles : targetTriangleArea
+    const wantedLevels = Math.log(Math.max(1, averageTriangleArea / targetTriangleArea)) / Math.log(4)
+    const levels = Math.max(2, Math.min(4, Math.round(wantedLevels)))
+    const dense = subdivideGeometry(raw, levels)
     raw.dispose()
     const positions=dense.attributes.position
-    const uvs=[]
+    const patternUvs=[],textureUvs=[]
     const projection=createProjection(piece,side,fitScale)
+    // A drafted front is a trapezoid: the waist row is narrower than the hem, so
+    // normalising across the piece's bounding box leaves the waist edge short of
+    // the side seam and the side opens in a wedge. Normalise across each row's
+    // own width instead, so the fold edge is always u = 0 and the side edge is
+    // always u = 1, at every height.
+    // A drafted front is a trapezoid: the waist row is narrower than the hem, so
+    // normalising across the piece's bounding box leaves the waist edge short of
+    // the side seam and the side opens in a wedge. Normalise across the panel's
+    // width at each height instead, read from the drafted outline itself: taking it
+    // from whichever vertices a row happened to receive made the fold edge start in
+    // the middle of the panel and tore the cloth open down the centre.
+    const usesRowWidth=piece.kind==='bodice'||piece.kind==='skirt'
+    const rowSamples=64
+    const rowLeft=new Float64Array(rowSamples)
+    const rowRight=new Float64Array(rowSamples)
+    if(usesRowWidth){
+      const outline=[]
+      for(const shape of shapes){
+        for(const point of shape.getPoints(32)) outline.push([point.x,point.y])
+      }
+      for(let sample=0;sample<rowSamples;sample+=1){
+        const y=minY+spanY*(sample+0.5)/rowSamples
+        let lo=Infinity,hi=-Infinity
+        for(let index=0;index<outline.length;index+=1){
+          const a=outline[index],b=outline[(index+1)%outline.length]
+          if((a[1]-y)*(b[1]-y)>0) continue
+          const dy=b[1]-a[1]
+          const x=Math.abs(dy)<1e-9?a[0]:a[0]+(b[0]-a[0])*((y-a[1])/dy)
+          if(x<lo)lo=x
+          if(x>hi)hi=x
+        }
+        rowLeft[sample]=Number.isFinite(lo)?lo:minX
+        rowRight[sample]=Number.isFinite(hi)?hi:maxX
+      }
+      // A curved edge (the waist curve, the dipped hem) can pinch a height down to
+      // almost nothing. Hold every height to a share of the widest one, widening
+      // towards the side seam only so the centre fold stays on the fold line.
+      let widest=0
+      for(let sample=0;sample<rowSamples;sample+=1) widest=Math.max(widest,rowRight[sample]-rowLeft[sample])
+      for(let sample=0;sample<rowSamples;sample+=1){
+        if(rowRight[sample]-rowLeft[sample]<widest*0.75) rowRight[sample]=rowLeft[sample]+widest*0.75
+      }
+    }
     for(let i=0;i<positions.count;i+=1){
       const sourceX=positions.getX(i),sourceY=positions.getY(i)
-      const nx=clamp((sourceX-minX)/spanX,0,1)
+      let nx=clamp((sourceX-minX)/spanX,0,1)
+      if(usesRowWidth){
+        const position=clamp(((maxY<=0?maxY-sourceY:sourceY-minY)/spanY)*rowSamples-0.5,0,rowSamples-1)
+        const low=Math.floor(position),high=Math.min(rowSamples-1,low+1),t=position-low
+        const lo=rowLeft[low]+(rowLeft[high]-rowLeft[low])*t
+        const hi=rowRight[low]+(rowRight[high]-rowRight[low])*t
+        if(hi-lo>0.0001)nx=clamp((sourceX-lo)/(hi-lo),0,1)
+      }
       const ny=clamp(maxY<=0?(maxY-sourceY)/spanY:(sourceY-minY)/spanY,0,1)
-      const point=projection(nx,ny)
+      const sourceZ=positions.getZ(i)
+      const point=projection(nx,ny,options.sheet === true ? 0 : sourceZ-thickness/2)
       positions.setXYZ(i,point[0],point[1],point[2])
-      uvs.push(nx,ny)
+      // Keep the two extruded faces distinct in the cloth solver's weld map.
+      patternUvs.push(nx,options.sheet === true ? ny : ny+(sourceZ/thickness)*0.002)
+      textureUvs.push(nx,ny)
     }
     positions.needsUpdate=true
-    dense.setAttribute('aPatternUv',new Float32BufferAttribute(uvs,2))
+    // A piece cut on the centre fold is one continuous surface, not two panels
+    // held together by physics. Mirror the sheet about the centre line here and
+    // negate its pattern U, so the solver's UV weld map joins the two halves at
+    // u = 0 into shared vertices. No fold seam, no gap.
+    const foldMirror=(piece.kind==='bodice'||piece.kind==='skirt')
+    if(foldMirror){
+      const source=Array.from(positions.array)
+      const mirrored=new Array(source.length)
+      const triCount=source.length/9
+      for(let tri=0;tri<triCount;tri+=1){
+        const base=tri*9
+        // Swap the second and third vertex so the mirrored triangle keeps its winding.
+        const order=[0,2,1]
+        for(let slot=0;slot<3;slot+=1){
+          const from=base+order[slot]*3
+          const to=base+slot*3
+          mirrored[to]=-source[from]
+          mirrored[to+1]=source[from+1]
+          mirrored[to+2]=source[from+2]
+        }
+      }
+      const merged=new Float32Array(source.length*2)
+      merged.set(source,0)
+      merged.set(mirrored,source.length)
+      const mergedPattern=patternUvs.slice()
+      const mergedTexture=textureUvs.slice()
+      for(let i=0;i<triCount;i+=1){
+        // UV arrays carry two floats per vertex, six per triangle; the position
+        // array carries nine. Mixing the strides here scrambles every mirrored
+        // UV, which welds the wrong vertices and makes the seam pairs meaningless.
+        const baseUv=i*6
+        const order=[0,2,1]
+        for(let slot=0;slot<3;slot+=1){
+          const from=baseUv+order[slot]*2
+          mergedPattern.push(-patternUvs[from],patternUvs[from+1])
+          mergedTexture.push(-textureUvs[from],textureUvs[from+1])
+        }
+      }
+      dense.setAttribute('position',new Float32BufferAttribute(merged,3))
+      dense.setAttribute('aPatternUv',new Float32BufferAttribute(mergedPattern,2))
+      dense.setAttribute('uv',new Float32BufferAttribute(mergedTexture,2))
+    } else {
+      dense.setAttribute('aPatternUv',new Float32BufferAttribute(patternUvs,2))
+      dense.setAttribute('uv',new Float32BufferAttribute(textureUvs,2))
+    }
     dense.computeVertexNormals()
+    if(options.sheet === true) smoothNormals(dense)
     dense.computeBoundingSphere()
     dense.userData.basePositions=new Float32Array(positions.array)
     dense.userData.face=piece.pieceId?.includes('back')?-1:1
@@ -170,12 +420,12 @@ function createPatternGeometry(piece, side, fitScale) {
   }
 }
 
-function createPathLine(pathData, piece, side, fitScale, inset = 1) {
+function createPathLine(pathData, piece, side, fitScale, inset = 1, referencePath = piece.path) {
   if (!pathData) return null
   try {
     const width=Math.max(1,Number(piece.width)||1),height=Math.max(1,Number(piece.height)||1)
     const svgForPath=d=>'<svg xmlns="http://www.w3.org/2000/svg" width="'+width+'" height="'+height+'" viewBox="0 0 '+width+' '+height+'"><path d="'+d.replace(/"/g,'&quot;')+'" fill="none" stroke="#000"/></svg>'
-    const reference= new SVGLoader().parse(svgForPath(piece.path))
+    const reference= new SVGLoader().parse(svgForPath(referencePath))
     const referencePoints=reference.paths.flatMap(path=>path.subPaths.flatMap(subPath=>subPath.getPoints(48)))
     const parsed=new SVGLoader().parse(svgForPath(pathData))
     const subPaths=parsed.paths.flatMap(path=>path.subPaths.map(subPath=>subPath.getPoints(48))).filter(points=>points.length>1)
@@ -222,62 +472,181 @@ function PatternLine({ geometry, color, dashed = false, width = 1 }) {
   </line>
 }
 
-function PatternPanel({ piece, side, color, roughness, fitScale, drape, showDarts, showStitches, showAllowance, fabricPreset, windStrength }) {
+function PatternPanel({ piece, side, color, roughness, fitScale, drape, showDarts, showStitches, showAllowance, fabricPreset, windStrength, onSolver }) {
   const meshRef=useRef(null)
+  const reportedSolverRef=useRef(null)
+  const fabricTexture=useMemo(()=>{
+    const texture=new DataTexture(createFabricTextureData(fabricPreset.id),64,64,RGBAFormat)
+    texture.wrapS=RepeatWrapping
+    texture.wrapT=RepeatWrapping
+    texture.repeat.set(fabricPreset.textureRepeat,fabricPreset.textureRepeat)
+    texture.colorSpace=SRGBColorSpace
+    texture.needsUpdate=true
+    return texture
+  },[fabricPreset.id,fabricPreset.textureRepeat])
   const seamRatio=clamp((Number(piece.measurements?.seam)||1.5)/Math.max(20,Math.min(piece.width,piece.height)),0.015,0.075)
-  const geometry=useMemo(()=>createPatternGeometry(piece,side,fitScale),[piece.path,piece.width,piece.height,piece.kind,piece.pieceId,fitScale,side])
-  const solver=useMemo(()=>createClothSolver(geometry,piece.kind,piece.measurements,fitScale,side),[geometry,piece.kind,piece.measurements,fitScale])
-  const cutLine=useMemo(()=>createPathLine(piece.path,piece,side,fitScale,1),[piece.path,piece.width,piece.height,piece.kind,piece.pieceId,fitScale,side])
+  // One clean sheet surface for both modes. The extruded shell used to shade
+  // dark faces over the skirt, which read as holes in the garment.
+  const shellGeometry=useMemo(()=>createPatternGeometry(piece,side,fitScale,{sheet:true}),[piece.path,piece.cutPath,piece.width,piece.height,piece.kind,piece.pieceId,fitScale,side])
+  const sheetGeometry=useMemo(()=>createPatternGeometry(piece,side,fitScale,{sheet:true}),[piece.path,piece.cutPath,piece.width,piece.height,piece.kind,piece.pieceId,fitScale,side])
+  const solver=useMemo(()=>createClothSolver(sheetGeometry,piece.kind,piece.measurements,fitScale,side),[sheetGeometry,piece.kind,piece.measurements,fitScale])
+  useEffect(()=>{if(solver&&reportedSolverRef.current!==solver){reportedSolverRef.current=solver;onSolver?.({pieceId:piece.pieceId||piece.id,kind:piece.kind,side,solver})}},[solver,onSolver,piece.pieceId,piece.id,piece.kind,side])
+  const geometry=drape?sheetGeometry:shellGeometry
+  const cutPath=piece.cutPath||piece.path
+  const cutLine=useMemo(()=>createPathLine(cutPath,piece,side,fitScale,1,cutPath),[cutPath,piece.width,piece.height,piece.kind,piece.pieceId,fitScale,side])
   const stitchLine=useMemo(()=>createPathLine(piece.path,piece,side,fitScale,1-seamRatio),[piece.path,piece.width,piece.height,piece.kind,piece.pieceId,piece.measurements?.seam,fitScale,side,seamRatio])
   const allowanceLine=useMemo(()=>createPathLine(piece.path,piece,side,fitScale,1+seamRatio),[piece.path,piece.width,piece.height,piece.kind,piece.pieceId,piece.measurements?.seam,fitScale,side,seamRatio])
   const dartLines=useMemo(()=>showDarts?(piece.darts||[]).map(dart=>createPathLine(dart.d,piece,side,fitScale,1)):[],[piece.darts,piece.kind,piece.width,piece.height,piece.pieceId,fitScale,side,showDarts])
-  useEffect(()=>()=>{solver?.dispose();geometry?.dispose();cutLine?.dispose();stitchLine?.dispose();allowanceLine?.dispose();dartLines.forEach(line=>line?.dispose())},[solver,geometry,cutLine,stitchLine,allowanceLine,dartLines])
+  useEffect(()=>()=>fabricTexture.dispose(),[fabricTexture])
+  useEffect(()=>()=>{solver?.dispose();shellGeometry?.dispose();sheetGeometry?.dispose();cutLine?.dispose();stitchLine?.dispose();allowanceLine?.dispose();dartLines.forEach(line=>line?.dispose())},[solver,shellGeometry,sheetGeometry,cutLine,stitchLine,allowanceLine,dartLines])
   useEffect(()=>{if(!drape)solver?.reset()},[drape,solver])
   useFrame(({clock},delta)=>{
     if(!meshRef.current||!solver||!drape)return
-    solver.step(delta,clock.elapsedTime,{gravity:fabricPreset.gravity,damping:fabricPreset.damping,stiffness:fabricPreset.stiffness,wind:windStrength})
+    solver.step(delta,clock.elapsedTime,{gravity:fabricPreset.gravity,damping:fabricPreset.damping,stiffness:fabricPreset.stiffness,wind:windStrength*fabricPreset.windResponse})
   })
   if(!geometry)return null
   return <group>
     <mesh ref={meshRef} geometry={geometry} castShadow receiveShadow renderOrder={4}>
-      <meshStandardMaterial color={color} roughness={roughness} metalness={0.01} side={DoubleSide} />
+      <meshPhysicalMaterial color={color} map={fabricTexture} roughness={clamp(fabricPreset.roughness+(roughness-0.78)*0.35,0.12,1)} metalness={0.01} sheen={fabricPreset.sheen} sheenRoughness={fabricPreset.sheenRoughness} sheenColor={fabricPreset.sheenColor} side={DoubleSide} />
     </mesh>
-    {showAllowance&&<PatternLine geometry={allowanceLine} color="#6d9276" dashed />}
-    <PatternLine geometry={cutLine} color="#273b32" width={1.5} />
-    {showStitches&&<PatternLine geometry={stitchLine} color="#f3c88b" dashed />}
-    {showDarts&&dartLines.map((line,index)=><PatternLine key={index} geometry={line} color="#c27655" dashed />)}
+    {!drape&&showAllowance&&<PatternLine geometry={allowanceLine} color="#9fb3a6" dashed />}
+    
+    {!drape&&showStitches&&<PatternLine geometry={stitchLine} color="#d8cbb4" dashed />}
+    {!drape&&showDarts&&dartLines.map((line,index)=><PatternLine key={index} geometry={line} color="#c9b6a4" dashed />)}
   </group>
 }
 
-function PatternGarment({ pieces, color, roughness, fitScale, drape, showDarts, showStitches, showAllowance, fabricPreset, windStrength }) {
-  if(!pieces?.length)return null
-  return <group>{pieces.map(piece=>{
-    const id=piece.pieceId||piece.id||''
-    const sides=piece.kind==='sleeve'||piece.kind==='trouser'||piece.kind==='bodice'||piece.kind==='skirt'?[-1,1]:[1]
-    return sides.map(side=><PatternPanel key={id+'-'+side} piece={piece} side={side} color={color} roughness={roughness} fitScale={fitScale} drape={drape} showDarts={showDarts} showStitches={showStitches} showAllowance={showAllowance} fabricPreset={fabricPreset} windStrength={windStrength}/>)
-  })}</group>
+function SeamStitcher({ registry, seams, panelVersion }) {
+  const registeredFor=useRef(null)
+  useEffect(()=>{
+    if(!panelVersion)return
+    const key=`${panelVersion}:${seams.length}`
+    if(registeredFor.current===key)return
+    // Every rebuild of the solvers throws the old node references away, so the
+    // seams are cleared and re-registered against the live solvers each time.
+    for(const panel of registry.current){panel.solver?.clearSeams?.()}
+    const stats=[]
+    const pairs=buildSeamPairs(registry.current,seams,stats)
+    for(const pair of pairs){
+      const pa=pair.a.solver?.getNodePosition?.(pair.a.index)
+      const pb=pair.b.solver?.getNodePosition?.(pair.b.index)
+      pair.rest=pa&&pb?Math.hypot(pa[0]-pb[0],pa[1]-pb[1],pa[2]-pb[2]):-1
+    }
+    registerSeams(pairs)
+    registeredFor.current=key
+    if(typeof window!=='undefined'){window.__seamPairs=pairs.length;window.__seamPanels=registry.current.length;window.__seamPairList=pairs;window.__seamSolvers=registry.current.map(panel=>({piece:panel.pieceId,side:panel.side,seams:panel.solver?.seamCount??-1,nodes:panel.solver?.getNodeCount?.()??-1}))}
+  },[seams,panelVersion])
+  return null
 }
 
-function CameraAim(){const {camera}=useThree();useEffect(()=>{camera.position.set(4.2,3.1,7);camera.lookAt(0,1.2,0);camera.updateProjectionMatrix()},[camera]);return null}
+function PatternGarment({ pieces, assembly, color, roughness, fitScale, drape, showDarts, showStitches, showAllowance, fabricPreset, windStrength }) {
+  const registry=useRef([])
+  const [panelVersion,setPanelVersion]=useState(0)
+  const groupIds=assembly?.groups?.map(group=>group.id)||[]
+  const garmentKind=groupIds.includes('trousers')?'trousers':groupIds.includes('skirt')?'skirt':groupIds.includes('dress')?'dress':groupIds.includes('upper')?'top':'dress'
+  const seams=useMemo(()=>getGarmentSeams(pieces,garmentKind),[pieces,garmentKind])
+  if(!pieces?.length)return null
+  // One live solver per drawn panel. A rebuilt panel replaces its own entry so
+  // the seam pairs never point at a solver that has already been disposed.
+  const onSolver=entry=>{
+    const key=`${entry.pieceId}:${entry.side}`
+    const existing=registry.current.find(p=>p.key===key)
+    if(existing&&existing.solver===entry.solver)return
+    registry.current=existing
+      ? registry.current.map(p=>(p.key===key?{...entry,key}:p))
+      : [...registry.current,{...entry,key}]
+    setPanelVersion(value=>value+1)
+  }
+  const groups=assembly?.groups?.length
+    ? assembly.groups.map(group=>({id:group.id,pieces:group.pieceIds.map(id=>pieces.find(piece=>(piece.pieceId||piece.id)===id)).filter(Boolean)}))
+    : [{id:'legacy-panels',pieces}]
+  const renderPiece=piece=>{
+    const id=piece.pieceId||piece.id||''
+    // Bodice and skirt pieces carry their own mirrored half, so they are drawn
+    // once. A sleeve and a trouser leg are two separate tubes, one per side.
+    const sides=(piece.kind==='bodice'||piece.kind==='skirt')?[1]:[-1,1]
+    return sides.map(side=><PatternPanel key={id+'-'+side} piece={piece} side={side} color={color} roughness={roughness} fitScale={fitScale} drape={drape} showDarts={showDarts} showStitches={showStitches} showAllowance={showAllowance} fabricPreset={fabricPreset} windStrength={windStrength} onSolver={onSolver}/>)
+  }
+  return <group>{groups.map(group=><group key={group.id}>{group.pieces.map(renderPiece)}</group>)}
+    {assembly?.ungroupedPieceIds?.length>0&&<group>{assembly.ungroupedPieceIds.map(id=>pieces.find(piece=>(piece.pieceId||piece.id)===id)).filter(Boolean).map(renderPiece)}</group>}
+    <SeamStitcher registry={registry} seams={seams} panelVersion={panelVersion}/>
+  </group>
+}
 
-function Scene({garment,color,roughness,showBody,patternPieces,showPatternPieces,fitScale,drape,showDarts,showStitches,showAllowance,fabricPreset,windStrength}){
+function createAssemblyGuideGeometry(joins=[],measurements={},fitScale=1){
+  if(!joins.length)return null
+  const vertices=[]
+  const addLine=points=>{for(let i=1;i<points.length;i++)vertices.push(...points[i-1],...points[i])}
+  const addRing=(radius,y,depth=0,segments=48)=>{const points=Array.from({length:segments+1},(_,i)=>{const a=i/segments*Math.PI*2;return [Math.cos(a)*radius,y,Math.sin(a)*radius+depth]});addLine(points)}
+  const bust=clamp((Number(measurements.bust)||92)/(2*Math.PI*100),.105,.19)*fitScale
+  const waist=clamp((Number(measurements.waist)||74)/(2*Math.PI*100),.085,.16)*fitScale
+  const hip=clamp((Number(measurements.hip)||98)/(2*Math.PI*100),.11,.2)*fitScale
+  const bustTop=SHOULDER_Y-0.06, waistY=WAIST_Y, hipY=HIP_Y
+  if(joins.includes('bodice-side-seams')){
+    for(const side of [-1,1])addLine(Array.from({length:18},(_,i)=>{const t=i/17,r=lerp(bust*1.24,waist*1.24,t);return [side*r,bustTop-t*(bustTop-waistY),0.02]}))
+  }
+  if(joins.includes('sleeve-armholes')){
+    for(const side of [-1,1])addLine(Array.from({length:49},(_,i)=>{const a=i/48*Math.PI*2;const r=0.075*fitScale;return [side*(ARM_X*fitScale+0.02+Math.cos(a)*0.02),SHOULDER_Y-0.06+Math.sin(a)*r,0.02+Math.cos(a)*0.02]}))
+  }
+  if(joins.includes('bodice-skirt-waist'))addRing(waist*1.26,waistY+0.005,0.014)
+  if(joins.includes('skirt-side-seams')){
+    for(const side of [-1,1])addLine(Array.from({length:24},(_,i)=>{const t=i/23;return [side*lerp(waist*1.24,hip*1.3,t),waistY-t*(waistY-hipY-0.35),0.02]}))
+  }
+  if(joins.includes('trouser-side-seams')){
+    for(const side of [-1,1])addLine([[side*.19,waistY,.14],[side*.18,.7,.14],[side*.17,.4,.14],[side*.15,.06,.14]])
+  }
+  if(joins.includes('trouser-inseams')){
+    for(const side of [-1,1])addLine([[side*.02,.82,.12],[side*.05,.55,.12],[side*.08,.28,.12],[side*.11,.06,.12]])
+  }
+  if(!vertices.length)return null
+  const geometry=new BufferGeometry()
+  geometry.setAttribute('position',new Float32BufferAttribute(vertices,3))
+  geometry.computeBoundingSphere()
+  return geometry
+}
+
+function AssemblySeamGuides({joins,measurements,fitScale}){
+  const geometry=useMemo(()=>createAssemblyGuideGeometry(joins,measurements,fitScale),[joins,measurements,fitScale])
+  useEffect(()=>()=>geometry?.dispose(),[geometry])
+  if(!geometry)return null
+  return <lineSegments geometry={geometry} renderOrder={8}><lineBasicMaterial color="#c9b9a6" transparent opacity={0.4} depthWrite={false}/></lineSegments>
+}
+
+function CameraAim({zoom=1}){const {camera}=useThree();useEffect(()=>{camera.position.set(2.6/zoom,1.7/zoom,3.4/zoom);camera.lookAt(0,0.95,0);camera.updateProjectionMatrix()},[camera,zoom]);return null}
+
+function Scene({garment,color,roughness,showBody,patternPieces,assembly,showPatternPieces,showAssembly,fitScale,drape,showDarts,showStitches,showAllowance,fabricPreset,windStrength,rotation,zoom}){
   const usePattern=showPatternPieces&&patternPieces.length>0
   const measurements=patternPieces[0]?.measurements
-  return <Canvas shadows dpr={[1,1.5]} camera={{position:[4.2,3.1,7],fov:38,near:0.1,far:100}} gl={{antialias:true,alpha:false}} onCreated={({gl})=>gl.setClearColor('#f3f0e9',1)}>
-    <color attach="background" args={['#f3f0e9']}/><CameraAim/>
+  const joins=showAssembly&&usePattern?assembly.groups.flatMap(group=>group.joins):[]
+  return <Canvas shadows dpr={[1,1.5]} camera={{position:[2.6,1.7,3.4],fov:38,near:0.1,far:100}} gl={{antialias:true,alpha:false}} onCreated={({gl})=>gl.setClearColor('#f3f0e9',1)}>
+    <color attach="background" args={['#f3f0e9']}/><CameraAim zoom={zoom}/>
     <ambientLight intensity={1.15}/><hemisphereLight args={['#ffffff','#b9aa98',1.1]}/>
     <directionalLight position={[4,7,6]} intensity={2.4} castShadow shadow-mapSize={[1024,1024]}/><directionalLight position={[-4,3,-3]} intensity={0.8}/>
-    <Mannequin garment={garment} color={color} roughness={roughness} showBody={showBody} showBaseGarment={!usePattern} measurements={measurements}/>
-    {usePattern&&<PatternGarment pieces={patternPieces} color={color} roughness={roughness} fitScale={fitScale} drape={drape} showDarts={showDarts} showStitches={showStitches} showAllowance={showAllowance} fabricPreset={fabricPreset} windStrength={windStrength}/>}
-    <mesh rotation={[-Math.PI/2,0,0]} position={[0,-0.535,0]} receiveShadow><planeGeometry args={[20,20]}/><meshStandardMaterial color="#e8e2d8" roughness={0.95}/></mesh>
-    <ContactShadows position={[0,-0.52,0]} opacity={0.28} scale={5} blur={2.5} far={2}/>
-    <OrbitControls makeDefault enablePan={false} minDistance={3.2} maxDistance={9} minPolarAngle={0.35} maxPolarAngle={Math.PI/1.8} target={[0,1.2,0]}/>
+    <group rotation={[0,rotation,0]}>
+      <Suspense fallback={null}><Mannequin showBody={showBody} /></Suspense>
+      <group position={[0,0,0]}>
+        {usePattern&&<PatternGarment pieces={patternPieces} assembly={assembly} color={color} roughness={roughness} fitScale={fitScale} drape={drape} showDarts={showDarts} showStitches={showStitches} showAllowance={showAllowance} fabricPreset={fabricPreset} windStrength={windStrength}/>}
+        {usePattern&&joins.length>0&&<AssemblySeamGuides joins={joins} measurements={measurements||{}} fitScale={fitScale}/>}
+      </group>
+    </group>
+    <mesh rotation={[-Math.PI/2,0,0]} position={[0,-0.002,0]} receiveShadow><planeGeometry args={[20,20]}/><meshStandardMaterial color="#e8e2d8" roughness={0.95}/></mesh>
+    <ContactShadows position={[0,0.001,0]} opacity={0.32} scale={3.4} blur={2.4} far={2}/>
+    <OrbitControls makeDefault enablePan={false} minDistance={1.6} maxDistance={7} minPolarAngle={0.35} maxPolarAngle={Math.PI/1.8} target={[0,0.95,0]}/>
   </Canvas>
 }
 
 export default function Fashion3DStudio({layers=[],designName='',showroomGarment=null,showroomColor=null}){
   const bodyLayer=layers.find(layer=>layer.category==='bodies'||['tee','shirt','jacket','dress','hoodie','trousers','skirt','coat'].includes(layer.catalogId))
-  const initialType=bodyLayer?.catalogId==='trousers'?'trousers':bodyLayer?.catalogId==='skirt'?'skirt':bodyLayer?.catalogId==='dress'?'dress':bodyLayer?.catalogId==='jacket'||bodyLayer?.catalogId==='coat'?'jacket':'top'
+  const patternPieces=useMemo(()=>getFashionPatternPieces(layers).map(piece=>({...piece,id:piece.pieceId,name:piece.pieceName})),[layers])
+  const hasTrouserPieces=patternPieces.some(piece=>piece.kind==='trouser'||piece.kind==='trousers')
+  const hasSkirtPieces=patternPieces.some(piece=>piece.kind==='skirt')
+  const hasBodicePieces=patternPieces.some(piece=>piece.kind==='bodice')
+  const inferredType=hasTrouserPieces&&!hasSkirtPieces?'trousers':hasSkirtPieces&&hasBodicePieces?'dress':hasSkirtPieces?'skirt':'top'
+  const bodyLayerType=bodyLayer?(bodyLayer.catalogId==='trousers'?'trousers':bodyLayer.catalogId==='skirt'?'skirt':bodyLayer.catalogId==='dress'?'dress':bodyLayer.catalogId==='jacket'||bodyLayer.catalogId==='coat'?'jacket':'top'):inferredType
+  // Pattern pieces sent from the pattern lab win over any body layer in the
+  // workspace: opening the room on a type that has no pieces shows an empty
+  // mannequin and looks broken.
+  const initialType=patternPieces.length?inferredType:bodyLayerType
   const [garment,setGarment]=useState(initialType)
   const [color,setColor]=useState('#a6b88a')
   const [roughness,setRoughness]=useState(0.78)
@@ -291,28 +660,41 @@ export default function Fashion3DStudio({layers=[],designName='',showroomGarment
   const [showDarts,setShowDarts]=useState(true)
   const [showStitches,setShowStitches]=useState(true)
   const [showAllowance,setShowAllowance]=useState(false)
+  const [showAssembly,setShowAssembly]=useState(true)
+  const [rotationDegrees,setRotationDegrees]=useState(0)
+  const [cameraZoom,setCameraZoom]=useState(1)
   useEffect(()=>{if(showroomGarment)setGarment(showroomGarment)},[showroomGarment])
+  useEffect(()=>{
+    if(!patternPieces.length)return
+    const allowed=garment==='dress'?['bodice','skirt','sleeve']:garment==='top'||garment==='jacket'?['bodice','sleeve']:garment==='skirt'?['skirt']:['trouser','trousers']
+    if(patternPieces.some(piece=>allowed.includes(piece.kind)))return
+    setGarment(inferredType)
+  },[patternPieces,garment,inferredType])
   useEffect(()=>{if(showroomColor)setColor(showroomColor)},[showroomColor])
-  const patternPieces=useMemo(()=>getFashionPatternPieces(layers).map(piece=>({...piece,id:piece.pieceId,name:piece.pieceName})),[layers])
   const activePatternPieces=useMemo(()=>{
     const allowed=garment==='dress'?['bodice','skirt','sleeve']:garment==='top'||garment==='jacket'?['bodice','sleeve']:garment==='skirt'?['skirt']:['trouser','trousers']
     return patternPieces.filter(piece=>allowed.includes(piece.kind))
   },[patternPieces,garment])
+  const assembly=useMemo(()=>buildGarmentAssembly(activePatternPieces,garment),[activePatternPieces,garment])
+  const assemblySummary=getAssemblySummary(assembly)
   const selectedSize=patternPieces[0]?.size
   return <section className="fashion-3d-studio" dir="rtl">
     <div className="fashion-3d-heading"><div><span>VESTRA · 3D FITTING ROOM</span><h3>غرفة القياس ثلاثية الأبعاد</h3><p>{designName?'معاينة ثلاثية الأبعاد لتصميم: '+designName:'عاين قطع الباترون والخامات على المانيكان.'}</p></div><span className="fashion-3d-live">3D PREVIEW</span></div>
     <div className="fashion-3d-layout">
       <div className="fashion-3d-viewer">
-        <Scene garment={garment} color={color} roughness={roughness} showBody={showBody} patternPieces={activePatternPieces} showPatternPieces={showPatternPieces} fitScale={fitScale} drape={drape} showDarts={showDarts} showStitches={showStitches} showAllowance={showAllowance} fabricPreset={fabricPreset} windStrength={windStrength}/>
+        <Scene garment={garment} color={color} roughness={roughness} showBody={showBody} patternPieces={activePatternPieces} assembly={assembly} showPatternPieces={showPatternPieces} showAssembly={showAssembly} fitScale={fitScale} drape={drape} showDarts={showDarts} showStitches={showStitches} showAllowance={showAllowance} fabricPreset={fabricPreset} windStrength={windStrength} rotation={rotationDegrees*Math.PI/180} zoom={cameraZoom}/>
         <div className="fashion-3d-hint">اسحب للتدوير · استخدم إصبعين أو عجلة الفأرة للتقريب</div>
+        {patternPieces.length===0&&<div className="fashion-3d-empty-view"><strong>غرفة القياس فاضية</strong><span>مفيش قطع باترون مبعوتة. ارجع لمعمل الباترونات، اختار قطعة، وابعتها على لوحة التصميم عشان تظهر هنا على المانيكان.</span></div>}
         {activePatternPieces.length>0&&showPatternPieces&&<div className="fashion-3d-pattern-badge">مقاس {selectedSize} · {activePatternPieces.length} قطع مناسبة</div>}
-        {drape&&<div className="fashion-3d-drape-badge">محاكاة فيزيائية نشطة · {fabricPreset.label}</div>}
+        {activePatternPieces.length>0&&showPatternPieces&&showAssembly&&<div className="fashion-3d-assembly-badge">{assembly.joinedEdgeCount} وصلات تجميع</div>}
+        {drape&&<div className="fashion-3d-drape-badge">سقوط مبسط · {fabricPreset.label}</div>}
       </div>
       <aside className="fashion-3d-controls">
-        {patternPieces.length>0&&<div className="fashion-3d-pattern-control"><strong>قطع الباترون المرسلة</strong><span>{activePatternPieces.length?activePatternPieces.map(piece=>piece.name).join(' · '):'لا توجد قطع متوافقة مع نوع القطعة المختار'}</span><label className="fashion-3d-toggle"><input type="checkbox" checked={showPatternPieces} onChange={event=>setShowPatternPieces(event.target.checked)}/> عرض الباترون على المانيكان</label></div>}
-        <div><strong>نوع القطعة التجريبية</strong><div className="fashion-3d-options">{garmentOptions.map(option=><button key={option.id} type="button" className={garment===option.id?'active':''} onClick={()=>setGarment(option.id)}>{option.label}</button>)}</div></div>
+        {patternPieces.length>0&&<div className="fashion-3d-pattern-control"><strong>قطع الباترون المرسلة</strong><span>{activePatternPieces.length?activePatternPieces.map(piece=>piece.name).join(' · '):'لا توجد قطع متوافقة مع نوع القطعة المختار'}</span>{patternPieces.length>activePatternPieces.length&&<small>{patternPieces.length-activePatternPieces.length} قطعة مش داخلة في النوع المختار — غيّر نوع القطعة لعرضها</small>}<label className="fashion-3d-toggle"><input type="checkbox" checked={showPatternPieces} onChange={event=>setShowPatternPieces(event.target.checked)}/> عرض الباترون على المانيكان</label><label className="fashion-3d-toggle"><input type="checkbox" checked={showAssembly} onChange={event=>setShowAssembly(event.target.checked)}/> تجميع القطع وإظهار خطوط الالتقاء</label><small className="fashion-3d-assembly-summary">{assemblySummary}</small></div>}
+        <div><strong>نوع القطعة التجريبية</strong><div className="fashion-3d-options">{garmentOptions.map(option=>{const kindsOf={dress:['bodice','skirt','sleeve'],top:['bodice','sleeve'],jacket:['bodice','sleeve'],skirt:['skirt'],trousers:['trouser','trousers']}[option.id]||[];const count=patternPieces.filter(piece=>kindsOf.includes(piece.kind)).length;const missing=patternPieces.length>0&&count===0;return <button key={option.id} type="button" className={garment===option.id?'active':''} disabled={missing} title={missing?'مفيش قطع من النوع ده اتبعتت من معمل الباترونات':'اعرض النوع ده على المانيكان'} onClick={()=>setGarment(option.id)}>{option.label}{missing?' — مفيش قطع':''}</button>})}</div>{patternPieces.length>0&&activePatternPieces.length===0&&<small className="fashion-3d-empty">النوع المختار مالوش قطع باترون مطابقة. اختار نوع تاني، أو ابعت القطع من معمل الباترونات.</small>}</div>
         <label className="fashion-3d-color">لون القماش <input type="color" value={color} onChange={event=>setColor(event.target.value)}/></label>
         <label className="fashion-3d-range">ملمس القماش <span>{roughness<0.35?'ناعم ولامع':roughness>0.78?'مطفي وخشن':'متوازن'}</span><input type="range" min="0.12" max="1" step="0.04" value={roughness} onChange={event=>setRoughness(Number(event.target.value))}/></label>
+        <div className="fashion-3d-view-controls"><strong>التحكم في العرض</strong><label className="fashion-3d-range">تدوير الملابس <span>{rotationDegrees}°</span><input type="range" min="0" max="360" step="5" value={rotationDegrees} onChange={event=>setRotationDegrees(Number(event.target.value))}/></label><label className="fashion-3d-range">تكبير العرض <span>{Math.round(cameraZoom*100)}%</span><input type="range" min="0.75" max="1.3" step="0.05" value={cameraZoom} onChange={event=>setCameraZoom(Number(event.target.value))}/></label></div>
         {patternPieces.length>0&&<>
           <div className="fashion-3d-detail-controls"><strong>تفاصيل الباترون</strong>
             <label className="fashion-3d-toggle"><input type="checkbox" checked={showDarts} onChange={event=>setShowDarts(event.target.checked)}/> إظهار البنسات</label>
@@ -320,7 +702,7 @@ export default function Fashion3DStudio({layers=[],designName='',showroomGarment
             <label className="fashion-3d-toggle"><input type="checkbox" checked={showAllowance} onChange={event=>setShowAllowance(event.target.checked)}/> بدل الخياطة</label>
           </div>
           <label className="fashion-3d-range">معايرة المقاس <span>{Math.round(fitScale*100)}%</span><input type="range" min="0.88" max="1.12" step="0.01" value={fitScale} onChange={event=>setFitScale(Number(event.target.value))}/></label>
-          <div className="fashion-3d-drape-control"><strong>محاكاة القماش الفيزيائية</strong><label className="fashion-3d-toggle"><input type="checkbox" checked={drape} onChange={event=>setDrape(event.target.checked)}/> تشغيل المحاكاة</label><div className="fashion-3d-fabric-presets"><span>نوع النسيج</span><div>{fabricPresets.map(preset=><button key={preset.id} type="button" className={fabricType===preset.id?'active':''} onClick={()=>setFabricType(preset.id)}>{preset.label}</button>)}</div></div><label className="fashion-3d-range">قوة الهواء <span>{Math.round(windStrength*100)}%</span><input type="range" min="0" max="0.65" step="0.01" value={windStrength} onChange={event=>setWindStrength(Number(event.target.value))}/></label><small>تحسب النسخة الأولى الجاذبية ومقاومة التمدد والانحناء والتصادم التقريبي مع جسم المانيكان. الخياطة بين القطع المتجاورة ومحاكاة النسيج الصناعية الدقيقة مراحل لاحقة.</small></div>
+          <div className="fashion-3d-drape-control"><strong>محاكاة القماش والنسيج</strong><label className="fashion-3d-toggle"><input type="checkbox" checked={drape} onChange={event=>setDrape(event.target.checked)}/> تشغيل المحاكاة</label><div className="fashion-3d-fabric-presets"><span>نوع النسيج</span><div>{fabricPresets.map(preset=><button key={preset.id} type="button" className={fabricType===preset.id?'active':''} onClick={()=>setFabricType(preset.id)}>{preset.label}</button>)}</div></div><label className="fashion-3d-range">قوة الهواء <span>{Math.round(windStrength*100)}%</span><input type="range" min="0" max="0.65" step="0.01" value={windStrength} onChange={event=>setWindStrength(Number(event.target.value))}/></label><small>تغيّر الخامة شكل النسيج ودرجة اللمعان والوزن ومقاومة الانثناء والهواء. هذا سقوط مبسط لأغراض تعليمية مرتبط بقطع الباترون الحالية، وليس محاكاة نسيج فيزيائية أو اعتمادًا صناعيًا دقيقًا.</small></div>
         </>}
         <label className="fashion-3d-toggle"><input type="checkbox" checked={showBody} onChange={event=>setShowBody(event.target.checked)}/> إظهار جسم المانيكان</label>
         <p className="fashion-3d-note">{patternPieces.length>0?'تُستخدم قياسات الصدر والوسط والأرداف لتقريب سطح المانيكان، مع إمكانية معايرة الحجم يدويًا. راجع تطابق الحواف والبنسات قبل اعتماد الباترون؛ المعاينة ليست قياسًا صناعيًا معتمدًا.':'أرسل قطعًا من معمل الباترونات إلى لوحة التصميم لتظهر هنا على المانيكان.'}</p>

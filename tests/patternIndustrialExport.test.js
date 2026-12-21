@@ -48,7 +48,7 @@ test('PDF stroke widths remain physical point values at 1:1 scale', () => {
 })
 
 test('A4 tiling uses a compact safe margin and avoids an unnecessary fifth row for a 107 cm piece', () => {
-  assert.equal(PDF_PAGE_MARGIN_CM, 0.8)
+  assert.equal(PDF_PAGE_MARGIN_CM, 1)
   const layout = getPatternPdfTileLayout(18, 107, { overlapCm: 1 })
   assert.equal(layout.columns, 1)
   assert.equal(layout.rows, 4)

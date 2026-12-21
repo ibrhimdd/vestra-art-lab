@@ -170,3 +170,55 @@
 
 
 .vestra-marker-mode{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}.vestra-marker-mode button{border:1px solid rgba(112,145,132,.45);background:rgba(255,255,255,.04);color:inherit;border-radius:10px;padding:8px 11px;font:inherit;font-size:.82rem;cursor:pointer}.vestra-marker-mode button.active{background:rgba(71,118,107,.18);border-color:#47766b;color:inherit}.vestra-marker-comparison{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}.vestra-marker-comparison article{display:grid;gap:6px;padding:10px;border:1px solid rgba(112,145,132,.28);border-radius:10px;background:rgba(255,255,255,.025);font-size:.8rem}.vestra-marker-comparison article.selected{border-color:#47766b;background:rgba(71,118,107,.1)}.vestra-marker-comparison article>span{display:flex;justify-content:space-between;gap:8px}@media(max-width:620px){.vestra-marker-comparison{grid-template-columns:1fr}}
+
+/* Measurement help: a "?" beside every field, opening the tape-line diagram. */
+.vestra-measure-help{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;margin-inline-start:4px;border-radius:50%;border:1px solid #b9c9c1;background:#fff;color:#3d6b5f;font-size:10px;font-weight:700;line-height:1;cursor:pointer;padding:0}
+.vestra-measure-help:hover,.vestra-measure-help[aria-expanded="true"]{border-color:#2f7a68;color:#14564f;background:#eef5f1}
+.vestra-measure-help-overlay{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:16px;background:rgba(12,24,19,.42)}
+.vestra-measure-help-card{width:100%;max-width:430px;background:#fff;border-radius:14px;box-shadow:0 18px 40px rgba(12,24,19,.24);padding:14px;text-align:right;direction:rtl}
+.vestra-measure-help-card header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+.vestra-measure-help-card header strong{font-size:14px;color:#14564f}
+.vestra-measure-help-card header button{border:0;background:transparent;font-size:20px;line-height:1;color:#7d8c85;cursor:pointer;padding:0 4px}
+.vestra-measure-help-body{display:grid;grid-template-columns:104px 1fr;gap:12px;align-items:start}
+.vestra-measure-diagram{width:104px;height:auto;background:#f7faf8;border-radius:10px;padding:6px;box-sizing:border-box}
+.vestra-measure-help-body p{margin:0 0 6px;font-size:12px;line-height:1.7;color:#2c3a34}
+.vestra-measure-help-tip{color:#6b7a72!important;font-size:11.5px!important}
+.vestra-measure-help-range{color:#14564f!important;font-weight:600}
+.vestra-measure-label{display:inline-flex;align-items:center;gap:4px;min-width:0}
+.vestra-measure-help-card{background:#0f1a14;border:1px solid rgba(112,145,132,.35);color:#e8efe7}
+.vestra-measure-help-card header strong{color:#bfe08a}
+.vestra-measure-help-card header button{color:#9fb3a6}
+.vestra-measure-help-body p{color:#dbe5da}
+.vestra-measure-help-tip{color:#9fb3a6!important}
+.vestra-measure-help-range{color:#bfe08a!important}
+.vestra-measure-help{background:#111a13;border-color:#40513f;color:#b7c3b0}
+.vestra-measure-help:hover,.vestra-measure-help[aria-expanded="true"]{border-color:#a7c66b;color:#e8f2d8;background:#1b2a1f}
+.vestra-fabric-widths{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0}
+.vestra-fabric-widths>span{font-size:11px;color:#8fa080}
+.vestra-fabric-widths button{border:1px solid #40513f;background:#111a13;color:#cfdcc8;border-radius:8px;padding:5px 10px;font:inherit;font-size:12px;cursor:pointer}
+.vestra-fabric-widths button:hover{border-color:#7d9b62}
+.vestra-fabric-widths button.active{border-color:#a7c66b;background:#1b2a1f;color:#eaf4d9;font-weight:700}
+.vestra-fabric-shrinkage{margin:8px 0;padding:7px 9px;border-radius:8px;border:1px solid rgba(210,140,60,.45);background:rgba(210,140,60,.12);color:#f0cfa0;font-size:11.5px}
+.vestra-marker-result>.vestra-marker-visual{display:grid;grid-template-columns:1fr;gap:10px;align-items:start;margin:10px 0}.vestra-marker-result>.vestra-marker-visual>svg{width:100%;max-height:300px;justify-self:center}
+.vestra-marker-figures{display:grid;gap:7px;padding:10px;border:1px solid rgba(112,145,132,.35);border-radius:10px;background:rgba(255,255,255,.03)}
+.vestra-marker-figures>strong{font-size:12px;color:#bfe08a}
+.vestra-marker-figures>div{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:8px;font-size:11.5px;color:#b7c3b0}.vestra-marker-figures>div>span{white-space:nowrap}
+.vestra-marker-figures>div>b{color:#f4f7ef;font-weight:700;white-space:nowrap}
+@media(max-width:620px){.vestra-marker-visual{grid-template-columns:1fr}}
+.vestra-pattern-conformance-badge{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:999px;font-size:10.5px;font-weight:800;white-space:nowrap}
+.vestra-pattern-conformance-badge.ok{border:1px solid #6f9a4f;background:#22331d;color:#d6efbc}
+.vestra-pattern-conformance-badge.warn{border:1px solid #b08040;background:#332a1c;color:#f2d9ab}
+.vestra-pattern-conformance{display:grid;gap:9px;margin:0 0 12px;padding:11px 12px;border:1px solid #3c4c3b;border-radius:11px;background:#18211a}
+.vestra-pattern-conformance.ok{border-color:#6f9a4f}
+.vestra-pattern-conformance.warn{border-color:#b08040}
+.vestra-pattern-conformance>strong{color:#e8f1de;font-size:12px}
+.vestra-pattern-conformance ul{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.vestra-pattern-conformance li{display:grid;grid-template-columns:auto 1fr;gap:8px;align-items:start;font-size:11px;line-height:1.6}
+.vestra-pattern-conformance li>span{font-weight:900}
+.vestra-pattern-conformance li.pass>span{color:#a7c66b}
+.vestra-pattern-conformance li.fail>span{color:#e2a05c}
+.vestra-pattern-conformance li b{display:block;color:#dbe6d2;font-weight:700}
+.vestra-pattern-conformance li small{color:#9fb096}
+.vestra-measurement-error{display:block;margin-top:2px;color:#ffb3a7;font-size:9px;line-height:1.5}
+.vestra-piece-engineering-row label.has-error{color:#ffd1c8}
+.vestra-piece-engineering-row label.has-error input{border:1px solid #e35d52!important;box-shadow:0 0 0 1px #e35d5240;background:#241715!important;color:#fff!important}
