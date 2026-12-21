@@ -199,3 +199,9 @@
 .vestra-fabric-widths button:hover{border-color:#7d9b62}
 .vestra-fabric-widths button.active{border-color:#a7c66b;background:#1b2a1f;color:#eaf4d9;font-weight:700}
 .vestra-fabric-shrinkage{margin:8px 0;padding:7px 9px;border-radius:8px;border:1px solid rgba(210,140,60,.45);background:rgba(210,140,60,.12);color:#f0cfa0;font-size:11.5px}
+.vestra-marker-visual{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;align-items:start;margin:10px 0}
+.vestra-marker-figures{display:grid;gap:7px;padding:10px;border:1px solid rgba(112,145,132,.35);border-radius:10px;background:rgba(255,255,255,.03)}
+.vestra-marker-figures>strong{font-size:12px;color:#bfe08a}
+.vestra-marker-figures>div{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:#b7c3b0}
+.vestra-marker-figures>div>b{color:#f4f7ef;font-weight:700;white-space:nowrap}
+@media(max-width:620px){.vestra-marker-visual{grid-template-columns:1fr}}
