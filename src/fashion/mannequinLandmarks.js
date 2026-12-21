@@ -31,3 +31,50 @@ export const LEG_X = 0.158
 // cloth uses the same ratio so the panels sit on the chest instead of floating
 // in front of it.
 export const BODY_DEPTH_RATIO = 0.75
+
+// Cross-section of the torso every 5 cm, read from the shipped body
+// (public/models/female-mannequin.glb): [height, centre z, half depth].
+// The scanned body is not centred on z = 0 - its back sits 4-5 cm further from
+// the origin than its chest - so a garment built symmetric about z = 0 runs
+// INSIDE the back and disappears there. That is why the dress only ever showed
+// from the front: the back sheet was buried in the body, not missing.
+export const BODY_SECTION = [
+  [0.45, -0.067, 0.068],
+  [0.50, -0.050, 0.063],
+  [0.55, -0.049, 0.067],
+  [0.60, -0.049, 0.083],
+  [0.65, -0.047, 0.087],
+  [0.70, -0.048, 0.091],
+  [0.75, -0.061, 0.102],
+  [0.80, -0.075, 0.111],
+  [0.85, -0.091, 0.121],
+  [0.90, -0.090, 0.123],
+  [0.95, -0.080, 0.127],
+  [1.00, -0.061, 0.114],
+  [1.05, -0.048, 0.098],
+  [1.10, -0.042, 0.094],
+  [1.15, -0.043, 0.098],
+  [1.20, -0.048, 0.103],
+  [1.25, -0.052, 0.118],
+  [1.30, -0.061, 0.118],
+  [1.35, -0.077, 0.101],
+  [1.40, -0.092, 0.084],
+]
+
+/** Centre line and half depth of the body at a given height. */
+export function bodySectionAt(y) {
+  const table = BODY_SECTION
+  const first = table[0]
+  const last = table[table.length - 1]
+  if (!(y > first[0])) return { centerZ: first[1], halfDepth: first[2] }
+  if (y >= last[0]) return { centerZ: last[1], halfDepth: last[2] }
+  for (let i = 1; i < table.length; i += 1) {
+    const [y1, c1, d1] = table[i]
+    if (y <= y1) {
+      const [y0, c0, d0] = table[i - 1]
+      const t = (y - y0) / (y1 - y0)
+      return { centerZ: c0 + (c1 - c0) * t, halfDepth: d0 + (d1 - d0) * t }
+    }
+  }
+  return { centerZ: last[1], halfDepth: last[2] }
+}
