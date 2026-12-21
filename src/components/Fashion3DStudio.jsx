@@ -11,7 +11,7 @@ import { buildGarmentAssembly, getAssemblySummary } from '../fashion/garmentAsse
 import {
   BODY_HEIGHT, BODY_ASSET, SHOULDER_Y, WAIST_Y, HIP_Y, ARM_X, ARM_DROP,
   ARM_X_SHOULDER, ARM_X_SLOPE, ARM_RADIUS_TOP, ARM_RADIUS_BOTTOM, ARM_LENGTH, LEG_X,
-  BODY_DEPTH_RATIO
+  bodySectionAt
 } from '../fashion/mannequinLandmarks.js'
 import './Fashion3DStudio.css'
 
@@ -117,20 +117,11 @@ function createProjection(piece, side, fitScale) {
   const face = isBack ? -1 : 1
   const m = piece.measurements || {}
   const bust = Number(m.bust) || 92, waist = Number(m.waist) || 74, hip = Number(m.hip) || 98
-  const bustR = clamp(bust / (2 * Math.PI * 100), 0.105, 0.19) * fitScale
-  const waistR = clamp(waist / (2 * Math.PI * 100), 0.085, 0.16) * fitScale
-  const hipR = clamp(hip / (2 * Math.PI * 100), 0.11, 0.20) * fitScale
   const widthM = Math.max(1, Number(piece.width ?? piece.w) || 1) / 100
   const heightM = Math.max(1, Number(piece.height ?? piece.h) || 1) / 100
-  // The scanned body is elliptical: wider across the shoulders/hips than it is deep.
-  const across = (radius, ease = 1.24) => radius * ease
-  // Measured from the body: it is much shallower than it is wide, so the cloth
-  // front has to sit at this ratio or it hangs in the air in front of the chest.
-  const depth = (radius) => radius * BODY_DEPTH_RATIO
   return (nx, ny, lift = 0) => {
     let x = 0, y = 0, z = 0
     if (kind === 'bodice') {
-      const radius = ny < 0.45 ? lerp(bustR * 0.88, bustR, ny / 0.45) : lerp(bustR, waistR, (ny - 0.45) / 0.55)
       // A full front (or back) panel runs from the centre line to the side seam,
       // so its outer edge must land exactly on the side of the body. Letting the
       // drafted width shrink the wrap left a gap at every side seam.
@@ -143,12 +134,7 @@ function createProjection(piece, side, fitScale) {
       // The arm now hangs away from the torso, so the bodice can carry a
       // normal armhole ease: at 7% the side seam sat inside the sleeve and left
       // a strip of bare shoulder between the two.
-      const ease = lerp(1.2, 1.24, clamp(ny / 0.45, 0, 1))
       const angle = nx * (Math.PI / 2)
-      x = side * Math.sin(angle) * across(radius, ease)
-      // The thickness offset that keeps the front and back sheets apart has to
-      // fade to zero at the side seam, or the two sheets can never meet there.
-      z = face * (Math.cos(angle) * (depth(radius) + 0.014 + lift))
       // The bodice bottom edge must land on the waist landmark, the same line the
       // skirt top edge starts from, or the waist seam is closing a gap the
       // pattern itself created.
@@ -158,23 +144,57 @@ function createProjection(piece, side, fitScale) {
       // Measured from the body: the shoulder drops about 2 cm from the neck base
       // to the deltoid, not the 6 cm the old mesh needed. A steeper slope left a
       // wedge of bare shoulder between the neckline and the sleeve.
-      const shoulderSlope = 0.028 * Math.pow(Math.abs(nx), 1.6)
-      y = SHOULDER_Y - shoulderSlope * (1 - ny) - ny * (SHOULDER_Y - WAIST_Y)
+      const shoulderSlope = 0.012 * Math.pow(Math.abs(nx), 1.6)
+      // The sleeve's top ring sits above the shoulder line, so the bodice's
+      // top edge has to reach past it or a sliver of shoulder shows between the
+      // two panels at the armhole.
+      const shoulderLift = ny > 0.9 ? (ny - 0.9) * 0.05 : 0
+      // The bodice runs a little past the waist line so its bottom edge lies
+      // over the skirt's top edge at the side seam, where the two panels used to
+      // leave a sliver of the body showing.
+      y = SHOULDER_Y + shoulderLift - shoulderSlope * (1 - ny) - ny * (SHOULDER_Y - WAIST_Y + 0.05)
+      // The sheet follows the measured cross-section of the body rather than a
+      // ring centred on z = 0: the body's back sits further from the origin than
+      // its chest, so a symmetric ring put the back sheet inside the body and
+      // the dress showed from the front only.
+      const section = bodySectionAt(y)
+      // The width follows the measured half width, so the bodice narrows into
+      // the waist (0.134 m) instead of keeping its bust width all the way down.
+      // Under the arm the bodice has to reach the sleeve's inner edge: the arm
+      // hangs away from the torso, so the side seam at the underarm sits about
+      // six centimetres inside the sleeve and a strip of the body shows between
+      // them. The extra width is fanned out at the side edge only, so the waist
+      // and the centre line keep their measured width.
+      const underarmEase = 0.09 * Math.max(0, 1 - Math.abs(ny - 0.45) / 0.4)
+      x = side * (Math.sin(angle) * (section.halfWidth + 0.014) + Math.pow(Math.abs(nx), 3) * underarmEase)
+      // A plain ellipse falls away from the centre line far faster than the
+      // body does, so the sheet cut into the bust. A square-root profile keeps
+      // it near full depth across the chest and still meets the back panel at
+      // the side seam, where cos is zero.
+      // The sheet's depth falls to zero at the side seam, where the body is at its
+      // widest, so the body's own surface sat a millimetre outside the sheet and
+      // showed as a sliver along the armhole and the underarm. Carry a little
+      // ease into the side edge so the garment stays outside the body there.
+      const edgeEase = 0.035 * Math.pow(Math.abs(nx), 3)
+      z = section.centerZ + face * (Math.sqrt(Math.cos(angle)) * (section.halfDepth * 1.12 + 0.012 + lift) + edgeEase)
     } else if (kind === 'skirt') {
-      const radius = lerp(waistR, hipR, Math.min(1, ny * 1.5)) + ny * 0.035 * fitScale
       // A full front (or back) panel runs from the centre line to the side seam,
       // so its outer edge must land exactly on the side of the body. Letting the
       // drafted width shrink the wrap left a gap at every side seam.
       const angle = nx * (Math.PI / 2)
-      x = side * Math.sin(angle) * across(radius)
-      // The thickness offset that keeps the front and back sheets apart has to
-      // fade to zero at the side seam, or the two sheets can never meet there.
-      z = face * (Math.cos(angle) * (depth(radius) + 0.014 + lift))
       // The bodice's waist edge is drafted as a curve, so butting the skirt's top
       // edge against the waist landmark leaves a crescent gap where the curve
       // dips. Start the skirt slightly above the landmark so it tucks under the
       // bodice and the two pieces overlap instead of meeting edge to edge.
-      y = WAIST_Y + 0.03 - ny * heightM
+      y = WAIST_Y + 0.075 - ny * heightM
+      // A skirt hangs from the hip, so below the hip it keeps the hip's depth
+      // instead of collapsing onto the legs, and it widens slightly towards the
+      // hem. Like the bodice it is centred on the body's own centre line.
+      const section = bodySectionAt(Math.max(y, HIP_Y + 0.10))
+      // The skirt keeps the hip's half width below the hip and flares to the
+      // hem, so it reads as a skirt on a waist rather than a straight tube.
+      x = side * Math.sin(angle) * (section.halfWidth + 0.05 + ny * 0.045)
+      z = section.centerZ + face * (Math.sqrt(Math.cos(angle)) * (section.halfDepth * 1.12 + ny * 0.03 + 0.012 + lift))
     } else if (kind === 'sleeve') {
       const wrap = nx * Math.PI * 2
       // A sleeve panel wraps the arm once, so its own width sets the tube it
@@ -197,13 +217,31 @@ function createProjection(piece, side, fitScale) {
       const armLen = Math.min(heightM, ARM_LENGTH)
       const sinT = ARM_X_SLOPE / Math.hypot(1, ARM_X_SLOPE)
       const cosT = 1 / Math.hypot(1, ARM_X_SLOPE)
-      const armY = SHOULDER_Y + 0.005 - ny * armLen
-      const armX = ARM_X_SHOULDER + (SHOULDER_Y - armY) * ARM_X_SLOPE
-      const armR = lerp(ARM_RADIUS_TOP, ARM_RADIUS_BOTTOM, ny)
-      const tubeR = clamp(armR + 0.008, 0.028, 0.11) * cap * fitScale
+      const armY = SHOULDER_Y + 0.025 - ny * armLen
+      // Read from the mesh: the arm centre runs from x = 0.155 at the shoulder
+      // to 0.46 at the wrist (slope 0.72 per metre) and sits at z = -0.085, not
+      // z = 0. A tube centred on z = 0 passed in front of the arm, so only a
+      // sliver of it lay on the arm and the sleeve read as a flat flap hanging
+      // beside the shoulder. Its radius is 6.5 cm at the upper arm and 5 cm at
+      // the wrist, so the old 2 cm bottom made a spike.
+      const armX = 0.155 + (SHOULDER_Y - armY) * 0.72
+      const armR = lerp(0.065, 0.05, ny)
+      // The sleeve cap has to sit clear of the arm's own silhouette at the top,
+      // or the upper arm shows as a strip between the bodice's edge and the
+      // sleeve's edge: the two panels overlap in space but share no edge, so the
+      // arm is visible exactly where the sleeve's surface turns away from the
+      // camera. The extra ease is carried down the upper arm rather than as a
+      // flare at the very top, which only made a wing at the shoulder.
+      const capEase = 0.03 * Math.max(0, 1 - ny / 0.4)
+      // The drafted sleeve's top edge is a cap curve, not a row, so the tube's
+      // end stays open at the shoulder and the arm shows through that opening
+      // from behind. Close it: the radius runs to almost nothing over the first
+      // tenth of the sleeve, so the end is a dome buried in the bodice.
+      const capClose = clamp(ny / 0.1, 0.05, 1)
+      const tubeR = clamp(armR + 0.022 + capEase, 0.028, 0.13) * cap * fitScale * capClose
       x = side * (armX * fitScale + Math.cos(wrap) * tubeR * cosT)
       y = armY + Math.cos(wrap) * tubeR * sinT
-      z = Math.sin(wrap) * tubeR + face * lift
+      z = -0.085 + Math.sin(wrap) * tubeR + face * lift
     } else {
       const wrap = (nx - 0.5) * Math.PI
       const tubeR = (0.085 + ny * 0.02) * fitScale
@@ -577,9 +615,13 @@ function PatternGarment({ pieces, assembly, color, roughness, fitScale, drape, s
     : [{id:'legacy-panels',pieces}]
   const renderPiece=piece=>{
     const id=piece.pieceId||piece.id||''
-    // Bodice and skirt pieces carry their own mirrored half, so they are drawn
-    // once. A sleeve and a trouser leg are two separate tubes, one per side.
-    const sides=(piece.kind==='bodice'||piece.kind==='skirt')?[1]:[-1,1]
+    // Every piece is drawn on both sides of the body. A bodice or skirt panel
+    // maps its width onto one quarter turn, from the centre line to the side
+    // seam, so drawing only side +1 left the whole left half of the body bare
+    // and the garment open down the back: it read as a front board, not a
+    // garment. With both sides the front and back panels meet at the centre
+    // line and at the side seams and the dress closes around the figure.
+    const sides=[-1,1]
     return sides.map(side=><PatternPanel key={id+'-'+side} piece={piece} side={side} color={color} roughness={roughness} fitScale={fitScale} drape={drape} showDarts={showDarts} showStitches={showStitches} showAllowance={showAllowance} fabricPreset={fabricPreset} windStrength={windStrength} onSolver={onSolver}/>)
   }
   return <group>{groups.map(group=><group key={group.id}>{group.pieces.map(renderPiece)}</group>)}
@@ -601,7 +643,7 @@ function createAssemblyGuideGeometry(joins=[],measurements={},fitScale=1){
     for(const side of [-1,1])addLine(Array.from({length:18},(_,i)=>{const t=i/17,r=lerp(bust*1.24,waist*1.24,t);return [side*r,bustTop-t*(bustTop-waistY),0.02]}))
   }
   if(joins.includes('sleeve-armholes')){
-    for(const side of [-1,1])addLine(Array.from({length:49},(_,i)=>{const a=i/48*Math.PI*2;const r=0.075*fitScale;return [side*(ARM_X*fitScale+0.02+Math.cos(a)*0.02),SHOULDER_Y-0.06+Math.sin(a)*r,0.02+Math.cos(a)*0.02]}))
+    for(const side of [-1,1])addLine(Array.from({length:49},(_,i)=>{const a=i/48*Math.PI*2;const r=0.04*fitScale;return [side*(ARM_X*fitScale+Math.cos(a)*0.014),SHOULDER_Y-0.075+Math.sin(a)*r,Math.cos(a)*0.014]}))
   }
   if(joins.includes('bodice-skirt-waist'))addRing(waist*1.26,waistY+0.005,0.014)
   if(joins.includes('skirt-side-seams')){

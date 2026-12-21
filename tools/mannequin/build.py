@@ -300,7 +300,7 @@ half = np.interp(W[:, 1], [0.55, 1.05, 1.28, 1.33], [0.205, 0.16, 0.175, 0.19])
 base_mask = (W[:, 1] > 0.58) & (W[:, 1] < 1.315) & (np.abs(W[:, 0]) < half)
 baseV, baseT = build_shell(W, tris, bodyN, base_mask, offset=0.006)
 base_mat = g.material({'name': 'BaseLayer', 'doubleSided': False, 'pbrMetallicRoughness': {
-    'baseColorFactor': [*srgb_to_linear([186, 181, 170]), 1.0],
+    'baseColorFactor': [*srgb_to_linear([163, 170, 173]), 1.0],
     'metallicFactor': 0.0, 'roughnessFactor': 0.92}})
 g.node('BaseLayer', g.mesh('BaseLayer', baseV, normals(baseV, baseT), baseT, base_mat))
 print('base layer vertices', len(baseV))
