@@ -298,34 +298,53 @@ function createPatternGeometry(piece, side, fitScale, options = {}) {
     // the side seam and the side opens in a wedge. Normalise across each row's
     // own width instead, so the fold edge is always u = 0 and the side edge is
     // always u = 1, at every height.
-    const rowBins=64
-    const rowMinX=new Float32Array(rowBins).fill(Infinity)
-    const rowMaxX=new Float32Array(rowBins).fill(-Infinity)
+    // A drafted front is a trapezoid: the waist row is narrower than the hem, so
+    // normalising across the piece's bounding box leaves the waist edge short of
+    // the side seam and the side opens in a wedge. Normalise across the panel's
+    // width at each height instead, read from the drafted outline itself: taking it
+    // from whichever vertices a row happened to receive made the fold edge start in
+    // the middle of the panel and tore the cloth open down the centre.
     const usesRowWidth=piece.kind==='bodice'||piece.kind==='skirt'
-    const rowOf=y=>Math.min(rowBins-1,Math.max(0,Math.floor(clamp(maxY<=0?(maxY-y)/spanY:(y-minY)/spanY,0,1)*rowBins)))
+    const rowSamples=64
+    const rowLeft=new Float64Array(rowSamples)
+    const rowRight=new Float64Array(rowSamples)
     if(usesRowWidth){
-      for(let i=0;i<positions.count;i+=1){
-        const sx=positions.getX(i),sy=positions.getY(i),bin=rowOf(sy)
-        if(sx<rowMinX[bin])rowMinX[bin]=sx
-        if(sx>rowMaxX[bin])rowMaxX[bin]=sx
+      const outline=[]
+      for(const shape of shapes){
+        for(const point of shape.getPoints(32)) outline.push([point.x,point.y])
+      }
+      for(let sample=0;sample<rowSamples;sample+=1){
+        const y=minY+spanY*(sample+0.5)/rowSamples
+        let lo=Infinity,hi=-Infinity
+        for(let index=0;index<outline.length;index+=1){
+          const a=outline[index],b=outline[(index+1)%outline.length]
+          if((a[1]-y)*(b[1]-y)>0) continue
+          const dy=b[1]-a[1]
+          const x=Math.abs(dy)<1e-9?a[0]:a[0]+(b[0]-a[0])*((y-a[1])/dy)
+          if(x<lo)lo=x
+          if(x>hi)hi=x
+        }
+        rowLeft[sample]=Number.isFinite(lo)?lo:minX
+        rowRight[sample]=Number.isFinite(hi)?hi:maxX
+      }
+      // A curved edge (the waist curve, the dipped hem) can pinch a height down to
+      // almost nothing. Hold every height to a share of the widest one, widening
+      // towards the side seam only so the centre fold stays on the fold line.
+      let widest=0
+      for(let sample=0;sample<rowSamples;sample+=1) widest=Math.max(widest,rowRight[sample]-rowLeft[sample])
+      for(let sample=0;sample<rowSamples;sample+=1){
+        if(rowRight[sample]-rowLeft[sample]<widest*0.75) rowRight[sample]=rowLeft[sample]+widest*0.75
       }
     }
     for(let i=0;i<positions.count;i+=1){
       const sourceX=positions.getX(i),sourceY=positions.getY(i)
       let nx=clamp((sourceX-minX)/spanX,0,1)
       if(usesRowWidth){
-        const bin=rowOf(sourceY),lo=rowMinX[bin],hi=rowMaxX[bin]
-        if(Number.isFinite(lo)&&Number.isFinite(hi)&&hi-lo>0.0001){
-          // Armscye rows taper hard toward the shoulder, and normalising each row to
-          // its own span drags them back to the centre line, which is what produced the
-          // standing triangles over the chest. Hold every bodice row to at least this
-          // share of the full panel width, re-centred on the row's own middle, so the
-          // shoulder rows keep their place on the body instead of folding inward.
-          const minSpan=piece.kind==='bodice'?spanX*0.62:0
-          const rowSpan=Math.max(hi-lo,minSpan)
-          const centre=(lo+hi)/2
-          nx=clamp((sourceX-(centre-rowSpan/2))/rowSpan,0,1)
-        }
+        const position=clamp(((maxY<=0?maxY-sourceY:sourceY-minY)/spanY)*rowSamples-0.5,0,rowSamples-1)
+        const low=Math.floor(position),high=Math.min(rowSamples-1,low+1),t=position-low
+        const lo=rowLeft[low]+(rowLeft[high]-rowLeft[low])*t
+        const hi=rowRight[low]+(rowRight[high]-rowRight[low])*t
+        if(hi-lo>0.0001)nx=clamp((sourceX-lo)/(hi-lo),0,1)
       }
       const ny=clamp(maxY<=0?(maxY-sourceY)/spanY:(sourceY-minY)/spanY,0,1)
       const sourceZ=positions.getZ(i)
