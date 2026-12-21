@@ -160,12 +160,23 @@ function createProjection(piece, side, fitScale) {
       const section = bodySectionAt(y)
       // The width follows the measured half width, so the bodice narrows into
       // the waist (0.134 m) instead of keeping its bust width all the way down.
-      x = side * Math.sin(angle) * (section.halfWidth + 0.014)
+      // Under the arm the bodice has to reach the sleeve's inner edge: the arm
+      // hangs away from the torso, so the side seam at the underarm sits about
+      // six centimetres inside the sleeve and a strip of the body shows between
+      // them. The extra width is fanned out at the side edge only, so the waist
+      // and the centre line keep their measured width.
+      const underarmEase = 0.09 * Math.max(0, 1 - Math.abs(ny - 0.45) / 0.4)
+      x = side * (Math.sin(angle) * (section.halfWidth + 0.014) + Math.pow(Math.abs(nx), 3) * underarmEase)
       // A plain ellipse falls away from the centre line far faster than the
       // body does, so the sheet cut into the bust. A square-root profile keeps
       // it near full depth across the chest and still meets the back panel at
       // the side seam, where cos is zero.
-      z = section.centerZ + face * (Math.sqrt(Math.cos(angle)) * (section.halfDepth * 1.12 + 0.012 + lift))
+      // The sheet's depth falls to zero at the side seam, where the body is at its
+      // widest, so the body's own surface sat a millimetre outside the sheet and
+      // showed as a sliver along the armhole and the underarm. Carry a little
+      // ease into the side edge so the garment stays outside the body there.
+      const edgeEase = 0.035 * Math.pow(Math.abs(nx), 3)
+      z = section.centerZ + face * (Math.sqrt(Math.cos(angle)) * (section.halfDepth * 1.12 + 0.012 + lift) + edgeEase)
     } else if (kind === 'skirt') {
       // A full front (or back) panel runs from the centre line to the side seam,
       // so its outer edge must land exactly on the side of the body. Letting the
@@ -215,16 +226,22 @@ function createProjection(piece, side, fitScale) {
       // the wrist, so the old 2 cm bottom made a spike.
       const armX = 0.155 + (SHOULDER_Y - armY) * 0.72
       const armR = lerp(0.065, 0.05, ny)
-      // At the shoulder the sleeve has to reach as far back as the bodice's
-      // back sheet, or a sliver of shoulder shows between the two panels along
-      // the armhole: the tube carries a small flare and sits further back over
-      // its first 15% of length.
-      const shoulderFlare = ny < 0.15 ? (0.15 - ny) * 0.16 : 0
-      const tubeR = clamp(armR + 0.008 + shoulderFlare, 0.028, 0.13) * cap * fitScale
-      const armZ = -0.085 - (ny < 0.15 ? (0.15 - ny) * 0.09 : 0)
+      // The sleeve cap has to sit clear of the arm's own silhouette at the top,
+      // or the upper arm shows as a strip between the bodice's edge and the
+      // sleeve's edge: the two panels overlap in space but share no edge, so the
+      // arm is visible exactly where the sleeve's surface turns away from the
+      // camera. The extra ease is carried down the upper arm rather than as a
+      // flare at the very top, which only made a wing at the shoulder.
+      const capEase = 0.03 * Math.max(0, 1 - ny / 0.4)
+      // The drafted sleeve's top edge is a cap curve, not a row, so the tube's
+      // end stays open at the shoulder and the arm shows through that opening
+      // from behind. Close it: the radius runs to almost nothing over the first
+      // tenth of the sleeve, so the end is a dome buried in the bodice.
+      const capClose = clamp(ny / 0.1, 0.05, 1)
+      const tubeR = clamp(armR + 0.022 + capEase, 0.028, 0.13) * cap * fitScale * capClose
       x = side * (armX * fitScale + Math.cos(wrap) * tubeR * cosT)
       y = armY + Math.cos(wrap) * tubeR * sinT
-      z = armZ + Math.sin(wrap) * tubeR + face * lift
+      z = -0.085 + Math.sin(wrap) * tubeR + face * lift
     } else {
       const wrap = (nx - 0.5) * Math.PI
       const tubeR = (0.085 + ny * 0.02) * fitScale
