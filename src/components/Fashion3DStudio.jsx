@@ -28,6 +28,9 @@ const WAIST_Y = 1.03
 const HIP_Y = 0.92
 const ARM_X = 0.2
 const ARM_DROP = 0.015
+// Measured from the mannequin mesh: the arm's centre drifts outward as it descends.
+const ARM_X_SHOULDER = 0.12
+const ARM_X_SLOPE = 0.3
 const LEG_X = 0.085
 
 function Mannequin({ showBody }) {
@@ -173,13 +176,18 @@ function createProjection(piece, side, fitScale) {
       // closes: a 23 cm panel makes a 3.7 cm radius, not a fixed 7 cm one. The
       // fixed radius left the panel covering barely half the tube, which read as
       // a flat board standing beside the shoulder instead of a sleeve.
-      const cap = ny < 0.02 ? 0.72 : 1
-      // The panel has to sit outside the arm, not inside it: a 23 cm sleeve on a
-      // 92 cm bust wraps a radius smaller than the arm itself, so the arm poked
-      // straight through the sleeve and only a flat flap showed.
-      const tubeR = clamp(Math.max(0.056, widthM / (Math.PI * 2)), 0.045, 0.11) * cap * fitScale
-      x = side * (ARM_X + ny * ARM_DROP) * fitScale + Math.sin(wrap) * tubeR
-      y = SHOULDER_Y - 0.03 - ny * heightM
+      const cap = ny < 0.02 ? 0.86 : 1
+      // The arm on this mannequin is not a vertical column at a fixed offset: read
+      // from the mesh, its centre runs from about x = 0.12 at the shoulder to 0.28
+      // by the hip, and its radius is about 6-7 cm at the upper arm. A tube built
+      // around a fixed 0.2 offset sat inside the body at the top and outside the arm
+      // at the bottom, so only a sliver of it showed and it read as a ribbon.
+      const armY = SHOULDER_Y - 0.03 - ny * heightM
+      const armX = ARM_X_SHOULDER + (SHOULDER_Y - armY) * ARM_X_SLOPE
+      const armR = lerp(0.068, 0.042, ny)
+      const tubeR = clamp(armR + 0.008, 0.045, 0.11) * cap * fitScale
+      x = side * armX * fitScale + Math.sin(wrap) * tubeR
+      y = armY
       z = Math.cos(wrap) * tubeR + face * lift
     } else {
       const wrap = (nx - 0.5) * Math.PI
