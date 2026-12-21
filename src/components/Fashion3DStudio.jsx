@@ -117,17 +117,11 @@ function createProjection(piece, side, fitScale) {
   const face = isBack ? -1 : 1
   const m = piece.measurements || {}
   const bust = Number(m.bust) || 92, waist = Number(m.waist) || 74, hip = Number(m.hip) || 98
-  const bustR = clamp(bust / (2 * Math.PI * 100), 0.105, 0.19) * fitScale
-  const waistR = clamp(waist / (2 * Math.PI * 100), 0.085, 0.16) * fitScale
-  const hipR = clamp(hip / (2 * Math.PI * 100), 0.11, 0.20) * fitScale
   const widthM = Math.max(1, Number(piece.width ?? piece.w) || 1) / 100
   const heightM = Math.max(1, Number(piece.height ?? piece.h) || 1) / 100
-  // The scanned body is elliptical: wider across the shoulders/hips than it is deep.
-  const across = (radius, ease = 1.24) => radius * ease
   return (nx, ny, lift = 0) => {
     let x = 0, y = 0, z = 0
     if (kind === 'bodice') {
-      const radius = ny < 0.45 ? lerp(bustR * 0.88, bustR, ny / 0.45) : lerp(bustR, waistR, (ny - 0.45) / 0.55)
       // A full front (or back) panel runs from the centre line to the side seam,
       // so its outer edge must land exactly on the side of the body. Letting the
       // drafted width shrink the wrap left a gap at every side seam.
@@ -140,9 +134,7 @@ function createProjection(piece, side, fitScale) {
       // The arm now hangs away from the torso, so the bodice can carry a
       // normal armhole ease: at 7% the side seam sat inside the sleeve and left
       // a strip of bare shoulder between the two.
-      const ease = lerp(1.2, 1.24, clamp(ny / 0.45, 0, 1))
       const angle = nx * (Math.PI / 2)
-      x = side * Math.sin(angle) * across(radius, ease)
       // The bodice bottom edge must land on the waist landmark, the same line the
       // skirt top edge starts from, or the waist seam is closing a gap the
       // pattern itself created.
@@ -159,18 +151,19 @@ function createProjection(piece, side, fitScale) {
       // its chest, so a symmetric ring put the back sheet inside the body and
       // the dress showed from the front only.
       const section = bodySectionAt(y)
+      // The width follows the measured half width, so the bodice narrows into
+      // the waist (0.134 m) instead of keeping its bust width all the way down.
+      x = side * Math.sin(angle) * (section.halfWidth + 0.014)
       // A plain ellipse falls away from the centre line far faster than the
       // body does, so the sheet cut into the bust. A square-root profile keeps
       // it near full depth across the chest and still meets the back panel at
       // the side seam, where cos is zero.
       z = section.centerZ + face * (Math.sqrt(Math.cos(angle)) * (section.halfDepth * 1.12 + 0.012 + lift))
     } else if (kind === 'skirt') {
-      const radius = lerp(waistR, hipR, Math.min(1, ny * 1.5)) + ny * 0.035 * fitScale
       // A full front (or back) panel runs from the centre line to the side seam,
       // so its outer edge must land exactly on the side of the body. Letting the
       // drafted width shrink the wrap left a gap at every side seam.
       const angle = nx * (Math.PI / 2)
-      x = side * Math.sin(angle) * across(radius, 1.34)
       // The bodice's waist edge is drafted as a curve, so butting the skirt's top
       // edge against the waist landmark leaves a crescent gap where the curve
       // dips. Start the skirt slightly above the landmark so it tucks under the
@@ -180,6 +173,9 @@ function createProjection(piece, side, fitScale) {
       // instead of collapsing onto the legs, and it widens slightly towards the
       // hem. Like the bodice it is centred on the body's own centre line.
       const section = bodySectionAt(Math.max(y, HIP_Y + 0.10))
+      // The skirt keeps the hip's half width below the hip and flares to the
+      // hem, so it reads as a skirt on a waist rather than a straight tube.
+      x = side * Math.sin(angle) * (section.halfWidth + 0.014 + ny * 0.045)
       z = section.centerZ + face * (Math.sqrt(Math.cos(angle)) * (section.halfDepth * 1.12 + ny * 0.03 + 0.012 + lift))
     } else if (kind === 'sleeve') {
       const wrap = nx * Math.PI * 2
