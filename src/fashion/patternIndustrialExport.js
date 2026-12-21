@@ -5,7 +5,7 @@ export const A4 = Object.freeze({ width: 21, height: 29.7 })
 export const PRINT_OVERLAP_CM = 1
 export const PDF_CUT_LINE_WIDTH_PT = 0.8 // 0.28 mm on paper
 export const PDF_SEW_LINE_WIDTH_PT = 0.55 // 0.19 mm on paper
-export const PDF_PAGE_MARGIN_CM = 0.8
+export const PDF_PAGE_MARGIN_CM = 1
 
 const clean = value => String(value ?? '').replace(/[\r\n]+/g, ' ').trim()
 const safeName = value => clean(value).replace(/[^\p{L}\p{N}_-]+/gu, '_') || 'piece'
@@ -155,6 +155,23 @@ export function getPatternPdfTileLayout(widthCm, heightCm, options = {}) {
   return { columns, rows, pages: columns * rows, tileWidthCm: stepWidthCm, tileHeightCm: stepHeightCm }
 }
 
+// A printed pattern is only usable if the printer kept the scale, so the first
+// sheet carries a full 10 x 10 cm square to measure with a ruler. The rest of the
+// sheets keep the shorter 10 cm check line so every sheet can be spot-checked.
+function drawCalibrationSquare(page, x, y, font) {
+  const side = 10 * CM_TO_PT
+  const color = rgb(0.2, 0.35, 0.3)
+  page.drawRectangle({ x, y, width: side, height: side, borderColor: color, borderWidth: 0.7, color: rgb(1, 1, 1), opacity: 0 })
+  const tick = 4
+  for (const [cx, cy] of [[x, y], [x + side, y], [x, y + side], [x + side, y + side]]) {
+    page.drawLine({ start: { x: cx - tick, y: cy }, end: { x: cx + tick, y: cy }, thickness: 0.6, color })
+    page.drawLine({ start: { x: cx, y: cy - tick }, end: { x: cx, y: cy + tick }, thickness: 0.6, color })
+  }
+  const label = '10 x 10 CM TEST SQUARE - MEASURE IT WITH A RULER'
+  const labelWidth = font.widthOfTextAtSize(label, 5.5)
+  page.drawText(label, { x: x + (side - labelWidth) / 2, y: y + side + 7, size: 5.5, font })
+}
+
 function drawCalibrationLine(page, x, y, font) {
   const length = 10 * CM_TO_PT
   const color = rgb(0.2, 0.35, 0.3)
@@ -187,6 +204,11 @@ export async function buildPatternPdf(pieces, options = {}) {
   const usableW = pageWidth - margin * 2
   const usableH = pageHeight - margin * 2
   const scale = CM_TO_PT
+  const totalPages = pieces.reduce((sum, piece) => {
+    const width = Math.max(1, Number(piece.w) || 1)
+    const height = Math.max(1, Number(piece.h) || 1)
+    return sum + getPatternPdfTileLayout(width, height, { overlapCm: options.overlapCm ?? PRINT_OVERLAP_CM }).pages
+  }, 0)
   let pageNumber = 0
   for (const piece of pieces) {
     const width = Math.max(1, Number(piece.w) || 1)
@@ -217,8 +239,9 @@ export async function buildPatternPdf(pieces, options = {}) {
         page.drawLine({ start: { x: mx - mark, y: my }, end: { x: mx + mark, y: my }, thickness: 0.7, color: rgb(0.1, 0.1, 0.1) })
         page.drawLine({ start: { x: mx, y: my - mark }, end: { x: mx, y: my + mark }, thickness: 0.7, color: rgb(0.1, 0.1, 0.1) })
       })
-      drawCalibrationLine(page, margin, margin + 0.5 * scale, font)
-      page.drawText(`PAGE ${pageNumber} · ${row + 1}/${rows} · ${column + 1}/${columns} · OVERLAP ${options.overlapCm ?? PRINT_OVERLAP_CM} cm · ACTUAL SIZE 100%`, { x: margin, y: 12, size: 6, font })
+      if (pageNumber === 1) drawCalibrationSquare(page, margin, margin + 0.4 * scale, font)
+      else drawCalibrationLine(page, margin, margin + 0.5 * scale, font)
+      page.drawText(`SHEET R${row + 1}C${column + 1} · PAGE ${pageNumber}/${totalPages} · ${rows} x ${columns} TILES · OVERLAP ${options.overlapCm ?? PRINT_OVERLAP_CM} cm · ACTUAL SIZE 100%`, { x: margin, y: 12, size: 6, font })
       page.drawText('PRINT: ACTUAL SIZE / 100% · DO NOT FIT TO PAGE', { x: margin, y: 4, size: 6, font, color: rgb(0.75, 0.18, 0.12) })
     }
   }
