@@ -33,22 +33,25 @@ export const LEG_X = 0.158
 // down and out in front of the upper arm and the hand comes out angled. A sleeve
 // built on one straight axis hangs vertical in side view while the forearm
 // swings out in front of it, which is the gap that opens at the elbow.
-// Each row is [arc length from the shoulder joint, y, x, z, radius] in metres,
-// measured on the +x arm; the -x arm is its mirror.
+// Each row is [arc length from the shoulder joint, y, x, z, half width across the
+// arm, half depth front to back] in metres, measured on the +x arm; the -x arm is
+// its mirror. The section is not round - it is wider across than deep, and it
+// deepens again at the wrist - so the sleeve ring carries both numbers.
 export const ARM_STATIONS = [
-  [0.000, 1.400, 0.200, -0.089, 0.055],
-  [0.065, 1.340, 0.225, -0.089, 0.052],
-  [0.105, 1.300, 0.230, -0.086, 0.050],
-  [0.155, 1.260, 0.260, -0.086, 0.047],
-  [0.195, 1.230, 0.286, -0.086, 0.045],
-  [0.250, 1.190, 0.323, -0.080, 0.043],
-  [0.294, 1.160, 0.349, -0.062, 0.039],
-  [0.342, 1.130, 0.375, -0.034, 0.038],
-  [0.376, 1.110, 0.392, -0.013, 0.036],
-  [0.415, 1.090, 0.412, 0.014, 0.031],
-  [0.474, 1.060, 0.439, 0.057, 0.030],
-  [0.511, 1.040, 0.452, 0.086, 0.031],
-  [0.544, 1.020, 0.456, 0.112, 0.030],
+  // [arc from shoulder, y, x, z, half width across the arm, half depth front to back]
+  [0.000, 1.400, 0.200, -0.089, 0.055, 0.052],
+  [0.065, 1.340, 0.225, -0.089, 0.056, 0.052],
+  [0.105, 1.300, 0.230, -0.086, 0.052, 0.048],
+  [0.155, 1.260, 0.260, -0.086, 0.045, 0.045],
+  [0.195, 1.230, 0.286, -0.086, 0.042, 0.044],
+  [0.250, 1.190, 0.323, -0.080, 0.038, 0.044],
+  [0.294, 1.160, 0.349, -0.062, 0.042, 0.046],
+  [0.342, 1.130, 0.375, -0.034, 0.036, 0.034],
+  [0.376, 1.110, 0.392, -0.013, 0.034, 0.033],
+  [0.415, 1.090, 0.412, 0.014, 0.032, 0.028],
+  [0.474, 1.060, 0.439, 0.057, 0.030, 0.027],
+  [0.511, 1.040, 0.452, 0.086, 0.035, 0.039],
+  [0.544, 1.020, 0.456, 0.112, 0.047, 0.042],
 ]
 
 // The sleeve's top edge is a cap curve, so the tube is closed over a dome this
