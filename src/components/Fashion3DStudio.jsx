@@ -35,7 +35,8 @@ const unitVector = vector => {
 // the elbow.
 const ARM_SWEEP = (() => {
   const points = ARM_STATIONS.map(([, y, x, z]) => [x, y, z])
-  const radii = ARM_STATIONS.map(([, , , , radius]) => radius)
+  const widths = ARM_STATIONS.map(([, , , , width]) => width)
+  const depths = ARM_STATIONS.map(([, , , , , depth]) => depth)
   const arcs = ARM_STATIONS.map(([arc]) => arc)
   const tangents = points.map((_, index) => {
     const before = points[Math.max(0, index - 1)]
@@ -57,16 +58,17 @@ const ARM_SWEEP = (() => {
   // closed cap sits above the shoulder and stays buried in the bodice.
   const cap = ARM_CAP_ABOVE_SHOULDER
   points.unshift([points[0][0] - tangents[0][0] * cap, points[0][1] - tangents[0][1] * cap, points[0][2] - tangents[0][2] * cap])
-  radii.unshift(radii[0])
+  widths.unshift(widths[0])
+  depths.unshift(depths[0])
   arcs.unshift(-cap)
   tangents.unshift(tangents[0])
   frames.unshift(frames[0])
-  return { points, radii, arcs, tangents, frames }
+  return { points, widths, depths, arcs, tangents, frames }
 })()
 
 /** Centre, radius and square frame of the arm at an arc length from the shoulder. */
 function sampleArm(arc) {
-  const { points, radii, arcs, tangents, frames } = ARM_SWEEP
+  const { points, widths, depths, arcs, tangents, frames } = ARM_SWEEP
   const distance = clamp(arc, arcs[0], arcs[arcs.length - 1])
   let index = 0
   while (index < arcs.length - 2 && distance > arcs[index + 1]) index += 1
@@ -101,7 +103,13 @@ function sampleArm(arc) {
     tangent[2] * u[0] - tangent[0] * u[2],
     tangent[0] * u[1] - tangent[1] * u[0],
   ])
-  return { point, radius: mix(radii[index], radii[index + 1]), u, v }
+  return {
+    point,
+    width: mix(widths[index], widths[index + 1]),
+    depth: mix(depths[index], depths[index + 1]),
+    u,
+    v,
+  }
 }
 
 // Real anatomical mannequin (MakeHuman CC0 GLB, see public/models/README.md).
@@ -277,11 +285,10 @@ function createProjection(piece, side, fitScale) {
       x = side * Math.sin(angle) * (section.halfWidth + 0.05 + ny * 0.045)
       z = section.centerZ + face * (Math.sqrt(Math.cos(angle)) * (section.halfDepth * 1.12 + ny * 0.03 + 0.012 + lift))
     } else if (kind === 'sleeve') {
-      // A hairline of overlap at the seam: the panel's two edges meet at wrap 0
-      // and 2*pi, and a surface that only just closes reads as an open slit along
-      // the arm, because the ring is an ellipse and the two edges land on it from
-      // opposite sides. Carry the wrap 3% past a full turn so the edges overlap.
-      const wrap = nx * Math.PI * 2 * 1.03
+      // The panel's two edges are the same seam: nx = 0 and nx = 1 both land on
+      // wrap 0 / 2*pi, so the surface closes on itself there instead of leaving an
+      // open edge down the arm.
+      const wrap = nx * Math.PI * 2
       // A sleeve panel wraps the arm once, so its own width sets the tube it
       // closes: a 23 cm panel makes a 3.7 cm radius, not a fixed 7 cm one. The
       // fixed radius left the panel covering barely half the tube, which read as
@@ -320,19 +327,19 @@ function createProjection(piece, side, fitScale) {
       // from behind. Close it: the radius runs to almost nothing over the first
       // tenth of the sleeve, so the end is a dome buried in the bodice.
       const capClose = clamp(ny / 0.09, 0.06, 1)
-      const tubeR = clamp(arm.radius + ease + capEase, 0.028, 0.13) * cap * fitScale * capClose
+      const ringWidth = clamp(arm.width + ease + capEase, 0.024, 0.13) * cap * fitScale * capClose
+      const ringDepth = clamp(arm.depth + ease + capEase, 0.024, 0.13) * cap * fitScale * capClose
       // wrap = 0 is the outside of the arm and wrap = 90 degrees the front, the
       // same way round as before the bend, so the sleeve seam stays where it was.
       const outward = Math.cos(wrap)
       const forward = Math.sin(wrap)
-      // The arm's section is not a circle: it is noticeably deeper front to back
-      // than it is wide, so a round ring of the average radius cuts into the front
-      // of the arm and the arm shows as a strip down the sleeve. Carry the front
-      // and back of the ring a little further out than the sides.
-      const frontDepth = 1.18
-      const offsetX = (outward * arm.u[0] + forward * arm.v[0] * frontDepth) * tubeR
-      const offsetY = (outward * arm.u[1] + forward * arm.v[1] * frontDepth) * tubeR
-      const offsetZ = (outward * arm.u[2] + forward * arm.v[2] * frontDepth) * tubeR
+      // The ring follows the measured section of the arm rather than a circle of
+      // one radius: the arm is wider across than it is deep, and it deepens again
+      // at the wrist, so a round ring of the average cut into the arm and the arm
+      // showed as a strip down the front of the sleeve.
+      const offsetX = outward * arm.u[0] * ringWidth + forward * arm.v[0] * ringDepth
+      const offsetY = outward * arm.u[1] * ringWidth + forward * arm.v[1] * ringDepth
+      const offsetZ = outward * arm.u[2] * ringWidth + forward * arm.v[2] * ringDepth
       x = side * (arm.point[0] * fitScale + offsetX)
       // The rings are square to the arm, so near the shoulder they stand above the
       // shoulder line and the head reads as a raised cap with a point on it. Cut
