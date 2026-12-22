@@ -277,7 +277,11 @@ function createProjection(piece, side, fitScale) {
       x = side * Math.sin(angle) * (section.halfWidth + 0.05 + ny * 0.045)
       z = section.centerZ + face * (Math.sqrt(Math.cos(angle)) * (section.halfDepth * 1.12 + ny * 0.03 + 0.012 + lift))
     } else if (kind === 'sleeve') {
-      const wrap = nx * Math.PI * 2
+      // A hairline of overlap at the seam: the panel's two edges meet at wrap 0
+      // and 2*pi, and a surface that only just closes reads as an open slit along
+      // the arm, because the ring is an ellipse and the two edges land on it from
+      // opposite sides. Carry the wrap 3% past a full turn so the edges overlap.
+      const wrap = nx * Math.PI * 2 * 1.03
       // A sleeve panel wraps the arm once, so its own width sets the tube it
       // closes: a 23 cm panel makes a 3.7 cm radius, not a fixed 7 cm one. The
       // fixed radius left the panel covering barely half the tube, which read as
@@ -300,15 +304,19 @@ function createProjection(piece, side, fitScale) {
       // or the upper arm shows as a strip between the bodice's edge and the
       // sleeve's edge. The extra ease is carried down the upper arm rather than
       // as a flare at the very top, which only made a wing at the shoulder.
-      const capEase = 0.04 * Math.max(0, 1 - ny / 0.65)
+      const capEase = 0.03 * Math.max(0, 1 - ny / 0.55)
       // A little ease the whole way down, so the sleeve reads as cloth over the
       // arm instead of a painted-on skin, and tightens towards the wrist.
-      const ease = lerp(0.024, 0.014, ny)
+      // The arm's cross-section is not a circle: it is deeper front to back than
+      // the average radius suggests, so a ring sized on the average cuts into the
+      // forearm and the arm shows as a strip down the front of the sleeve. Carry
+      // the ease over the widest part of the section, not the mean.
+      const ease = lerp(0.034, 0.048, ny)
       // The drafted sleeve's top edge is a cap curve, not a row, so the tube's
       // end stays open at the shoulder and the arm shows through that opening
       // from behind. Close it: the radius runs to almost nothing over the first
       // tenth of the sleeve, so the end is a dome buried in the bodice.
-      const capClose = clamp(ny / 0.1, 0.05, 1)
+      const capClose = clamp(ny / 0.06, 0.8, 1)
       const tubeR = clamp(arm.radius + ease + capEase, 0.028, 0.13) * cap * fitScale * capClose
       // wrap = 0 is the outside of the arm and wrap = 90 degrees the front, the
       // same way round as before the bend, so the sleeve seam stays where it was.
@@ -318,7 +326,10 @@ function createProjection(piece, side, fitScale) {
       const offsetY = (outward * arm.u[1] + forward * arm.v[1]) * tubeR
       const offsetZ = (outward * arm.u[2] + forward * arm.v[2]) * tubeR
       x = side * (arm.point[0] * fitScale + offsetX)
-      y = arm.point[1] + offsetY
+      // The bodice covers the shoulder, so anything the sleeve stands up above
+      // the shoulder line reads as a horn. Flatten the top rings onto the
+      // shoulder line and let the bodice hide the closed end.
+      y = Math.min(arm.point[1] + offsetY, SHOULDER_Y - 0.008)
       z = arm.point[2] + offsetZ + face * lift
     } else {
       const wrap = (nx - 0.5) * Math.PI
