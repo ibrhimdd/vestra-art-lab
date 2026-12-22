@@ -266,6 +266,18 @@ function createProjection(piece, side, fitScale) {
       // ease into the side edge so the garment stays outside the body there.
       const edgeEase = 0.035 * Math.pow(Math.abs(nx), 3)
       z = section.centerZ + face * (Math.sqrt(Math.cos(angle)) * (section.halfDepth * 1.12 + 0.012 + lift) + edgeEase)
+      // The armhole is the seam between the bodice and the sleeve. The sleeve is a
+      // tube around the arm, which sits behind the bodice's front panel, so at the
+      // armhole the bodice's edge stood about two centimetres in front of the sleeve
+      // and the chest showed in the opening between them. Tuck the outer corner of
+      // the panel back behind the sleeve's surface over the armhole only - below the
+      // armhole the panel's edge is the side seam and does not move, and the neckline
+      // is above this band and does not move either.
+      const armholeTuck = (face > 0 ? 1 : 0)
+        * clamp((Math.abs(nx) - 0.85) / 0.15, 0, 1)
+        * clamp((y - 1.24) / 0.05, 0, 1)
+        * clamp((1.40 - y) / 0.03, 0, 1)
+      if (armholeTuck > 0) z = z + (section.centerZ + face * 0.004 - z) * armholeTuck
     } else if (kind === 'skirt') {
       // A full front (or back) panel runs from the centre line to the side seam,
       // so its outer edge must land exactly on the side of the body. Letting the
