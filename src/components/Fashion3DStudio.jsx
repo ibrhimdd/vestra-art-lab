@@ -112,6 +112,43 @@ function sampleArm(arc) {
   }
 }
 
+// The armhole is a closed loop around the arm, and it is a seam rather than a
+// silhouette line: the bodice's armhole edge and the sleeve's rim are this one
+// curve, so the head of the sleeve is sewn into the armhole instead of meeting it
+// along a line and leaving a slit. The loop sits on the crest of the shoulder at
+// the top of the arm, runs down the front and the back of it, and reaches its
+// deepest under the arm at the armpit, so it follows the arm's own surface.
+const ARMHOLE_DEPTH = 0.235
+// Where the armhole stops and the side seam starts, as a share of the bodice's
+// height: the row whose y lands on the armpit.
+const ARMHOLE_ROW = 0.385
+
+// The armhole is shallow at the front and the back of the arm, where the seam sits
+// just under the crest of the shoulder, and deep only under the arm at the armpit.
+// A linear ramp made the front of the armhole run half way down the upper arm, which
+// left the sleeve reading as a separate tube hung below the bodice.
+const armholeDepth = phi => ARMHOLE_DEPTH * Math.pow((1 - Math.cos(phi)) / 2, 3)
+
+function armholeLoop(phi, fitScale = 1) {
+  const arm = sampleArm(armholeDepth(phi))
+  const ease = 0.022
+  // The loop is narrowest on the crest of the shoulder, where it has to sit on the
+  // body's shoulder rather than out on the point of the arm, and widest under the
+  // arm, where it has to clear the arm's own surface.
+  const widthFactor = 1 - 0.86 * (1 + Math.cos(phi)) / 2
+  // The bodice's edge sits a few millimetres outside the sleeve's rim, the way a
+  // seam allowance does, so the cloth of the bodice lies over the head of the sleeve
+  // and no light or skin shows along the seam.
+  const width = clamp(arm.width + ease, 0.024, 0.13) * fitScale * widthFactor * 1.02
+  const depth = clamp(arm.depth + ease, 0.024, 0.13) * fitScale * 1.02
+  const outward = Math.cos(phi), forward = Math.sin(phi)
+  return [
+    arm.point[0] + arm.u[0] * width * outward + arm.v[0] * depth * forward,
+    arm.point[1] + arm.u[1] * width * outward + arm.v[1] * depth * forward,
+    arm.point[2] + arm.u[2] * width * outward + arm.v[2] * depth * forward,
+  ]
+}
+
 // Real anatomical mannequin (MakeHuman CC0 GLB, see public/models/README.md).
 // The landmarks are measured from the mesh itself and live in one place so the
 // body and the garment cannot drift apart; see src/fashion/mannequinLandmarks.js.
@@ -266,18 +303,21 @@ function createProjection(piece, side, fitScale) {
       // ease into the side edge so the garment stays outside the body there.
       const edgeEase = 0.035 * Math.pow(Math.abs(nx), 3)
       z = section.centerZ + face * (Math.sqrt(Math.cos(angle)) * (section.halfDepth * 1.12 + 0.012 + lift) + edgeEase)
-      // The armhole is the seam between the bodice and the sleeve. The sleeve is a
-      // tube around the arm, which sits behind the bodice's front panel, so at the
-      // armhole the bodice's edge stood about two centimetres in front of the sleeve
-      // and the chest showed in the opening between them. Tuck the outer corner of
-      // the panel back behind the sleeve's surface over the armhole only - below the
-      // armhole the panel's edge is the side seam and does not move, and the neckline
-      // is above this band and does not move either.
-      const armholeTuck = (face > 0 ? 1 : 0)
-        * clamp((Math.abs(nx) - 0.85) / 0.15, 0, 1)
-        * clamp((y - 1.24) / 0.05, 0, 1)
-        * clamp((1.40 - y) / 0.03, 0, 1)
-      if (armholeTuck > 0) z = z + (section.centerZ + face * 0.004 - z) * armholeTuck
+      // The armhole edge is the armhole loop: the outer edge of the panel over the
+      // armhole band is laid on the same curve the sleeve's rim is built on, so the
+      // two rims are one seam. Below the armhole the edge is the side seam and does
+      // not move, and the neckline keeps its shape and depth. The front panel's edge
+      // runs from the crest of the shoulder down the front of the arm to the armpit,
+      // and the back panel's runs down the back of it to the same armpit, so the two
+      // together close the loop.
+      const armholeSeam = clamp((Math.abs(nx) - 0.68) / 0.32, 0, 1)
+        * clamp((ARMHOLE_ROW - ny) / 0.05, 0, 1)
+      if (armholeSeam > 0) {
+        const rim = armholeLoop(face * Math.PI * clamp(ny / ARMHOLE_ROW, 0, 1), fitScale)
+        x = lerp(x, side * rim[0], armholeSeam)
+        y = lerp(y, rim[1], armholeSeam)
+        z = lerp(z, rim[2], armholeSeam)
+      }
     } else if (kind === 'skirt') {
       // A full front (or back) panel runs from the centre line to the side seam,
       // so its outer edge must land exactly on the side of the body. Letting the
@@ -314,11 +354,16 @@ function createProjection(piece, side, fitScale) {
       // which is the gap that opens at the elbow. So the panel's length runs
       // along the arm's own centreline and every row is a ring square to the arm.
       const armLen = Math.min(heightM, ARM_LENGTH)
+      // The rim of the sleeve is the armhole loop: start each column of the panel at
+      // the depth the armhole has at that angle, so the top row of the sleeve is the
+      // same curve as the bodice's armhole edge - on the crest of the shoulder at the
+      // top of the ring and at the armpit under the arm at the bottom of it.
+      const capDepth = 0.88 * armholeDepth(wrap)
       const capAbove = ARM_CAP_ABOVE_SHOULDER
       // The cap starts above the shoulder joint and the sleeve ends at the wrist,
       // so the drafted length still covers shoulder to wrist with the top of the
       // sleeve buried in the bodice.
-      const arm = sampleArm(-capAbove + ny * (armLen + capAbove))
+      const arm = sampleArm(capDepth + ny * (armLen - capDepth))
       // The sleeve cap has to sit clear of the arm's own silhouette at the top,
       // or the upper arm shows as a strip between the bodice's edge and the
       // sleeve's edge. The extra ease is carried down the upper arm rather than
@@ -338,9 +383,11 @@ function createProjection(piece, side, fitScale) {
       // end stays open at the shoulder and the arm shows through that opening
       // from behind. Close it: the radius runs to almost nothing over the first
       // tenth of the sleeve, so the end is a dome buried in the bodice.
-      const capClose = clamp(ny / 0.09, 0.06, 1)
-      const ringWidth = clamp(arm.width + ease + capEase, 0.024, 0.13) * cap * fitScale * capClose
-      const ringDepth = clamp(arm.depth + ease + capEase, 0.024, 0.13) * cap * fitScale * capClose
+      // The top rows narrow on the crest of the shoulder to match the armhole loop
+      // there, so the rim and the bodice's armhole edge are the same curve.
+      const crestTaper = 1 - 0.86 * (1 + Math.cos(wrap)) / 2 * clamp(1 - ny / 0.10, 0, 1)
+      const ringWidth = clamp(arm.width + ease + capEase, 0.024, 0.13) * cap * fitScale * crestTaper
+      const ringDepth = clamp(arm.depth + ease + capEase, 0.024, 0.13) * cap * fitScale
       // wrap = 0 is the outside of the arm and wrap = 90 degrees the front, the
       // same way round as before the bend, so the sleeve seam stays where it was.
       const outward = Math.cos(wrap)
@@ -360,8 +407,7 @@ function createProjection(piece, side, fitScale) {
       // The shoulder is not a flat line: it runs down from the neck base to the
       // deltoid. Cut the head off along that slope, so the sleeve starts as a
       // continuation of the shoulder instead of a raised cap with a flat tab on it.
-      const shoulderLine = SHOULDER_Y + 0.015 - 0.25 * Math.max(0, Math.abs(x) - 0.08)
-      y = Math.min(arm.point[1] + offsetY, shoulderLine)
+      y = arm.point[1] + offsetY
       z = arm.point[2] + offsetZ + face * lift
     } else {
       const wrap = (nx - 0.5) * Math.PI
