@@ -5,7 +5,8 @@
  * public/models/female-mannequin.landmarks.json), because the garment
  * projection anchors every panel to these numbers: the bodice runs from
  * SHOULDER_Y to WAIST_Y, the skirt starts at WAIST_Y, and the sleeve is a tube
- * around the arm centreline ARM_X_SHOULDER + drop * ARM_X_SLOPE.
+ * swept along the arm centreline in ARM_STATIONS, from the shoulder joint
+ * through the elbow to the wrist.
  *
  * The asset is a MakeHuman CC0 base mesh (see public/models/README.md). If the
  * mesh is replaced, re-run the builder and update these numbers:
@@ -25,6 +26,35 @@ export const ARM_RADIUS_TOP = 0.053
 export const ARM_RADIUS_BOTTOM = 0.02
 export const ARM_LENGTH = 0.511
 export const LEG_X = 0.158
+
+// The arm is a jointed limb, not a straight column. Read from the shipped body,
+// its centreline leaves the shoulder at about 33 degrees from vertical, reaches
+// the elbow at x = 0.29, z = -0.09 and then bends forward, so the forearm runs
+// down and out in front of the upper arm and the hand comes out angled. A sleeve
+// built on one straight axis hangs vertical in side view while the forearm
+// swings out in front of it, which is the gap that opens at the elbow.
+// Each row is [arc length from the shoulder joint, y, x, z, radius] in metres,
+// measured on the +x arm; the -x arm is its mirror.
+export const ARM_STATIONS = [
+  [0.000, 1.400, 0.200, -0.089, 0.055],
+  [0.065, 1.340, 0.225, -0.089, 0.052],
+  [0.105, 1.300, 0.230, -0.086, 0.050],
+  [0.155, 1.260, 0.260, -0.086, 0.047],
+  [0.195, 1.230, 0.286, -0.086, 0.045],
+  [0.250, 1.190, 0.323, -0.080, 0.043],
+  [0.294, 1.160, 0.349, -0.062, 0.039],
+  [0.342, 1.130, 0.375, -0.034, 0.038],
+  [0.376, 1.110, 0.392, -0.013, 0.036],
+  [0.415, 1.090, 0.412, 0.014, 0.031],
+  [0.474, 1.060, 0.439, 0.057, 0.030],
+  [0.511, 1.040, 0.452, 0.086, 0.031],
+  [0.544, 1.020, 0.456, 0.112, 0.030],
+]
+
+// The sleeve's top edge is a cap curve, so the tube is closed over a dome this
+// far above the shoulder joint, which keeps the top of the sleeve buried in the
+// bodice at the armhole.
+export const ARM_CAP_ABOVE_SHOULDER = 0
 
 // The body is shallower than it is wide: at the bust its half depth is 0.109 m
 // against a half width of 0.155 m, and at the waist 0.089 against 0.125. The
