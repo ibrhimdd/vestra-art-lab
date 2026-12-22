@@ -11,6 +11,7 @@ import { buildGarmentAssembly, getAssemblySummary } from '../fashion/garmentAsse
 import {
   BODY_HEIGHT, BODY_ASSET, SHOULDER_Y, WAIST_Y, HIP_Y, ARM_X, ARM_DROP,
   ARM_X_SHOULDER, ARM_X_SLOPE, ARM_RADIUS_TOP, ARM_RADIUS_BOTTOM, ARM_LENGTH, LEG_X,
+  ARM_STATIONS, ARM_CAP_ABOVE_SHOULDER,
   bodySectionAt
 } from '../fashion/mannequinLandmarks.js'
 import './Fashion3DStudio.css'
@@ -22,6 +23,86 @@ const garmentOptions = [
 ]
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
 const lerp = (a, b, t) => a + (b - a) * t
+const unitVector = vector => {
+  const length = Math.hypot(vector[0], vector[1], vector[2]) || 1
+  return [vector[0] / length, vector[1] / length, vector[2] / length]
+}
+
+// The sleeve is swept along the arm's own centreline (ARM_STATIONS) instead of a
+// straight axis down from the shoulder, so it has to carry a frame at every
+// station: u points away from the body, v points forward, and both stay square
+// to the arm, so a ring built from them stays square to the arm as it bends at
+// the elbow.
+const ARM_SWEEP = (() => {
+  const points = ARM_STATIONS.map(([, y, x, z]) => [x, y, z])
+  const radii = ARM_STATIONS.map(([, , , , radius]) => radius)
+  const arcs = ARM_STATIONS.map(([arc]) => arc)
+  const tangents = points.map((_, index) => {
+    const before = points[Math.max(0, index - 1)]
+    const after = points[Math.min(points.length - 1, index + 1)]
+    return unitVector([after[0] - before[0], after[1] - before[1], after[2] - before[2]])
+  })
+  const frames = tangents.map(tangent => {
+    // u is the world +x direction with the part along the arm removed, so the
+    // ring's zero stays on the outside of the arm; v is then forward (+z).
+    const u = unitVector([1 - tangent[0] * tangent[0], -tangent[0] * tangent[1], -tangent[0] * tangent[2]])
+    const v = unitVector([
+      tangent[1] * u[2] - tangent[2] * u[1],
+      tangent[2] * u[0] - tangent[0] * u[2],
+      tangent[0] * u[1] - tangent[1] * u[0],
+    ])
+    return { u, v }
+  })
+  // One extra station above the shoulder joint, along the arm's own axis, so the
+  // closed cap sits above the shoulder and stays buried in the bodice.
+  const cap = ARM_CAP_ABOVE_SHOULDER
+  points.unshift([points[0][0] - tangents[0][0] * cap, points[0][1] - tangents[0][1] * cap, points[0][2] - tangents[0][2] * cap])
+  radii.unshift(radii[0])
+  arcs.unshift(-cap)
+  tangents.unshift(tangents[0])
+  frames.unshift(frames[0])
+  return { points, radii, arcs, tangents, frames }
+})()
+
+/** Centre, radius and square frame of the arm at an arc length from the shoulder. */
+function sampleArm(arc) {
+  const { points, radii, arcs, tangents, frames } = ARM_SWEEP
+  const distance = clamp(arc, arcs[0], arcs[arcs.length - 1])
+  let index = 0
+  while (index < arcs.length - 2 && distance > arcs[index + 1]) index += 1
+  const span = Math.max(1e-6, arcs[index + 1] - arcs[index])
+  const t = clamp((distance - arcs[index]) / span, 0, 1)
+  const mix = (a, b) => a + (b - a) * t
+  const point = [
+    mix(points[index][0], points[index + 1][0]),
+    mix(points[index][1], points[index + 1][1]),
+    mix(points[index][2], points[index + 1][2]),
+  ]
+  const tangent = unitVector([
+    mix(tangents[index][0], tangents[index + 1][0]),
+    mix(tangents[index][1], tangents[index + 1][1]),
+    mix(tangents[index][2], tangents[index + 1][2]),
+  ])
+  // Interpolating two frames directly leaves them off square, so u is pulled
+  // back onto the plane square to the interpolated tangent and v is rebuilt.
+  let u = unitVector([
+    mix(frames[index].u[0], frames[index + 1].u[0]),
+    mix(frames[index].u[1], frames[index + 1].u[1]),
+    mix(frames[index].u[2], frames[index + 1].u[2]),
+  ])
+  const along = u[0] * tangent[0] + u[1] * tangent[1] + u[2] * tangent[2]
+  u = unitVector([
+    u[0] - along * tangent[0],
+    u[1] - along * tangent[1],
+    u[2] - along * tangent[2],
+  ])
+  const v = unitVector([
+    tangent[1] * u[2] - tangent[2] * u[1],
+    tangent[2] * u[0] - tangent[0] * u[2],
+    tangent[0] * u[1] - tangent[1] * u[0],
+  ])
+  return { point, radius: mix(radii[index], radii[index + 1]), u, v }
+}
 
 // Real anatomical mannequin (MakeHuman CC0 GLB, see public/models/README.md).
 // The landmarks are measured from the mesh itself and live in one place so the
@@ -165,7 +246,7 @@ function createProjection(piece, side, fitScale) {
       // six centimetres inside the sleeve and a strip of the body shows between
       // them. The extra width is fanned out at the side edge only, so the waist
       // and the centre line keep their measured width.
-      const underarmEase = 0.09 * Math.max(0, 1 - Math.abs(ny - 0.45) / 0.4)
+      const underarmEase = 0.055 * Math.max(0, 1 - Math.abs(ny - 0.45) / 0.4)
       x = side * (Math.sin(angle) * (section.halfWidth + 0.014) + Math.pow(Math.abs(nx), 3) * underarmEase)
       // A plain ellipse falls away from the centre line far faster than the
       // body does, so the sheet cut into the bust. A square-root profile keeps
@@ -196,52 +277,73 @@ function createProjection(piece, side, fitScale) {
       x = side * Math.sin(angle) * (section.halfWidth + 0.05 + ny * 0.045)
       z = section.centerZ + face * (Math.sqrt(Math.cos(angle)) * (section.halfDepth * 1.12 + ny * 0.03 + 0.012 + lift))
     } else if (kind === 'sleeve') {
-      const wrap = nx * Math.PI * 2
+      // A hairline of overlap at the seam: the panel's two edges meet at wrap 0
+      // and 2*pi, and a surface that only just closes reads as an open slit along
+      // the arm, because the ring is an ellipse and the two edges land on it from
+      // opposite sides. Carry the wrap 3% past a full turn so the edges overlap.
+      const wrap = nx * Math.PI * 2 * 1.03
       // A sleeve panel wraps the arm once, so its own width sets the tube it
       // closes: a 23 cm panel makes a 3.7 cm radius, not a fixed 7 cm one. The
       // fixed radius left the panel covering barely half the tube, which read as
       // a flat board standing beside the shoulder instead of a sleeve.
-      // A flare at the top read as a horizontal collar around the shoulder, so
-      // the sleeve now hugs the arm for its whole length and starts just below
-      // the shoulder line, where its opening is covered by the bodice.
       const cap = 1
-      // The arm on this mannequin is not a vertical column at a fixed offset: read
-      // from the mesh, its centre runs from about x = 0.12 at the shoulder to 0.28
-      // by the hip, and its radius is about 6-7 cm at the upper arm. A tube built
-      // around a fixed 0.2 offset sat inside the body at the top and outside the arm
-      // at the bottom, so only a sliver of it showed and it read as a ribbon.
-      // The arm hangs at an angle, so the sleeve has to be a tube around that
-      // axis: a ring built in a horizontal plane shears into a flat ribbon.
-      // A panel taller than the arm stops at the wrist instead of hanging past
-      // the hand.
+      // The arm is a jointed limb, not a straight column: measured from the
+      // shipped body its centreline leaves the shoulder at about 33 degrees from
+      // vertical, reaches the elbow at x = 0.29, z = -0.09 and then bends forward
+      // to a wrist at x = 0.45, z = +0.09. A tube built on one straight axis
+      // hangs vertical in side view while the forearm swings out in front of it,
+      // which is the gap that opens at the elbow. So the panel's length runs
+      // along the arm's own centreline and every row is a ring square to the arm.
       const armLen = Math.min(heightM, ARM_LENGTH)
-      const sinT = ARM_X_SLOPE / Math.hypot(1, ARM_X_SLOPE)
-      const cosT = 1 / Math.hypot(1, ARM_X_SLOPE)
-      const armY = SHOULDER_Y + 0.025 - ny * armLen
-      // Read from the mesh: the arm centre runs from x = 0.155 at the shoulder
-      // to 0.46 at the wrist (slope 0.72 per metre) and sits at z = -0.085, not
-      // z = 0. A tube centred on z = 0 passed in front of the arm, so only a
-      // sliver of it lay on the arm and the sleeve read as a flat flap hanging
-      // beside the shoulder. Its radius is 6.5 cm at the upper arm and 5 cm at
-      // the wrist, so the old 2 cm bottom made a spike.
-      const armX = 0.155 + (SHOULDER_Y - armY) * 0.72
-      const armR = lerp(0.065, 0.05, ny)
+      const capAbove = ARM_CAP_ABOVE_SHOULDER
+      // The cap starts above the shoulder joint and the sleeve ends at the wrist,
+      // so the drafted length still covers shoulder to wrist with the top of the
+      // sleeve buried in the bodice.
+      const arm = sampleArm(-capAbove + ny * (armLen + capAbove))
       // The sleeve cap has to sit clear of the arm's own silhouette at the top,
       // or the upper arm shows as a strip between the bodice's edge and the
-      // sleeve's edge: the two panels overlap in space but share no edge, so the
-      // arm is visible exactly where the sleeve's surface turns away from the
-      // camera. The extra ease is carried down the upper arm rather than as a
-      // flare at the very top, which only made a wing at the shoulder.
-      const capEase = 0.03 * Math.max(0, 1 - ny / 0.4)
+      // sleeve's edge. The extra ease is carried down the upper arm rather than
+      // as a flare at the very top, which only made a wing at the shoulder.
+      // A set-in head carries no extra volume at the shoulder: the ease is the same
+      // all the way up, so the sleeve reads as a continuation of the shoulder line
+      // instead of a raised cap.
+      const capEase = 0
+      // A little ease the whole way down, so the sleeve reads as cloth over the
+      // arm instead of a painted-on skin, and tightens towards the wrist.
+      // The arm's cross-section is not a circle: it is deeper front to back than
+      // the average radius suggests, so a ring sized on the average cuts into the
+      // forearm and the arm shows as a strip down the front of the sleeve. Carry
+      // the ease over the widest part of the section, not the mean.
+      const ease = lerp(0.022, 0.014, ny)
       // The drafted sleeve's top edge is a cap curve, not a row, so the tube's
       // end stays open at the shoulder and the arm shows through that opening
       // from behind. Close it: the radius runs to almost nothing over the first
       // tenth of the sleeve, so the end is a dome buried in the bodice.
-      const capClose = clamp(ny / 0.1, 0.05, 1)
-      const tubeR = clamp(armR + 0.022 + capEase, 0.028, 0.13) * cap * fitScale * capClose
-      x = side * (armX * fitScale + Math.cos(wrap) * tubeR * cosT)
-      y = armY + Math.cos(wrap) * tubeR * sinT
-      z = -0.085 + Math.sin(wrap) * tubeR + face * lift
+      const capClose = clamp(ny / 0.09, 0.06, 1)
+      const tubeR = clamp(arm.radius + ease + capEase, 0.028, 0.13) * cap * fitScale * capClose
+      // wrap = 0 is the outside of the arm and wrap = 90 degrees the front, the
+      // same way round as before the bend, so the sleeve seam stays where it was.
+      const outward = Math.cos(wrap)
+      const forward = Math.sin(wrap)
+      // The arm's section is not a circle: it is noticeably deeper front to back
+      // than it is wide, so a round ring of the average radius cuts into the front
+      // of the arm and the arm shows as a strip down the sleeve. Carry the front
+      // and back of the ring a little further out than the sides.
+      const frontDepth = 1.18
+      const offsetX = (outward * arm.u[0] + forward * arm.v[0] * frontDepth) * tubeR
+      const offsetY = (outward * arm.u[1] + forward * arm.v[1] * frontDepth) * tubeR
+      const offsetZ = (outward * arm.u[2] + forward * arm.v[2] * frontDepth) * tubeR
+      x = side * (arm.point[0] * fitScale + offsetX)
+      // The rings are square to the arm, so near the shoulder they stand above the
+      // shoulder line and the head reads as a raised cap with a point on it. Cut
+      // the head off along the shoulder line instead, so the sleeve starts flat
+      // under the bodice and follows the shoulder rather than sitting on top of it.
+      // The shoulder is not a flat line: it runs down from the neck base to the
+      // deltoid. Cut the head off along that slope, so the sleeve starts as a
+      // continuation of the shoulder instead of a raised cap with a flat tab on it.
+      const shoulderLine = SHOULDER_Y + 0.015 - 0.25 * Math.max(0, Math.abs(x) - 0.08)
+      y = Math.min(arm.point[1] + offsetY, shoulderLine)
+      z = arm.point[2] + offsetZ + face * lift
     } else {
       const wrap = (nx - 0.5) * Math.PI
       const tubeR = (0.085 + ny * 0.02) * fitScale
