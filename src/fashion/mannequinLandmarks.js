@@ -54,7 +54,7 @@ export const ARM_STATIONS = [
 // The sleeve's top edge is a cap curve, so the tube is closed over a dome this
 // far above the shoulder joint, which keeps the top of the sleeve buried in the
 // bodice at the armhole.
-export const ARM_CAP_ABOVE_SHOULDER = 0.025
+export const ARM_CAP_ABOVE_SHOULDER = 0
 
 // The body is shallower than it is wide: at the bust its half depth is 0.109 m
 // against a half width of 0.155 m, and at the waist 0.089 against 0.125. The
