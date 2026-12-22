@@ -122,6 +122,8 @@ const ARMHOLE_DEPTH = 0.235
 // Where the armhole stops and the side seam starts, as a share of the bodice's
 // height: the row whose y lands on the armpit.
 const ARMHOLE_ROW = 0.385
+// The height the bodice's top edge is cut at over the shoulder; the loop never rises above it.
+const ARMHOLE_TOP_Y = 1.425
 
 // The armhole is shallow at the front and the back of the arm, where the seam sits
 // just under the crest of the shoulder, and deep only under the arm at the armpit.
@@ -142,9 +144,16 @@ function armholeLoop(phi, fitScale = 1) {
   const width = clamp(arm.width + ease, 0.024, 0.13) * fitScale * widthFactor * 1.02
   const depth = clamp(arm.depth + ease, 0.024, 0.13) * fitScale * 1.02
   const outward = Math.cos(phi), forward = Math.sin(phi)
+  // The crest of the arm sits a few millimetres above the bodice's top edge. Left
+  // free, the loop carried the bodice's edge up over the shoulder as a thin fin
+  // beside the neckline, so the loop stops at the line the neckline is cut on.
+  const y = Math.min(
+    arm.point[1] + arm.u[1] * width * outward + arm.v[1] * depth * forward,
+    ARMHOLE_TOP_Y,
+  )
   return [
     arm.point[0] + arm.u[0] * width * outward + arm.v[0] * depth * forward,
-    arm.point[1] + arm.u[1] * width * outward + arm.v[1] * depth * forward,
+    y,
     arm.point[2] + arm.u[2] * width * outward + arm.v[2] * depth * forward,
   ]
 }
@@ -271,6 +280,12 @@ function createProjection(piece, side, fitScale) {
       // to the deltoid, not the 6 cm the old mesh needed. A steeper slope left a
       // wedge of bare shoulder between the neckline and the sleeve.
       const shoulderSlope = 0.012 * Math.pow(Math.abs(nx), 1.6)
+        // The sleeve's rim sits about two and a half centimetres below the line the
+        // neckline is cut on, so a top edge held flat between the neckline and the
+        // armhole stood over the sleeve's head as a shelf with daylight under it.
+        // The edge drops to the shoulder line over the last of its run, so the
+        // shoulder line is the body's own and the edge meets the sleeve's rim.
+        + 0.028 * Math.pow(clamp((Math.abs(nx) - 0.5) / 0.5, 0, 1), 1.3)
       // The sleeve's top ring sits above the shoulder line, so the bodice's
       // top edge has to reach past it or a sliver of shoulder shows between the
       // two panels at the armhole.
@@ -310,7 +325,7 @@ function createProjection(piece, side, fitScale) {
       // runs from the crest of the shoulder down the front of the arm to the armpit,
       // and the back panel's runs down the back of it to the same armpit, so the two
       // together close the loop.
-      const armholeSeam = clamp((Math.abs(nx) - 0.68) / 0.32, 0, 1)
+      const armholeSeam = clamp((Math.abs(nx) - 0.55) / 0.45, 0, 1)
         * clamp((ARMHOLE_ROW - ny) / 0.05, 0, 1)
       if (armholeSeam > 0) {
         const rim = armholeLoop(face * Math.PI * clamp(ny / ARMHOLE_ROW, 0, 1), fitScale)
