@@ -14,13 +14,14 @@
     "@react-three/drei": "^9.122.0",
     "@react-three/fiber": "^8.17.10",
     "firebase": "^12.6.0",
+    "konva": "^9.3.18",
     "lucide-react": "^0.468.0",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "three": "^0.171.0",
-    "konva": "^9.3.18",
     "react-konva": "^18.2.10",
-    "pdf-lib": "^1.17.1"
+    "three": "^0.171.0"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.4",
