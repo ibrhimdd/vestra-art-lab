@@ -4,7 +4,7 @@ import {
   RefreshCw, ShieldCheck, Sparkles, Trash2, Upload, Wand2,
 } from 'lucide-react'
 import {
-  IMAGE_FORMATS, MAX_IMAGE_EDGE, formatBytes, outputFileName, ratioValue, sizePercentLabel,
+  IMAGE_FORMATS, MAX_IMAGE_EDGE, clampCrop, formatBytes, outputFileName, ratioValue, sizePercentLabel,
 } from '../modules/files/fileUtils'
 import { downloadBlob, downloadBlobs, fileToImage, renderImageBlob } from '../modules/files/imageTools'
 import PdfWorkshop from './PdfWorkshop'
@@ -94,6 +94,20 @@ function ImageWorkshop({ images, setImages, onNotice }) {
   }, [active, crop, targetWidth, targetHeight, format, quality])
 
   useEffect(() => () => { if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current) }, [])
+
+  // اختيار نسبة يسنب إطار القص على أكبر مستطيل بهذه النسبة حول مركز الإطار الحالي،
+  // حتى يرى الطالب التغيير فوراً بدل انتظار سحب أحد الزوايا.
+  const applyRatio = (id) => {
+    setRatio(id)
+    const value = ratioValue(id)
+    if (!value || !active) { setCrop(FULL_CROP); return }
+    const normalized = value * (active.height / active.width)
+    const width = normalized >= 1 ? 1 : normalized
+    const height = normalized >= 1 ? 1 / normalized : 1
+    const centerX = crop.x + crop.width / 2
+    const centerY = crop.y + crop.height / 2
+    setCrop(clampCrop({ x: centerX - width / 2, y: centerY - height / 2, width, height }))
+  }
 
   const addFiles = async (fileList) => {
     const picked = Array.from(fileList || []).filter(file => file.type.startsWith('image/'))
@@ -199,7 +213,7 @@ function ImageWorkshop({ images, setImages, onNotice }) {
       <div className="ft-panel">
         <div className="ft-panel-head"><Crop size={16} /><strong>قص الصورة</strong></div>
         <div className="ft-ratio-row">
-          {CROP_RATIOS.map(item => <button key={item.id} type="button" className={ratio === item.id ? 'ft-chip is-on' : 'ft-chip'} onClick={() => { setRatio(item.id); if (item.id === 'free') setCrop(FULL_CROP) }}>{item.label}</button>)}
+          {CROP_RATIOS.map(item => <button key={item.id} type="button" className={ratio === item.id ? 'ft-chip is-on' : 'ft-chip'} onClick={() => applyRatio(item.id)}>{item.label}</button>)}
         </div>
         <ImageCropperLazy active={active} crop={crop} ratio={ratio} onChange={setCrop} />
         <div className="ft-inline-actions">
