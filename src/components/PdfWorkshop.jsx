@@ -201,10 +201,10 @@ export default function PdfWorkshop({ images, onNotice }) {
       <input ref={inputRef} type="file" accept="application/pdf,.pdf" multiple hidden onChange={event => { addFiles(event.target.files); event.target.value = '' }} />
     </div>
 
-    {pdfFiles.length > 0 && <>
+    <>
       <div className="ft-modes">{MODES.map(item => { const Icon = item.icon; return <button key={item.id} type="button" className={mode === item.id ? 'ft-mode is-active' : 'ft-mode'} onClick={() => { setMode(item.id); setResult(null) }}><Icon size={15} /> {item.title}</button> })}</div>
 
-      <div className="ft-panel">
+      {pdfFiles.length > 0 && <div className="ft-panel">
         <div className="ft-panel-head"><FileText size={16} /><strong>الملفات</strong><small>{pdfFiles.length}</small></div>
         <div className="ft-file-list">
           {pdfFiles.map((item, index) => <div key={item.id} className={activeFile?.id === item.id ? 'ft-file is-active' : 'ft-file'}>
@@ -221,7 +221,7 @@ export default function PdfWorkshop({ images, onNotice }) {
           </div>)}
         </div>
         <p className="ft-muted">الملف المحدد هو المستخدم في الاستخراج والضغط وتحويل الصور. للدمج تُستخدم كل الملفات بالترتيب الظاهر.</p>
-      </div>
+      </div>}
 
       <div className="ft-panel">
         {mode === 'merge' && <>
