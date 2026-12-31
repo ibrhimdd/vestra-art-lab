@@ -18,7 +18,7 @@
 // ------------------------------------------------------------------------
 import { lazy } from 'react'
 import {
-  Activity, Cpu, Grid2X2, Grid3X3, Layers3, Palette, Shapes,
+  Activity, Cpu, Files, GraduationCap, Grid2X2, Grid3X3, Layers3, Palette, Shapes,
   Sparkles, SwatchBook, WandSparkles,
 } from 'lucide-react'
 
@@ -28,6 +28,7 @@ export const departments = [
   { id: 'digital', title: 'التصميم الرقمي', en: 'DIGITAL DESIGN', desc: 'صمّم الملصقات والهويات البصرية والمحتوى الإبداعي.', icon: Layers3, tone: 'lavender' },
   { id: 'decor', title: 'الفنون الزخرفية', en: 'DECORATIVE ARTS', desc: 'أنشئ وحدات زخرفية وأنماطاً وتكرارات فنية.', icon: Shapes, tone: 'blue' },
   { id: 'technology', title: 'التكنولوجيا والابتكار', en: 'TECHNOLOGY & INNOVATION', desc: 'صمّم الدوائر الإلكترونية ومخططات الأنظمة والنماذج التقنية التفاعلية.', icon: Cpu, tone: 'mint' },
+  { id: 'edtech', title: 'تكنولوجيا التعليم', en: 'EDUCATIONAL TECHNOLOGY', desc: 'أدوات إنتاج ومعالجة المحتوى التعليمي: الصور وملفات PDF والوسائط، كلها داخل المتصفح.', icon: GraduationCap, tone: 'blue' },
 ]
 
 // props الافتراضية لأي أداة لا تحدد getProps خاصة بها.
@@ -109,6 +110,13 @@ export const modules = [
     getProps: (ctx) => ({ user: ctx.user, onNotice: ctx.onNotice, initialDesign: ctx.tryOnDesign }),
   },
 
+  {
+    id: 'file-toolbox', title: 'صندوق أدوات الملفات', desc: 'قص وضغط وتحويل الصور، ودمج وتقسيم وضغط ملفات PDF، وصور ← PDF وPDF ← صور.',
+    icon: Files, tag: 'ملفات ووسائط تعليمية', status: 'متاح الآن',
+    disciplines: ['edtech'],
+    path: '/tools/file-toolbox',
+    Component: lazy(() => import('../components/FileToolboxSection')),
+  },
   {
     id: 'vestra-toolbox', title: 'صندوق أدوات VESTRA', desc: 'مجموعة متكاملة لمعالجة الصور وملفات PDF والبرمجة والألوان والبيانات والملفات.', 
     icon: WandSparkles, tag: 'أدوات إنتاجية متعددة', status: 'متاح الآن',
