@@ -43,7 +43,7 @@
 
 .ft-field { display: grid; gap: 6px; color: #a9b5a4; font-size: 10px; }
 .ft-field input, .ft-field select { width: 100%; border: 1px solid #39443a; border-radius: 8px; background: #202821; color: #e9f0e4; padding: 10px; font: inherit; font-size: 11px; }
-.ft-field input[type="range"] { padding: 0; background: transparent; border: 0; }
+.ft-field input[type="range"] { padding: 0; background: transparent; border: 0; accent-color: var(--ft-lime); }
 .ft-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .ft-muted { margin: 0; color: var(--ft-muted); font-size: 10px; line-height: 1.9; }
 
