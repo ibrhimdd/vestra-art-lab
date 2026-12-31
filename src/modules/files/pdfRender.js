@@ -18,7 +18,8 @@ async function getPdfjs() {
 export async function renderPdfToImages(file, { pages = null, scale = 2, onProgress } = {}) {
   const pdfjs = await getPdfjs()
   const data = new Uint8Array(await file.arrayBuffer())
-  const pdf = await pdfjs.getDocument({ data }).promise
+  const loadingTask = pdfjs.getDocument({ data })
+  const pdf = await loadingTask.promise
   const total = pdf.numPages
   const wanted = Array.isArray(pages) && pages.length ? pages.filter(page => page >= 1 && page <= total) : Array.from({ length: total }, (_, index) => index + 1)
   const results = []
@@ -36,6 +37,6 @@ export async function renderPdfToImages(file, { pages = null, scale = 2, onProgr
     if (blob) results.push({ page: pageNumber, blob, width: canvas.width, height: canvas.height })
     onProgress?.(index + 1, wanted.length)
   }
-  await pdf.destroy()
+  try { await loadingTask.destroy() } catch (error) { console.warn('PDF cleanup skipped:', error) }
   return { images: results, total }
 }
