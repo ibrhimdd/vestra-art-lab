@@ -280,6 +280,6 @@ export default function PdfWorkshop({ images, onNotice }) {
         <div className="ft-rendered">{rendered.map(item => <div key={item.page}><img src={item.url} alt={`صفحة ${item.page}`} /><button type="button" className="ft-btn" onClick={() => downloadRendered(item)}><Download size={13} /> صفحة {item.page}</button></div>)}</div>
         <button type="button" className="ft-btn" onClick={() => downloadBlobs(rendered.map(item => ({ blob: item.blob, name: `${sanitizeBaseName(activeFile?.name || 'pdf')}-صفحة-${item.page}.png` })))}><Download size={14} /> نزّل كل الصور</button>
       </div>}
-    </>}
+    </>
   </div>
 }

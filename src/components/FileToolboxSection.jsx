@@ -8,6 +8,7 @@ import {
 } from '../modules/files/fileUtils'
 import { downloadBlob, downloadBlobs, fileToImage, renderImageBlob } from '../modules/files/imageTools'
 import PdfWorkshop from './PdfWorkshop'
+import WordWorkshop from './WordWorkshop'
 import './file-toolbox.css'
 
 const CROP_RATIOS = [
@@ -24,7 +25,7 @@ const FULL_CROP = { x: 0, y: 0, width: 1, height: 1 }
 const TABS = [
   { id: 'images', title: 'الصور', desc: 'قص، تغيير مقاس، ضغط وتحويل صيغة' },
   { id: 'pdf', title: 'ملفات PDF', desc: 'دمج، تقسيم، ضغط، صور ← PDF، PDF ← صور' },
-  { id: 'word', title: 'Word والنصوص', desc: 'قيد التنفيذ' },
+  { id: 'word', title: 'Word والنصوص', desc: 'نص ← Word، Word ← PDF، PDF ← نص' },
 ]
 
 function cropSuffix(crop, width, height, originalWidth, originalHeight) {
@@ -290,7 +291,7 @@ export default function FileToolboxSection({ user, onNotice }) {
       <div>
         <div className="section-kicker">EDUCATIONAL TECHNOLOGY · FILE TOOLBOX</div>
         <h2>صندوق أدوات الملفات</h2>
-        <p>أدوات عملية للصور وملفات PDF تعمل داخل المتصفح: قص، ضغط، تحويل، دمج وتقسيم — بدون رفع أي ملف.</p>
+        <p>أدوات عملية للصور وملفات PDF والنصوص تعمل داخل المتصفح: قص، ضغط، تحويل، دمج، تقسيم، وتحويل النص إلى Word أو PDF — بدون رفع أي ملف.</p>
       </div>
       <div className="ft-privacy"><ShieldCheck size={16} /><span>الملفات لا تترك جهازك</span></div>
     </div>
@@ -303,11 +304,7 @@ export default function FileToolboxSection({ user, onNotice }) {
 
     {tab === 'images' && <ImageWorkshop images={images} setImages={setImages} onNotice={onNotice} />}
     {tab === 'pdf' && <PdfWorkshop images={images} onNotice={onNotice} />}
-    {tab === 'word' && <div className="ft-soon">
-      <strong>أدوات Word والنصوص — قيد التنفيذ</strong>
-      <p>المجموعة التالية: نص ← Word، Word ← PDF، PDF ← نص. كلها ستعمل داخل المتصفح بنفس الطريقة، بدون رفع الملفات.</p>
-      <p className="ft-muted">المجموعتان الجاهزتان الآن هما الصور وملفات PDF، ومعهما الدمج والتقسيم والضغط وصور ← PDF وPDF ← صور.</p>
-    </div>}
+    {tab === 'word' && <WordWorkshop onNotice={onNotice} />}
 
     <div className="ft-foot"><ShieldCheck size={15} /><span>كل المعالجة تتم داخل المتصفح على جهازك. لا يُرفع أي ملف إلى VESTRA أو إلى أي خدمة خارجية.</span></div>
   </section>

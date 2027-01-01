@@ -111,3 +111,38 @@
   .ft-grid-2 { grid-template-columns: 1fr; }
   .ft-crop-stage img { max-height: 300px; }
 }
+
+/* ---- Word والنصوص ---- */
+.ft-textarea { width: 100%; min-height: 190px; resize: vertical; border: 1px solid #39443a; border-radius: 9px; background: #202821; color: #e9f0e4; padding: 12px; font: inherit; font-size: 12px; line-height: 1.95; }
+.ft-textarea:focus { outline: none; border-color: var(--ft-lime); box-shadow: 0 0 0 2px rgba(214, 243, 106, .12); }
+.ft-field code { background: #202821; border: 1px solid #39443a; border-radius: 5px; padding: 1px 5px; font-size: 10px; color: var(--ft-lime); }
+
+.ft-save-steps { display: grid; gap: 6px; padding: 12px 14px; border: 1px solid rgba(214, 243, 106, .3); border-radius: 10px; background: rgba(214, 243, 106, .06); }
+.ft-save-steps strong { font-size: 11px; color: var(--ft-lime); }
+.ft-save-steps ol { margin: 0; padding-inline-start: 18px; display: grid; gap: 3px; }
+.ft-save-steps li { font-size: 10px; color: #cfdcc4; line-height: 1.9; }
+.ft-save-steps li b { color: var(--ft-lime); }
+.ft-save-steps > span { font-size: 9px; color: var(--ft-muted); line-height: 1.8; }
+
+.ft-doc-frame { max-height: 520px; overflow: auto; padding: 14px; border: 1px solid var(--ft-line); border-radius: 10px; background: #0d100e; }
+.ft-doc-page { background: #fff; color: #111; max-width: 720px; margin-inline: auto; padding: 34px 30px; border-radius: 4px; box-shadow: 0 12px 30px rgba(0, 0, 0, .45); direction: rtl; text-align: right; font-family: 'Cairo', 'Segoe UI', Tahoma, Arial, sans-serif; font-size: 13px; line-height: 1.95; }
+.ft-doc-page h1 { font-size: 1.5em; margin: 0 0 .55em; }
+.ft-doc-page h2 { font-size: 1.28em; margin: 0 0 .5em; }
+.ft-doc-page h3 { font-size: 1.12em; margin: 0 0 .45em; }
+.ft-doc-page p { margin: 0 0 .75em; }
+.ft-doc-page ul, .ft-doc-page ol { margin: 0 0 .75em; padding-inline-start: 1.3em; }
+.ft-doc-page li { margin-bottom: .3em; }
+.ft-doc-page table { width: 100%; border-collapse: collapse; margin-bottom: .9em; }
+.ft-doc-page th, .ft-doc-page td { border: 1px solid #9aa39a; padding: 6px 8px; text-align: right; vertical-align: top; }
+.ft-doc-page th { background: #f0f3ee; }
+.ft-doc-page img { max-width: 100%; height: auto; }
+.ft-doc-page blockquote { margin: 0 0 .75em; padding: .4em .9em; border-inline-start: 3px solid #b9c6b2; color: #333; }
+.ft-doc-page .doc-title { text-align: center; }
+
+.ft-warn { display: grid; gap: 4px; padding: 11px 13px; border-right: 3px solid #e0b45c; background: rgba(224, 180, 92, .08); border-radius: 8px; }
+.ft-warn strong { font-size: 11px; color: #f0cd8f; }
+.ft-warn span { font-size: 10px; color: #cfdcc4; line-height: 1.85; }
+
+@media (max-width: 900px) {
+  .ft-doc-page { padding: 20px 16px; font-size: 12px; }
+}
