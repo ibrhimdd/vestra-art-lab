@@ -1,7 +1,7 @@
 // تحويل صفحات PDF إلى صور عبر pdf.js — يُحمّل عند الحاجة فقط حتى لا يثقل التطبيق.
 let pdfjsPromise = null
 
-async function getPdfjs() {
+export async function getPdfjs() {
   if (!pdfjsPromise) {
     pdfjsPromise = (async () => {
       const [pdfjs, worker] = await Promise.all([
